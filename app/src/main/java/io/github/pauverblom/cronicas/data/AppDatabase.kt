@@ -22,7 +22,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         EspacioOverride::class,
         Nota::class
     ],
-    version = 8
+    version = 9
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun personajeDao(): PersonajeDao
@@ -74,6 +74,34 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Bonificadores a las características, con su motivo, en vez de modificadores fijados a mano. SQLite (hasta
+         * Android 11) no sabe quitar columnas: se rehace la tabla. Los modificadores fijados se descartan.
+         */
+        private val MIGRACION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val comunes = "personajeId, fue, des, con, int_, sab, car, " +
+                    "fuePrimaria, desPrimaria, conPrimaria, intPrimaria, sabPrimaria, carPrimaria"
+                db.execSQL(
+                    "CREATE TABLE caracteristicas_nueva (personajeId INTEGER NOT NULL, fue INTEGER NOT NULL, " +
+                        "des INTEGER NOT NULL, con INTEGER NOT NULL, int_ INTEGER NOT NULL, sab INTEGER NOT NULL, " +
+                        "car INTEGER NOT NULL, fuePrimaria INTEGER NOT NULL, desPrimaria INTEGER NOT NULL, " +
+                        "conPrimaria INTEGER NOT NULL, intPrimaria INTEGER NOT NULL, sabPrimaria INTEGER NOT NULL, " +
+                        "carPrimaria INTEGER NOT NULL, fueBonus INTEGER NOT NULL DEFAULT 0, " +
+                        "desBonus INTEGER NOT NULL DEFAULT 0, conBonus INTEGER NOT NULL DEFAULT 0, " +
+                        "intBonus INTEGER NOT NULL DEFAULT 0, sabBonus INTEGER NOT NULL DEFAULT 0, " +
+                        "carBonus INTEGER NOT NULL DEFAULT 0, fueBonusNota TEXT NOT NULL DEFAULT '', " +
+                        "desBonusNota TEXT NOT NULL DEFAULT '', conBonusNota TEXT NOT NULL DEFAULT '', " +
+                        "intBonusNota TEXT NOT NULL DEFAULT '', sabBonusNota TEXT NOT NULL DEFAULT '', " +
+                        "carBonusNota TEXT NOT NULL DEFAULT '', PRIMARY KEY(personajeId), " +
+                        "FOREIGN KEY(personajeId) REFERENCES personaje(id) ON UPDATE NO ACTION ON DELETE CASCADE)"
+                )
+                db.execSQL("INSERT INTO caracteristicas_nueva ($comunes) SELECT $comunes FROM caracteristicas")
+                db.execSQL("DROP TABLE caracteristicas")
+                db.execSQL("ALTER TABLE caracteristicas_nueva RENAME TO caracteristicas")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 // La versión 4 rehace el esquema para la ficha de personaje: los datos de la 3 se descartan.
@@ -82,7 +110,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "cronicas_marca.db"
                 )
-                    .addMigrations(MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8)
+                    .addMigrations(MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9)
                     .fallbackToDestructiveMigration()
                     .build()
                 INSTANCE = instance

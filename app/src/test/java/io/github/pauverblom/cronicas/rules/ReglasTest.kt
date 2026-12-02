@@ -193,6 +193,24 @@ class HojaTest {
     }
 
     @Test
+    fun bonificadorAnadidoSeSumaALaPuntuacion() {
+        // Semiorco: FUE+1, CAR-2; un cinturón da FUE+3 y una maldición CAR-1
+        val c = caract(fue = 12, car = 13).conBonus(Atributo.FUE, 3, "Cinturón").conBonus(Atributo.CAR, -1, "Maldición")
+        val h = Hoja.calcular(personaje("guerrero", "semiorco", nivel = 2), c, Estado(1))
+        val fue = h.car(Atributo.FUE)
+        assertEquals(12, fue.base)
+        assertEquals(16, fue.puntuacion)
+        assertEquals(2, fue.mod)
+        assertEquals(3, fue.bonus)
+        assertEquals("Cinturón", fue.bonusNota)
+        assertEquals(2 + 2, fue.bonusTirada)
+        assertEquals(10, h.car(Atributo.CAR).puntuacion)
+        assertEquals(0, h.mod(Atributo.CAR))
+        // Nunca pasa de 25
+        assertEquals(25, Hoja.calcular(personaje("guerrero"), caract(fue = 18).conBonus(Atributo.FUE, 10, ""), Estado(1)).car(Atributo.FUE).puntuacion)
+    }
+
+    @Test
     fun cargaPenalizaLasTiradasDeDestreza() {
         // FUE 10 sin primarias: límite 10 VE. 150 monedas = 1 VE
         val c = caract(fue = 10, des = 13)

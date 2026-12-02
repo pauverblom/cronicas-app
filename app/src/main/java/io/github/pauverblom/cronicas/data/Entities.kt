@@ -57,7 +57,10 @@ data class Personaje(
     val creado: Long = System.currentTimeMillis()
 )
 
-/** Puntuaciones tiradas (sin modificadores de especie), primarias y modificadores forzados a mano. */
+/**
+ * Puntuaciones tiradas (sin modificadores de especie), primarias y bonificadores añadidos a mano: cada uno se suma a
+ * la puntuación (un objeto mágico, una bendición...) y lleva una nota de por qué.
+ */
 @Serializable
 @Entity(
     tableName = "caracteristicas",
@@ -77,12 +80,18 @@ data class Caracteristicas(
     val intPrimaria: Boolean = false,
     val sabPrimaria: Boolean = false,
     val carPrimaria: Boolean = false,
-    val fueOverrideMod: Int? = null,
-    val desOverrideMod: Int? = null,
-    val conOverrideMod: Int? = null,
-    val intOverrideMod: Int? = null,
-    val sabOverrideMod: Int? = null,
-    val carOverrideMod: Int? = null
+    @ColumnInfo(defaultValue = "0") val fueBonus: Int = 0,
+    @ColumnInfo(defaultValue = "0") val desBonus: Int = 0,
+    @ColumnInfo(defaultValue = "0") val conBonus: Int = 0,
+    @ColumnInfo(defaultValue = "0") val intBonus: Int = 0,
+    @ColumnInfo(defaultValue = "0") val sabBonus: Int = 0,
+    @ColumnInfo(defaultValue = "0") val carBonus: Int = 0,
+    @ColumnInfo(defaultValue = "") val fueBonusNota: String = "",
+    @ColumnInfo(defaultValue = "") val desBonusNota: String = "",
+    @ColumnInfo(defaultValue = "") val conBonusNota: String = "",
+    @ColumnInfo(defaultValue = "") val intBonusNota: String = "",
+    @ColumnInfo(defaultValue = "") val sabBonusNota: String = "",
+    @ColumnInfo(defaultValue = "") val carBonusNota: String = ""
 ) {
     fun base(a: Atributo): Int = when (a) {
         Atributo.FUE -> fue
@@ -102,13 +111,22 @@ data class Caracteristicas(
         Atributo.CAR -> carPrimaria
     }
 
-    fun overrideMod(a: Atributo): Int? = when (a) {
-        Atributo.FUE -> fueOverrideMod
-        Atributo.DES -> desOverrideMod
-        Atributo.CON -> conOverrideMod
-        Atributo.INT -> intOverrideMod
-        Atributo.SAB -> sabOverrideMod
-        Atributo.CAR -> carOverrideMod
+    fun bonus(a: Atributo): Int = when (a) {
+        Atributo.FUE -> fueBonus
+        Atributo.DES -> desBonus
+        Atributo.CON -> conBonus
+        Atributo.INT -> intBonus
+        Atributo.SAB -> sabBonus
+        Atributo.CAR -> carBonus
+    }
+
+    fun bonusNota(a: Atributo): String = when (a) {
+        Atributo.FUE -> fueBonusNota
+        Atributo.DES -> desBonusNota
+        Atributo.CON -> conBonusNota
+        Atributo.INT -> intBonusNota
+        Atributo.SAB -> sabBonusNota
+        Atributo.CAR -> carBonusNota
     }
 
     fun conBase(a: Atributo, v: Int): Caracteristicas = when (a) {
@@ -129,13 +147,13 @@ data class Caracteristicas(
         Atributo.CAR -> copy(carPrimaria = v)
     }
 
-    fun conOverrideMod(a: Atributo, v: Int?): Caracteristicas = when (a) {
-        Atributo.FUE -> copy(fueOverrideMod = v)
-        Atributo.DES -> copy(desOverrideMod = v)
-        Atributo.CON -> copy(conOverrideMod = v)
-        Atributo.INT -> copy(intOverrideMod = v)
-        Atributo.SAB -> copy(sabOverrideMod = v)
-        Atributo.CAR -> copy(carOverrideMod = v)
+    fun conBonus(a: Atributo, v: Int, nota: String): Caracteristicas = when (a) {
+        Atributo.FUE -> copy(fueBonus = v, fueBonusNota = nota)
+        Atributo.DES -> copy(desBonus = v, desBonusNota = nota)
+        Atributo.CON -> copy(conBonus = v, conBonusNota = nota)
+        Atributo.INT -> copy(intBonus = v, intBonusNota = nota)
+        Atributo.SAB -> copy(sabBonus = v, sabBonusNota = nota)
+        Atributo.CAR -> copy(carBonus = v, carBonusNota = nota)
     }
 }
 

@@ -374,8 +374,9 @@ fun Insignia(
 
 /**
  * Una característica como escudo heráldico: gema de su color en el borde de arriba, abreviatura, el modificador
- * grande y brillante y la puntuación debajo (la tirada entre paréntesis si la especie la cambia). Las primarias
- * llevan marco de oro y estrella.
+ * grande y brillante y la puntuación debajo (la tirada entre paréntesis si la especie o un bonificador la cambian).
+ * Con un [bonus] añadido a mano, la puntuación va en verde si sube y en rojo si baja. Las primarias llevan marco de
+ * oro y estrella.
  */
 @Composable
 fun EscudoCaracteristica(
@@ -384,12 +385,13 @@ fun EscudoCaracteristica(
     base: Int?,
     mod: Int,
     primaria: Boolean,
-    fijado: Boolean,
+    bonus: Int,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null
 ) {
     val c = Marca.colores
     val ab = c.atributo(atributo)
+    val colorPuntuacion = colorBonus(bonus) ?: c.tinta
     val interaccion = remember { MutableInteractionSource() }
     Box(
         modifier
@@ -420,20 +422,33 @@ fun EscudoCaracteristica(
                 )
                 if (primaria) IconoGlifo(Glifo.ESTRELLA, tamano = 12.dp, color = c.oro, descripcion = "Primaria")
             }
-            Row(Modifier.align(Alignment.TopCenter).paddingFromBaseline(top = u * 66), verticalAlignment = Alignment.CenterVertically) {
-                Text(conSigno(mod), style = Tipos.cifraLg.copy(fontSize = 32.sp, lineHeight = 38.sp, shadow = brillo(ab, 28f)), color = ab)
-                if (fijado) MarcaFijada(12.dp)
-            }
+            Text(
+                conSigno(mod),
+                style = Tipos.cifraLg.copy(fontSize = 32.sp, lineHeight = 38.sp, shadow = brillo(ab, 28f)),
+                color = ab,
+                modifier = Modifier.align(Alignment.TopCenter).paddingFromBaseline(top = u * 66)
+            )
             Text(
                 buildAnnotatedString {
                     append("$puntuacion")
                     if (base != null && base != puntuacion) withStyle(SpanStyle(fontFamily = AlegreyaSans, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = c.tintaSuave)) { append(" ($base)") }
                 },
                 style = TextStyle(fontFamily = Cinzel, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold),
-                color = c.tinta,
+                color = colorPuntuacion,
                 modifier = Modifier.align(Alignment.TopCenter).paddingFromBaseline(top = u * 89)
             )
         }
+    }
+}
+
+/** Color de una puntuación con bonificador añadido a mano: verde si sube, rojo si baja; null sin bonificador. */
+@Composable
+fun colorBonus(bonus: Int): Color? {
+    val c = Marca.colores
+    return when {
+        bonus > 0 -> c.pgSano
+        bonus < 0 -> c.sangre
+        else -> null
     }
 }
 

@@ -20,6 +20,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import io.github.pauverblom.cronicas.data.Habilidad
@@ -45,6 +49,7 @@ import io.github.pauverblom.cronicas.ui.hud.BotonIcono
 import io.github.pauverblom.cronicas.ui.hud.Campo
 import io.github.pauverblom.cronicas.ui.hud.Casilla
 import io.github.pauverblom.cronicas.ui.hud.EscudoCaracteristica
+import io.github.pauverblom.cronicas.ui.hud.colorBonus
 import io.github.pauverblom.cronicas.ui.hud.Filete
 import io.github.pauverblom.cronicas.ui.hud.Glifo
 import io.github.pauverblom.cronicas.ui.hud.IconoGlifo
@@ -180,7 +185,7 @@ private fun BloqueCaracteristicas(ui: HojaUi, onClick: (CaracteristicaHoja) -> U
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
                         fila.forEach { car ->
                             EscudoCaracteristica(
-                                car.atributo, car.puntuacion, car.base, car.mod, car.primaria, car.modForzado,
+                                car.atributo, car.puntuacion, car.base, car.mod, car.primaria, car.bonus,
                                 Modifier.weight(1f), onClick = { onClick(car) }
                             )
                         }
@@ -195,6 +200,19 @@ private fun BloqueCaracteristicas(ui: HojaUi, onClick: (CaracteristicaHoja) -> U
                 style = Tipos.cuerpoSm,
                 color = c.tintaSuave,
                 modifier = Modifier.padding(top = 12.dp)
+            )
+        }
+        // Los bonificadores añadidos a mano, cada uno con su motivo
+        ui.hoja.caracteristicas.filter { it.bonus != 0 }.forEach { car ->
+            Text(
+                buildAnnotatedString {
+                    append("${car.atributo.nombre} ")
+                    withStyle(SpanStyle(color = colorBonus(car.bonus) ?: c.tinta, fontWeight = FontWeight.Bold)) { append(signo(car.bonus)) }
+                    if (car.bonusNota.isNotBlank()) append(": ${car.bonusNota}")
+                },
+                style = Tipos.cuerpoSm,
+                color = c.tintaSuave,
+                modifier = Modifier.padding(top = if (extra == null) 12.dp else 4.dp)
             )
         }
     }
@@ -329,14 +347,17 @@ private fun BioDialog(p: Personaje, onDismiss: () -> Unit, onGuardar: (Personaje
 private fun CaracteristicaDialog(c: CaracteristicaHoja, ui: HojaUi, vm: HojaViewModel, onDismiss: () -> Unit) {
     var base by remember { mutableStateOf(c.base.toString()) }
     var primaria by remember { mutableStateOf(c.primaria) }
-    var mod by remember { mutableStateOf(if (c.modForzado) c.mod.toString() else "") }
+    var bonus by remember { mutableStateOf(if (c.bonus != 0) c.bonus.toString() else "") }
+    var nota by remember { mutableStateOf(c.bonusNota) }
     val modEsp = ui.hoja.especie?.mods?.get(c.atributo) ?: 0
     val ajustada = (base.toIntOrNull() ?: c.base) + modEsp
+    val bonusNum = bonus.toIntOrNull() ?: 0
+    val total = (ajustada + bonusNum).coerceIn(1, 25)
     FormularioDialog(c.atributo.nombre, onDismiss = onDismiss, onGuardar = {
         vm.actualizarCaracteristicas {
             it.conBase(c.atributo, (base.toIntOrNull() ?: c.base).coerceIn(1, 25))
                 .conPrimaria(c.atributo, primaria)
-                .conOverrideMod(c.atributo, mod.toIntOrNull())
+                .conBonus(c.atributo, bonusNum, if (bonusNum != 0) nota.trim() else "")
         }
         onDismiss()
     }) {
@@ -345,7 +366,11 @@ private fun CaracteristicaDialog(c: CaracteristicaHoja, ui: HojaUi, vm: HojaView
         if (ui.hoja.clase?.principal == c.atributo && !primaria) {
             Text("Es la característica principal de tu clase.", style = Tipos.caption, color = Marca.colores.sangre)
         }
-        CampoNumero(mod, { mod = it }, "Modificador fijado a mano", negativos = true, soporte = "Vacío = según la tabla (${signo(Modifiers.modifier(ajustada))})")
+        CampoNumero(
+            bonus, { bonus = it }, "Bonificador", negativos = true,
+            soporte = "Se suma a la puntuación: queda en $total (${signo(Modifiers.modifier(total))})"
+        )
+        if (bonusNum != 0) Campo(nota, { nota = it }, "Motivo del bonificador", marcador = "Cinturón de fuerza de gigante, bendición…")
     }
 }
 

@@ -19,9 +19,12 @@ import io.github.pauverblom.cronicas.rules.data.Alineamientos
 data class CaracteristicaHoja(
     val atributo: Atributo,
     val base: Int,
+    /** Tirada + especie + [bonus], entre 1 y 25. */
     val puntuacion: Int,
     val mod: Int,
-    val modForzado: Boolean,
+    /** Bonificador añadido a mano, que se suma a la puntuación, y por qué. */
+    val bonus: Int,
+    val bonusNota: String,
     val primaria: Boolean,
     /** Bonificador a tiradas de característica y salvación: mod. + nivel + [penalizacionCarga]. */
     val bonusTirada: Int,
@@ -127,11 +130,11 @@ object Hoja {
 
         val caracts = Atributo.entries.map { a ->
             val base = c.base(a)
-            val puntuacion = (base + (especie?.mods?.get(a) ?: 0)).coerceIn(1, 25)
-            val forzado = c.overrideMod(a)
-            val mod = forzado ?: Modifiers.modifier(puntuacion)
+            val bonus = c.bonus(a)
+            val puntuacion = (base + (especie?.mods?.get(a) ?: 0) + bonus).coerceIn(1, 25)
+            val mod = Modifiers.modifier(puntuacion)
             val primaria = c.primaria(a)
-            CaracteristicaHoja(a, base, puntuacion, mod, forzado != null, primaria, mod + nivel, Salvaciones.nd(primaria))
+            CaracteristicaHoja(a, base, puntuacion, mod, bonus, c.bonusNota(a), primaria, mod + nivel, Salvaciones.nd(primaria))
         }
         fun mod(a: Atributo) = caracts.first { it.atributo == a }.mod
         fun punt(a: Atributo) = caracts.first { it.atributo == a }.puntuacion
