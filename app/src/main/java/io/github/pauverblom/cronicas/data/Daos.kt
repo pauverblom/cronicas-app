@@ -219,11 +219,17 @@ interface ConjuroDao {
 
 @Dao
 interface NotaDao {
-    @Query("SELECT * FROM nota WHERE personajeId = :pid ORDER BY timestamp DESC")
+    @Query("SELECT * FROM nota WHERE personajeId = :pid ORDER BY orden, timestamp DESC, id")
     fun observe(pid: Long): Flow<List<Nota>>
 
-    @Query("SELECT * FROM nota WHERE personajeId = :pid ORDER BY timestamp DESC")
+    @Query("SELECT * FROM nota WHERE personajeId = :pid ORDER BY orden, timestamp DESC, id")
     suspend fun getAll(pid: Long): List<Nota>
+
+    @Query("SELECT MIN(orden) FROM nota WHERE personajeId = :pid")
+    suspend fun ordenMinimo(pid: Long): Int?
+
+    @Query("UPDATE nota SET orden = :orden WHERE id = :id")
+    suspend fun setOrden(id: Long, orden: Int)
 
     @Insert
     suspend fun insert(n: Nota): Long

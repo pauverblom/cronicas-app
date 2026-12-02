@@ -152,9 +152,17 @@ class Repository(private val db: AppDatabase) {
 
     // ── Notas ──
     fun notas(pid: Long): Flow<List<Nota>> = db.notaDao().observe(pid)
-    suspend fun insertNota(n: Nota): Long = db.notaDao().insert(n)
+    /** Las notas nuevas van arriba de la lista: antes de la de menor [Nota.orden]. */
+    suspend fun insertNota(n: Nota): Long = db.withTransaction {
+        db.notaDao().insert(n.copy(orden = (db.notaDao().ordenMinimo(n.personajeId) ?: 0) - 1))
+    }
     suspend fun updateNota(n: Nota) = db.notaDao().update(n)
     suspend fun deleteNota(id: Long) = db.notaDao().delete(id)
+
+    /** Deja las notas en el orden de [ids] (las de un personaje, de arriba abajo). */
+    suspend fun ordenarNotas(ids: List<Long>) = db.withTransaction {
+        ids.forEachIndexed { i, id -> db.notaDao().setOrden(id, i) }
+    }
 
     internal val database: AppDatabase get() = db
 

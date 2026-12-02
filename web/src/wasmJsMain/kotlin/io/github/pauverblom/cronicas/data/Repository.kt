@@ -224,11 +224,17 @@ class Repository internal constructor(internal val almacen: Almacen) {
     }
 
     // ── Notas ──
-    fun notas(pid: Long): Flow<List<Nota>> = listaDe(pid) { f -> f.notas.sortedByDescending { it.timestamp } }
+    fun notas(pid: Long): Flow<List<Nota>> = listaDe(pid) { f ->
+        f.notas.sortedWith(compareBy<Nota> { it.orden }.thenByDescending { it.timestamp }.thenBy { it.id })
+    }
 
+    /** Las notas nuevas van arriba de la lista: antes de la de menor [Nota.orden]. */
     suspend fun insertNota(n: Nota): Long {
         val id = almacen.nuevoId()
-        almacen.editar(n.personajeId) { it.copy(notas = it.notas + n.copy(id = id)) }
+        almacen.editar(n.personajeId) { f ->
+            val orden = (f.notas.minOfOrNull { it.orden } ?: 0) - 1
+            f.copy(notas = f.notas + n.copy(id = id, orden = orden))
+        }
         return id
     }
 
@@ -237,6 +243,13 @@ class Repository internal constructor(internal val almacen: Almacen) {
     suspend fun deleteNota(id: Long) {
         val pid = almacen.fichas.value.entries.firstOrNull { (_, f) -> f.notas.any { it.id == id } }?.key ?: return
         almacen.editar(pid) { f -> f.copy(notas = f.notas.filter { it.id != id }) }
+    }
+
+    /** Deja las notas en el orden de [ids] (las de un personaje, de arriba abajo). */
+    suspend fun ordenarNotas(ids: List<Long>) {
+        val pid = almacen.fichas.value.entries.firstOrNull { (_, f) -> f.notas.any { it.id in ids } }?.key ?: return
+        val posicion = ids.withIndex().associate { (i, id) -> id to i }
+        almacen.editar(pid) { f -> f.copy(notas = f.notas.map { n -> posicion[n.id]?.let { n.copy(orden = it) } ?: n }) }
     }
 
     companion object {

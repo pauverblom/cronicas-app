@@ -356,5 +356,7 @@ data class Nota(
     val personajeId: Long,
     val titulo: String = "",
     val contenido: String = "",
-    val timestamp: Long = System.currentTimeMillis()
+    val timestamp: Long = System.currentTimeMillis(),
+    /** Posición en la lista de notas, de menor a mayor; las nuevas van arriba. Se cambia arrastrándolas. */
+    @ColumnInfo(defaultValue = "0") val orden: Int = 0
 )

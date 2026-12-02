@@ -247,4 +247,7 @@ class HojaViewModel(app: Application, savedState: SavedStateHandle) : AndroidVie
     }
 
     fun eliminarNota(id: Long) = lanzar { repo.deleteNota(id) }
+
+    /** Guarda el orden de las notas tras arrastrar una: [ids], de arriba abajo. */
+    fun ordenarNotas(ids: List<Long>) = lanzar { repo.ordenarNotas(ids) }
 }
