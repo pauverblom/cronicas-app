@@ -159,6 +159,16 @@ class HojaViewModel(app: Application, savedState: SavedStateHandle) : AndroidVie
         if (o.cantidad > 1) repo.updateObjeto(o.copy(cantidad = o.cantidad - 1)) else repo.deleteObjeto(o)
     }
 
+    /**
+     * Suma [delta] a la cantidad de [o] (la munición, al gastarla o recogerla), sin bajar de 0: a 0 se queda en el
+     * inventario para volver a llenarlo. Parte de la cantidad guardada, no de la de [o], por si se toca muy deprisa.
+     */
+    fun cambiarCantidad(o: Objeto, delta: Int) = lanzar {
+        val actual = repo.objetos(pid).first().firstOrNull { it.id == o.id } ?: return@lanzar
+        val nueva = (actual.cantidad + delta).coerceAtLeast(0)
+        if (nueva != actual.cantidad) repo.updateObjeto(actual.copy(cantidad = nueva))
+    }
+
     /** Solo se puede llevar puesta una armadura, un escudo y un casco a la vez. */
     fun alternarEquipado(o: Objeto) = lanzar {
         val nuevo = o.copy(equipado = !o.equipado, companiaId = if (!o.equipado) null else o.companiaId, contenedorId = if (!o.equipado) null else o.contenedorId)

@@ -1,5 +1,7 @@
 package io.github.pauverblom.cronicas.ui.hoja
 
+import androidx.compose.foundation.layout.height
+import io.github.pauverblom.cronicas.ui.hud.Contador
 import io.github.pauverblom.cronicas.ui.hud.brocha
 import io.github.pauverblom.cronicas.ui.hud.Pintura
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -107,7 +109,10 @@ fun EquipoTab(ui: HojaUi, vm: HojaViewModel) {
             BloqueMagicos(ui, conjuros, onEditar = { editando = it })
         },
         derecha = {
-            BloqueInventario(ui, conjuros, onAnadir = { catalogo = true }, onEditar = { editando = it }, onEquipar = vm::alternarEquipado)
+            BloqueInventario(
+                ui, conjuros, onAnadir = { catalogo = true }, onEditar = { editando = it }, onEquipar = vm::alternarEquipado,
+                onCantidad = vm::cambiarCantidad
+            )
         }
     )
 
@@ -210,7 +215,14 @@ private fun BloqueMonedas(t: Tesoro, onGuardar: (Tesoro) -> Unit) {
 }
 
 @Composable
-private fun BloqueInventario(ui: HojaUi, conjuros: List<Conjuro>, onAnadir: () -> Unit, onEditar: (Objeto) -> Unit, onEquipar: (Objeto) -> Unit) {
+private fun BloqueInventario(
+    ui: HojaUi,
+    conjuros: List<Conjuro>,
+    onAnadir: () -> Unit,
+    onEditar: (Objeto) -> Unit,
+    onEquipar: (Objeto) -> Unit,
+    onCantidad: (Objeto, Int) -> Unit
+) {
     val objetos = ui.objetos
     val companias = ui.companias.associateBy { it.id }
     val nombresConjuros = conjuros.associate { it.id to it.nombre }
@@ -232,7 +244,7 @@ private fun BloqueInventario(ui: HojaUi, conjuros: List<Conjuro>, onAnadir: () -
             Subtitulo(titulo, Modifier.padding(bottom = 2.dp))
             sueltos.filter { Categoria.of(it.categoria) in cats }.forEachIndexed { i, o ->
                 if (i > 0) Filete()
-                FilaObjeto(o, companias[o.companiaId]?.nombre, nombresConjuros[o.conjuroId], onEditar, onEquipar)
+                FilaObjeto(o, companias[o.companiaId]?.nombre, nombresConjuros[o.conjuroId], onEditar, onEquipar, onCantidad)
                 if (Categoria.of(o.categoria) == Categoria.CONTENEDOR) {
                     val uso = ui.hoja.carga.usoContenedores[o.id] ?: 0f
                     o.capacidad?.let { cap ->
@@ -244,7 +256,7 @@ private fun BloqueInventario(ui: HojaUi, conjuros: List<Conjuro>, onAnadir: () -
                         )
                     }
                     objetos.filter { it.contenedorId == o.id }.forEach { dentro ->
-                        Row(Modifier.padding(start = 16.dp)) { FilaObjeto(dentro, null, nombresConjuros[dentro.conjuroId], onEditar, onEquipar) }
+                        Row(Modifier.padding(start = 16.dp)) { FilaObjeto(dentro, null, nombresConjuros[dentro.conjuroId], onEditar, onEquipar, onCantidad) }
                     }
                 }
             }
@@ -253,13 +265,22 @@ private fun BloqueInventario(ui: HojaUi, conjuros: List<Conjuro>, onAnadir: () -
 }
 
 @Composable
-private fun FilaObjeto(o: Objeto, montura: String?, conjuro: String?, onEditar: (Objeto) -> Unit, onEquipar: (Objeto) -> Unit) {
+private fun FilaObjeto(
+    o: Objeto,
+    montura: String?,
+    conjuro: String?,
+    onEditar: (Objeto) -> Unit,
+    onEquipar: (Objeto) -> Unit,
+    onCantidad: (Objeto, Int) -> Unit
+) {
     val cat = Categoria.of(o.categoria)
     val c = Marca.colores
+    // La munición se gasta de una en una en plena partida: lleva su contador en la fila, sin abrir el diálogo
+    val conContador = cat == Categoria.MUNICION
     Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Editar") { onEditar(o) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(
-                (if (o.cantidad > 1) "${o.cantidad} × " else "") + o.nombre + if (o.bonoMagico != 0) " ${signo(o.bonoMagico)}" else "",
+                (if (o.cantidad > 1 && !conContador) "${o.cantidad} × " else "") + o.nombre + if (o.bonoMagico != 0) " ${signo(o.bonoMagico)}" else "",
                 style = if (o.equipado) Tipos.ui.copy(fontWeight = FontWeight.Bold) else Tipos.ui,
                 color = c.tinta,
                 maxLines = 1,
@@ -274,6 +295,13 @@ private fun FilaObjeto(o: Objeto, montura: String?, conjuro: String?, onEditar: 
                 "Mágico".takeIf { o.esMagico }
             ).joinToString(" · ")
             Text(detalle, style = Tipos.caption, color = if (o.esMagico) c.azulArcano else c.tintaSuave)
+        }
+        if (conContador) {
+            Contador(
+                o.cantidad, { n -> onCantidad(o, n - o.cantidad) }, o.nombre,
+                Modifier.padding(start = 8.dp).height(40.dp), min = 0, compacto = true,
+                onTocarValor = { onEditar(o) }
+            )
         }
         if (cat in EQUIPABLES && o.contenedorId == null && o.companiaId == null) {
             val etiqueta = when (cat) {
