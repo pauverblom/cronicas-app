@@ -73,6 +73,16 @@ Room 2.6.1 (KSP), DataStore, kotlinx-serialization 1.7.3, Coil 3, MaterialKolor,
 2. *Add App* → paste `https://github.com/pauverblom/cronicas-app` → *Add*.
 3. Install. Obtainium will notify you when a new release is published.
 
+## Updating from inside the app
+
+Without Obtainium, install the APK from the [latest release](https://github.com/pauverblom/cronicas-app/releases/latest)
+once. From then on the app updates itself (`data/Actualizador.kt`). When it opens, at most every 6 hours, it asks
+GitHub for the latest release. If its tag is newer than the installed version, the home screen shows a banner, and
+*Ajustes → Actualizaciones* lets you check by hand. *Actualizar* downloads the release's APK into an Android install
+session. Android asks to confirm and, the first time, to let Crónicas install apps. On Android 12+, once an update has
+been installed this way, later ones may not need confirming. The update only installs over an APK signed with the same
+release key. Debug builds (`.debug`) and the web version don't check.
+
 ## Publishing a release
 
 Releases are built and signed by GitHub Actions (`.github/workflows/release.yml`). To publish one:

@@ -86,6 +86,8 @@ fun HomeScreen(
     val personajes by vm.personajes.collectAsState()
     val vinculos by vm.vinculos.collectAsState()
     val campanas by vm.campanas.collectAsState()
+    val actualizacion by vm.actualizacion.collectAsState()
+    val actualizacionDescartada by vm.actualizacionDescartada.collectAsState()
     val aviso = rememberAviso()
     var exportando by remember { mutableStateOf<Personaje?>(null) }
     var borrando by remember { mutableStateOf<Personaje?>(null) }
@@ -113,6 +115,10 @@ fun HomeScreen(
                 BotonIcono(onAjustes, "Ajustes") { Icon(Icons.Sharp.Settings, null, Modifier.size(24.dp)) }
             }
         ) { TituloPantalla("Crónicas de la Marca") }
+        AvisoActualizacion(
+            actualizacion, actualizacionDescartada, vm.accionesActualizacion,
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).widthIn(max = 560.dp).align(Alignment.CenterHorizontally)
+        )
         val lista = personajes
         val datos = campanas
         when {

@@ -33,10 +33,12 @@ import io.github.pauverblom.cronicas.ui.hud.Tono
 import io.github.pauverblom.cronicas.ui.hud.Ventana
 import io.github.pauverblom.cronicas.ui.theme.Marca
 import io.github.pauverblom.cronicas.ui.theme.Tipos
+import io.github.pauverblom.cronicas.ui.home.VentanaActualizaciones
 
 @Composable
 fun AjustesScreen(onVolver: () -> Unit, vm: AjustesViewModel = viewModel()) {
     val ajustes by vm.ajustes.collectAsState(initial = AjustesApp())
+    val actualizacion by vm.actualizacion.collectAsState()
     val c = Marca.colores
     Column(Modifier.fillMaxSize()) {
         Cabecera(navegacion = {
@@ -85,6 +87,9 @@ fun AjustesScreen(onVolver: () -> Unit, vm: AjustesViewModel = viewModel()) {
                         modifier = Modifier.padding(top = 8.dp)
                     )
                 }
+            }
+            if (vm.actualizacionDisponible) {
+                VentanaActualizaciones(vm.versionInstalada, actualizacion, vm.accionesActualizacion, Modifier.widthIn(max = 560.dp))
             }
         }
     }

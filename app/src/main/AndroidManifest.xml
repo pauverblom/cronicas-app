@@ -2,6 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Actualizar la app desde dentro (Actualizador): el sistema pide confirmación al usuario -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Android 12+: sin confirmar, cuando la versión instalada ya se instaló desde la app -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
     <application
         android:name=".CronicasApp"
         android:allowBackup="true"
@@ -24,6 +30,9 @@
             android:name="com.canhub.cropper.CropImageActivity"
             android:theme="@style/Theme.CronicasMarca.Recorte"
             tools:replace="android:theme" />
+        <receiver
+            android:name=".data.ReceptorInstalacion"
+            android:exported="false" />
     </application>
 
 </manifest>

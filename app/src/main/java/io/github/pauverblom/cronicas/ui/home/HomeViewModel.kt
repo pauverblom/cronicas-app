@@ -21,6 +21,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = (app as CronicasApp).repository
     private val sync = (app as CronicasApp).sincronizador
     private val campanasRepo = (app as CronicasApp).campanas
+    private val actualizador = (app as CronicasApp).actualizador
+
+    val actualizacion = actualizador.estado
+    val actualizacionDescartada = actualizador.descartada
+    val accionesActualizacion = actualizador.acciones()
 
     val syncDisponible = sync.disponible
     val vinculos = sync.vinculos

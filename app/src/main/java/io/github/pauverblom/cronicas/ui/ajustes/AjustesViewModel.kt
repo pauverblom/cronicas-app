@@ -7,10 +7,17 @@ import io.github.pauverblom.cronicas.CronicasApp
 import io.github.pauverblom.cronicas.data.ColoresTema
 import io.github.pauverblom.cronicas.data.Modo
 import io.github.pauverblom.cronicas.data.Tema
+import io.github.pauverblom.cronicas.ui.home.acciones
 import kotlinx.coroutines.launch
 
 class AjustesViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = (app as CronicasApp).ajustes
+    private val actualizador = (app as CronicasApp).actualizador
+
+    val actualizacionDisponible = actualizador.disponible
+    val versionInstalada = actualizador.versionInstalada
+    val actualizacion = actualizador.estado
+    val accionesActualizacion = actualizador.acciones()
     val ajustes = repo.ajustes
     fun setTema(t: Tema) = viewModelScope.launch { repo.setTema(t) }
     fun setModo(m: Modo) = viewModelScope.launch { repo.setModo(m) }

@@ -1,6 +1,7 @@
 package io.github.pauverblom.cronicas
 
 import android.app.Application
+import io.github.pauverblom.cronicas.data.Actualizador
 import io.github.pauverblom.cronicas.data.AjustesRepository
 import io.github.pauverblom.cronicas.data.AppDatabase
 import io.github.pauverblom.cronicas.data.CampanasRepository
@@ -31,6 +32,9 @@ class CronicasApp : Application() {
     lateinit var campanas: CampanasRepository
         private set
 
+    lateinit var actualizador: Actualizador
+        private set
+
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
@@ -42,8 +46,10 @@ class CronicasApp : Application() {
         Ilustraciones.cargar(assets)
         sincronizador = Sincronizador(this, repository, Retratos.directorio(this))
         sincronizador.iniciar()
+        actualizador = Actualizador(this)
         appScope.launch {
             SeedData.seedIfEmpty(repository, assets)
         }
+        actualizador.buscar()
     }
 }
