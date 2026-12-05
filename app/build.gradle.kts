@@ -22,7 +22,9 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "io.github.pauverblom.cronicas"
+        // El id de la app no es el paquete del código: se cambió para registrarla en la verificación de
+        // desarrolladores de Android con una cuenta gratuita, que solo admite ids que Android no haya visto antes
+        applicationId = "com.pauverblom.cronicasmarca"
         minSdk = 26
         targetSdk = 35
         // Overridden by CI from the release tag: -PversionName=1.2.3 -PversionCode=10203

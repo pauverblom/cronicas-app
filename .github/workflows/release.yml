@@ -92,8 +92,8 @@ jobs:
           fi
           mkdir -p app/src/release
           printf '%s' "$GOOGLE_SERVICES_JSON" > app/src/release/google-services.json
-          if ! python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert any(c['client_info']['android_client_info']['package_name']=='io.github.pauverblom.cronicas' for c in d['client'])" app/src/release/google-services.json; then
-            echo "::error::GOOGLE_SERVICES_JSON is not valid JSON or has no Android app with package io.github.pauverblom.cronicas"
+          if ! python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert any(c['client_info']['android_client_info']['package_name']=='com.pauverblom.cronicasmarca' for c in d['client'])" app/src/release/google-services.json; then
+            echo "::error::GOOGLE_SERVICES_JSON is not valid JSON or has no Android app with package com.pauverblom.cronicasmarca"
             exit 1
           fi
 

@@ -33,7 +33,8 @@ table; the app keeps the sheet and fills in everything the rules derive.
 ## Origin of this source code
 
 The original source code was not available. This project was **reconstructed by decompiling `app-debug.apk`**
-(versionName `0.1.0`, original package `com.example.cronicasmarca`, now `io.github.pauverblom.cronicas`):
+(versionName `0.1.0`, original package `com.example.cronicasmarca`, now `io.github.pauverblom.cronicas`; the app id is
+`com.pauverblom.cronicasmarca`, see [App id](#app-id)):
 
 1. The APK was decompiled with [jadx](https://github.com/skylot/jadx). Resources and assets
    (`ic_launcher.xml`, `reglas.json`) were copied as-is.
@@ -64,8 +65,21 @@ Or open the folder in Android Studio and press *Run*.
 Stack: Kotlin 2.1.0, AGP 8.7.3, Gradle 8.11.1, Jetpack Compose (BOM 2024.12.01, Material 3), Navigation Compose,
 Room 2.6.1 (KSP), DataStore, kotlinx-serialization 1.7.3, Coil 3, MaterialKolor, Android Image Cropper. `minSdk` 26, `targetSdk` 35.
 
-> **Note:** the app id changed from `com.example.cronicasmarca` to `io.github.pauverblom.cronicas`, so this app
-> installs *next to* the original APK, not over it. Its data doesn't carry over. Uninstall the old one once you've moved over.
+### App id
+
+The app id is `com.pauverblom.cronicasmarca`. The Kotlin package stays `io.github.pauverblom.cronicas`.
+
+It has changed twice, and each time the new app installs *next to* the old one instead of over it, with its own data:
+
+- `com.example.cronicasmarca` (the original APK) → `io.github.pauverblom.cronicas`.
+- `io.github.pauverblom.cronicas` (up to v0.5.5) → `com.pauverblom.cronicasmarca`. From January 2027, Android
+  only installs apps from developers registered in [Android developer verification](https://developer.android.com/developer-verification).
+  The free (limited distribution) account only registers app ids Android has never seen, and the old one had already
+  been installed.
+
+To move to the new app, sync each character from the old app (long-press its card → *Sincronizar*) and enter its code
+in the new one (*Vincular*), or export it and import it. Then uninstall the old app. In Obtainium, remove the old
+entry and add the repository again.
 
 ## Installing with Obtainium
 
@@ -164,7 +178,7 @@ Deleting a synced character only removes it from that device; the cloud copy and
 
 1. Create a project at [console.firebase.google.com](https://console.firebase.google.com). The free Spark plan is
    enough (Analytics isn't needed). Don't set up Cloud Storage: it needs the paid plan, and the app doesn't use it.
-2. *Project Overview → Add app → Android*, package name `io.github.pauverblom.cronicas` (no SHA-1 needed).
+2. *Project Overview → Add app → Android*, package name `com.pauverblom.cronicasmarca` (no SHA-1 needed).
    Download `google-services.json` and skip the SDK steps (the project already has them).
 3. *Security → Authentication → Get started → Sign-in method*: enable **Anonymous**.
 4. *Databases & Storage → Firestore → Create database*: **Standard** edition, database ID **`(default)`** (the apps use
@@ -189,7 +203,7 @@ Deleting a synced character only removes it from that device; the cloud copy and
 
 The release workflow writes the secret to `app/src/release/google-services.json`. Builds without it (debug builds,
 pull requests, forks) compile normally and simply don't show the sync options. To try sync in a local debug build,
-also register the app `io.github.pauverblom.cronicas.debug` in Firebase and put its `google-services.json` in
+also register the app `com.pauverblom.cronicasmarca.debug` in Firebase and put its `google-services.json` in
 `app/src/debug/`.
 
 ## Project layout
