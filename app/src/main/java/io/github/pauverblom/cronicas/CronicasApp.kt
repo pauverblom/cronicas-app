@@ -4,6 +4,7 @@ import android.app.Application
 import io.github.pauverblom.cronicas.data.Actualizador
 import io.github.pauverblom.cronicas.data.AjustesRepository
 import io.github.pauverblom.cronicas.data.AppDatabase
+import io.github.pauverblom.cronicas.data.AvisoActualizaciones
 import io.github.pauverblom.cronicas.data.CampanasRepository
 import io.github.pauverblom.cronicas.data.Repository
 import io.github.pauverblom.cronicas.data.SeedData
@@ -51,5 +52,6 @@ class CronicasApp : Application() {
             SeedData.seedIfEmpty(repository, assets)
         }
         actualizador.buscar()
+        if (actualizador.disponible) AvisoActualizaciones.programar(this)
     }
 }

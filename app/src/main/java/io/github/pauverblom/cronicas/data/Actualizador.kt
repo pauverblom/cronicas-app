@@ -70,7 +70,7 @@ class Actualizador(private val app: Application) {
      * Mira si hay una versión nueva. Sin [forzar], usa lo último que se supo si es de hace menos de
      * [CADA_CUANTO] y, sin conexión, deja el estado como estaba.
      */
-    private suspend fun comprobar(forzar: Boolean) {
+    private suspend fun comprobar(forzar: Boolean, avisarFallo: Boolean = forzar) {
         if (!disponible) return
         when (_estado.value) {
             is EstadoActualizacion.Comprobando, is EstadoActualizacion.Descargando, is EstadoActualizacion.Confirmando -> return
@@ -85,7 +85,7 @@ class Actualizador(private val app: Application) {
         val antes = _estado.value
         _estado.value = EstadoActualizacion.Comprobando
         val v = runCatching { withContext(Dispatchers.IO) { ultimaPublicada() } }.getOrElse {
-            _estado.value = if (forzar) EstadoActualizacion.Fallo("No se pudo comprobar. ¿Hay conexión?", null) else antes
+            _estado.value = if (avisarFallo) EstadoActualizacion.Fallo("No se pudo comprobar. ¿Hay conexión?", null) else antes
             return
         }
         prefs.edit()
@@ -93,6 +93,18 @@ class Actualizador(private val app: Application) {
             .putString(VERSION, v?.let { json.encodeToString(VersionPublicada.serializer(), it) })
             .apply()
         _estado.value = resultado(v)
+    }
+
+    /**
+     * Para la notificación en segundo plano ([AvisoActualizaciones]): comprueba ya y devuelve la versión nueva si
+     * aún no se ha avisado de ella, una sola vez por versión. Sin conexión, o sin nada nuevo, null.
+     */
+    suspend fun nuevaSinAvisar(): VersionPublicada? {
+        comprobar(forzar = true, avisarFallo = false)
+        val v = (_estado.value as? EstadoActualizacion.Disponible)?.version ?: return null
+        if (prefs.getString(AVISADA, null) == v.nombre) return null
+        prefs.edit().putString(AVISADA, v.nombre).apply()
+        return v
     }
 
     private fun resultado(v: VersionPublicada?) =
@@ -250,6 +262,7 @@ class Actualizador(private val app: Application) {
         private const val COMPROBADO = "comprobado"
         private const val VERSION = "version"
         private const val DESCARTADA = "descartada"
+        private const val AVISADA = "avisada"
         private val json = Json { ignoreUnknownKeys = true }
     }
 }

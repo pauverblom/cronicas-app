@@ -72,7 +72,8 @@ fun AvisoActualizacion(estado: EstadoActualizacion, descartada: String?, accione
                     when (estado) {
                         is EstadoActualizacion.Descargando -> "Descargando la versión ${version.nombre}"
                         is EstadoActualizacion.Confirmando -> "Versión ${version.nombre} lista"
-                        else -> "Versión ${version.nombre} disponible"
+                        // La web no numera sus versiones (código 0)
+                        else -> if (version.codigo == 0L) "Versión nueva disponible" else "Versión ${version.nombre} disponible"
                     },
                     style = Tipos.encabezado,
                     color = c.oro,
@@ -113,7 +114,7 @@ fun VentanaActualizaciones(versionInstalada: String, estado: EstadoActualizacion
                 else -> EstadoYAcciones(estado, acciones, onNovedades = { novedades = it })
             }
             Text(
-                "Se comprueba al abrir la app. Android pide confirmar cada instalación y, la primera vez, permitir que Crónicas instale apps.",
+                "Se comprueba al abrir la app y, cada pocas horas, también con la app cerrada: si hay una versión nueva, te llega una notificación. Android pide confirmar cada instalación y, la primera vez, permitir que Crónicas instale apps.",
                 style = Tipos.cuerpoSm,
                 color = c.tintaSuave
             )
@@ -131,7 +132,9 @@ private fun EstadoYAcciones(estado: EstadoActualizacion, acciones: AccionesActua
             Text("Hay una versión nueva de la app.", style = Tipos.cuerpoSm, color = c.tintaSuave)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 // Repartidos a partes iguales y con poco margen: en un móvil estrecho no cabrían los dos enteros
-                Boton("Novedades", { onNovedades(estado.version) }, Modifier.weight(1f), compacto = true, bloque = true, margen = 12.dp)
+                if (estado.version.notas.isNotBlank()) {
+                    Boton("Novedades", { onNovedades(estado.version) }, Modifier.weight(1f), compacto = true, bloque = true, margen = 12.dp)
+                }
                 Boton("Actualizar", { acciones.instalar(estado.version) }, Modifier.weight(1f), variante = Variante.DORADO, compacto = true, bloque = true, margen = 12.dp)
             }
         }

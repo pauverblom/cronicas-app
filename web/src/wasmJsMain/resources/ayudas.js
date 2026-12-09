@@ -183,3 +183,34 @@ if (window.visualViewport) {
         vv.addEventListener("resize", ajustar);
     })();
 }
+
+/**
+ * Versiones nuevas de la web (lo usa el Actualizador web). version.json lo escribe web.yml al publicar;
+ * se pide sin caché. Devuelve la versión publicada, o null si no se pudo saber.
+ */
+window.cronicasVersionPublicada = function () {
+    return fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { return j && typeof j.version === "string" ? j.version : null; })
+        .catch(function () { return null; });
+};
+
+/** Llama a [aviso] cada vez que la página vuelve a verse (al volver a la app instalada o a la pestaña). */
+window.cronicasAlVolver = function (aviso) {
+    document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") aviso();
+    });
+};
+
+/**
+ * Recarga con la versión nueva. GitHub Pages deja que el navegador guarde los archivos unos minutos, así que antes
+ * se vuelven a pedir al servidor la página y el código (.js, .wasm...) para que la recarga no use los viejos.
+ */
+window.cronicasRecargar = function () {
+    var propios = performance.getEntriesByType("resource")
+        .map(function (e) { return e.name; })
+        .filter(function (u) { return u.indexOf(location.origin) === 0 && /\.(js|mjs|wasm|json|html|css)(\?|$)/.test(u); });
+    propios.push(location.href.split("#")[0]);
+    Promise.all(propios.map(function (u) { return fetch(u, { cache: "reload" }).catch(function () {}); }))
+        .then(function () { location.reload(); });
+};

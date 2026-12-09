@@ -29,7 +29,11 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
-      - run: ./gradlew :web:wasmJsBrowserDistribution
+      # The commit goes into the build and into version.json: an open app that sees a different one offers to reload
+      - run: ./gradlew :web:wasmJsBrowserDistribution -PversionWeb=${{ github.sha }}
+
+      - name: Add version.json
+        run: echo '{"version":"${{ github.sha }}"}' > web/build/dist/wasmJs/productionExecutable/version.json
 
       # Firebase web config (the firebaseConfig object from the Firebase console, as JSON or as the JS snippet).
       # Without it the web app works the same, just without character sync.

@@ -71,6 +71,24 @@ val listarIlustraciones by tasks.registering {
     }
 }
 
+// La versión publicada (el commit, desde web.yml: -PversionWeb=...), para avisar cuando se publica otra.
+// Sin ella («dev», al compilar en local) no se comprueba.
+val versionWeb = (findProperty("versionWeb") as String?)?.filter { it.isLetterOrDigit() }?.ifEmpty { null } ?: "dev"
+val generarVersion by tasks.registering {
+    val salida = layout.buildDirectory.dir("version/io/github/pauverblom/cronicas/data")
+    inputs.property("versionWeb", versionWeb)
+    outputs.dir(salida)
+    doLast {
+        val f = salida.get().file("VersionWeb.kt").asFile
+        f.parentFile.mkdirs()
+        f.writeText(
+            "package io.github.pauverblom.cronicas.data\n\n" +
+                "/** Generado por web/build.gradle.kts: la versión de esta compilación (el commit), o «dev». */\n" +
+                "internal const val VERSION_WEB = \"$versionWeb\"\n"
+        )
+    }
+}
+
 kotlin {
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
@@ -85,6 +103,7 @@ kotlin {
         val wasmJsMain by getting {
             kotlin.srcDir(copiarCodigo.map { layout.buildDirectory.dir("compartido").get() })
             kotlin.srcDir(listarIlustraciones.map { layout.buildDirectory.dir("generado").get() })
+            kotlin.srcDir(generarVersion.map { layout.buildDirectory.dir("version").get() })
             resources.srcDir(copiarEstaticos.map { layout.buildDirectory.dir("estaticos").get() })
             dependencies {
                 implementation(compose.runtime)

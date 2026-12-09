@@ -104,6 +104,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.coil.compose)
     implementation(libs.androidx.palette)
+    implementation(libs.androidx.work.runtime)
     implementation(libs.material.kolor)
     implementation(libs.image.cropper)
     implementation(platform(libs.firebase.bom))

@@ -95,7 +95,16 @@ GitHub for the latest release. If its tag is newer than the installed version, t
 *Ajustes → Actualizaciones* lets you check by hand. *Actualizar* downloads the release's APK into an Android install
 session. Android asks to confirm and, the first time, to let Crónicas install apps. On Android 12+, once an update has
 been installed this way, later ones may not need confirming. The update only installs over an APK signed with the same
-release key. Debug builds (`.debug`) and the web version don't check.
+release key. Debug builds (`.debug`) don't check.
+
+Every 8 hours, even with the app closed, a background job (`data/AvisoActualizaciones.kt`, WorkManager) checks too
+and posts a notification for each new release, once per version. On Android 13+ the app asks once for permission to
+show notifications; if it's denied, only the in-app banner remains.
+
+The web version has no releases: every push to `main` redeploys it. `web.yml` compiles the commit into the build and
+writes it to `version.json`. The open app checks that file when it starts, every 30 minutes and when it comes back to
+the foreground. If the commit differs, the home screen shows *Versión nueva disponible*, and *Actualizar* re-fetches
+the code and reloads.
 
 ## Publishing a release
 
