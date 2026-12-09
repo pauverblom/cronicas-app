@@ -20,6 +20,7 @@ val compartidos = listOf(
     "data/Campanas.kt",
     "data/Modelo.kt",
     "data/Actualizaciones.kt",
+    "data/Novedades.kt",
     "data/sync/Canonica.kt",
     "data/sync/Codigos.kt",
     "ui/theme/Theme.kt",

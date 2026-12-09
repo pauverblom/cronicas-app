@@ -34,6 +34,7 @@ import io.github.pauverblom.cronicas.ui.hud.Ventana
 import io.github.pauverblom.cronicas.ui.theme.Marca
 import io.github.pauverblom.cronicas.ui.theme.Tipos
 import io.github.pauverblom.cronicas.ui.home.VentanaActualizaciones
+import io.github.pauverblom.cronicas.ui.home.VentanaNovedades
 
 @Composable
 fun AjustesScreen(onVolver: () -> Unit, vm: AjustesViewModel = viewModel()) {
@@ -91,6 +92,7 @@ fun AjustesScreen(onVolver: () -> Unit, vm: AjustesViewModel = viewModel()) {
             if (vm.actualizacionDisponible) {
                 VentanaActualizaciones(vm.versionInstalada, actualizacion, vm.accionesActualizacion, Modifier.widthIn(max = 560.dp))
             }
+            VentanaNovedades(Modifier.widthIn(max = 560.dp))
         }
     }
 }

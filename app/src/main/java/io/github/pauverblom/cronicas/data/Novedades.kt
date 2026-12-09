@@ -1,0 +1,89 @@
+package io.github.pauverblom.cronicas.data
+
+/*
+ * Historial de cambios que se ve dentro de la app (Ajustes → Novedades, y una vez tras cada actualización).
+ * Lo comparte la web. Al publicar una versión, añade su entrada arriba del todo con la misma etiqueta (sin la «v»).
+ */
+
+/** Lo que trajo una versión: [cambios] son frases cortas para quien juega, no para quien programa. */
+data class Novedad(val version: String, val fecha: String, val cambios: List<String>)
+
+object Novedades {
+    val lista: List<Novedad> = listOf(
+        Novedad(
+            "0.6.1", "9/12/2026", listOf(
+                "Aviso de versiones nuevas: en Android llega una notificación aunque la app esté cerrada; en la web aparece un aviso para recargar.",
+                "Historial de cambios dentro de la app: Ajustes → Novedades. Tras actualizar se muestra una vez lo nuevo."
+            )
+        ),
+        Novedad(
+            "0.6.0", "5/12/2026", listOf(
+                "La app se actualiza desde dentro: un aviso en la pantalla de inicio y «Ajustes → Actualizaciones».",
+                "Nuevo identificador de la app (para registrarla en Google): se instala aparte de la anterior. Pasa tus personajes con «Vincular» o exportándolos."
+            )
+        ),
+        Novedad(
+            "0.5.5", "2/12/2026", listOf(
+                "Contador − / + en las municiones del inventario: gastar una flecha es un toque.",
+                "Las notas se reordenan manteniéndolas pulsadas y arrastrándolas.",
+                "Bonificadores de característica con su motivo (un cinturón mágico, una bendición…) en lugar de modificadores puestos a mano."
+            )
+        ),
+        Novedad(
+            "0.5.4", "31/10/2026", listOf(
+                "La carga media resta 2 también a las salvaciones de Destreza.",
+                "Si los PX no llegan al nivel actual, la barra de PX lo explica en vez de quedarse vacía."
+            )
+        ),
+        Novedad(
+            "0.5.3", "30/10/2026", listOf("Deslizar entre las pestañas de la ficha ya no da tirones.")
+        ),
+        Novedad(
+            "0.5.2", "29/10/2026", listOf("Abrir una ficha es más fluido: se construye después de la animación.")
+        ),
+        Novedad(
+            "0.5.1", "29/10/2026", listOf(
+                "Web en iPhone y iPad: aparece el teclado, se puede seleccionar, copiar y pegar, y la app llena la pantalla.",
+                "Animación al abrir un personaje: el retrato y el nombre pasan a la ficha."
+            )
+        ),
+        Novedad(
+            "0.5.0", "29/10/2026", listOf(
+                "Cada personaje puede tener su propio tema, también con los colores de su retrato.",
+                "Tema personalizado de tres colores con selector de color.",
+                "Diseño adaptado a tabletas y portátiles."
+            )
+        ),
+        Novedad(
+            "0.4.0", "28/10/2026", listOf(
+                "Sincroniza personajes entre dispositivos con un código («Sincronizar» y «Vincular»).",
+                "Campañas para agrupar personajes en la pantalla de inicio.",
+                "Versión web: la misma app en el navegador."
+            )
+        ),
+        Novedad(
+            "0.3.0", "26/10/2026", listOf("Interfaz más rápida, cielo nocturno animado e icono de la app.")
+        ),
+        Novedad(
+            "0.2.0", "26/10/2026", listOf(
+                "Nuevo diseño de fantasía oscura.",
+                "La app pasa a ser una ficha de personaje completa, con asistente de creación ilustrado y catálogo de equipo.",
+                "Pergaminos con conjuro guardado y la clase Armónico de Hueso."
+            )
+        ),
+        Novedad("0.1.5", "25/10/2026", listOf("Primeras versiones."))
+    )
+
+    /** La versión más reciente del historial. */
+    val ultima: String get() = lista.first().version
+
+    /**
+     * Lo que hay que enseñar tras actualizar: las entradas posteriores a [vista] (la última que se vio). Sin
+     * [vista] (nunca se ha visto ninguna) solo la última. Vacía si ya se vio la última.
+     */
+    fun desde(vista: String?): List<Novedad> {
+        if (vista == ultima) return emptyList()
+        val i = lista.indexOfFirst { it.version == vista }
+        return if (i < 0) lista.take(1) else lista.take(i)
+    }
+}

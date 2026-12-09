@@ -112,6 +112,7 @@ Releases are built and signed by GitHub Actions (`.github/workflows/release.yml`
 
 ```bash
 git checkout main && git pull
+# first add the version's entry at the top of app/.../data/Novedades.kt (the in-app changelog)
 git tag v0.2.0          # vMAJOR.MINOR.PATCH, minor and patch < 100
 git push origin v0.2.0
 ```

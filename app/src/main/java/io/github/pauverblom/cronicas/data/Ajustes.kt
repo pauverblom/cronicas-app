@@ -16,6 +16,7 @@ class AjustesRepository(private val context: Context) {
     private val acentoKey = intPreferencesKey("acento")
     private val marcoKey = intPreferencesKey("marco")
     private val fondoKey = intPreferencesKey("fondo")
+    private val novedadesKey = stringPreferencesKey("novedades_vistas")
 
     val ajustes: Flow<AjustesApp> = context.dataStore.data.map { prefs ->
         val p = ColoresTema.PREDETERMINADOS
@@ -26,6 +27,11 @@ class AjustesRepository(private val context: Context) {
             colores = ColoresTema(prefs[acentoKey] ?: p.acento, prefs[marcoKey] ?: p.marco, prefs[fondoKey] ?: p.fondo)
         )
     }
+
+    /** La última versión cuyas novedades se han visto (ver Novedades), o null si ninguna. */
+    val novedadesVistas: Flow<String?> = context.dataStore.data.map { it[novedadesKey] }
+
+    suspend fun setNovedadesVistas(version: String) = context.dataStore.edit { it[novedadesKey] = version }
 
     suspend fun setTema(t: Tema) = context.dataStore.edit { it[temaKey] = t.name }
     suspend fun setModo(m: Modo) = context.dataStore.edit { it[modoKey] = m.name }

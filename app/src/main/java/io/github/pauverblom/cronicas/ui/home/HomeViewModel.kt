@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import io.github.pauverblom.cronicas.CronicasApp
 import io.github.pauverblom.cronicas.data.Backup
 import io.github.pauverblom.cronicas.data.DatosCampanas
+import io.github.pauverblom.cronicas.data.Novedad
+import io.github.pauverblom.cronicas.data.Novedades
 import io.github.pauverblom.cronicas.data.Personaje
 import io.github.pauverblom.cronicas.data.ResumenPersonaje
 import io.github.pauverblom.cronicas.ui.foto.Retratos
@@ -13,6 +15,8 @@ import io.github.pauverblom.cronicas.ui.plataforma.Archivo
 import io.github.pauverblom.cronicas.ui.plataforma.escribirArchivo
 import io.github.pauverblom.cronicas.ui.plataforma.leerArchivo
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -32,6 +36,21 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     val personajes = repo.resumenes().map<List<ResumenPersonaje>, List<ResumenPersonaje>?> { it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    private val ajustes = (app as CronicasApp).ajustes
+
+    /**
+     * Las novedades que enseñar una vez al abrir tras actualizar. En una instalación nueva (sin personajes y sin
+     * haber visto ninguna) no se enseñan: se dan por vistas.
+     */
+    val novedades = combine(ajustes.novedadesVistas, personajes.filterNotNull()) { vista, lista ->
+        if (vista == null && lista.isEmpty()) {
+            ajustes.setNovedadesVistas(Novedades.ultima)
+            emptyList()
+        } else Novedades.desde(vista)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList<Novedad>())
+
+    fun novedadesVistas() = viewModelScope.launch { ajustes.setNovedadesVistas(Novedades.ultima) }
 
     val campanas = campanasRepo.datos.map<DatosCampanas, DatosCampanas?> { it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)

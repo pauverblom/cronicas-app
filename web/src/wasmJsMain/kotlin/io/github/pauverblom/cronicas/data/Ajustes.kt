@@ -24,6 +24,16 @@ class AjustesRepository {
     /** Los ajustes ya cargados (en la web se leen al instante). */
     val actuales: AjustesApp get() = estado.value
 
+    private val vistas = MutableStateFlow(jsLeerLocal(CLAVE_NOVEDADES))
+
+    /** La última versión cuyas novedades se han visto (ver Novedades), o null si ninguna. */
+    val novedadesVistas: Flow<String?> = vistas
+
+    suspend fun setNovedadesVistas(version: String) {
+        jsGuardarLocal(CLAVE_NOVEDADES, version)
+        vistas.value = version
+    }
+
     suspend fun setTema(t: Tema) {
         jsGuardarLocal(CLAVE_TEMA, t.name)
         estado.update { it.copy(tema = t) }
@@ -49,5 +59,6 @@ class AjustesRepository {
         const val CLAVE_FONDO = "cronicas.ajustes.fondo"
         const val CLAVE_TEMA = "cronicas.ajustes.tema"
         const val CLAVE_MODO = "cronicas.ajustes.modo"
+        const val CLAVE_NOVEDADES = "cronicas.novedadesVistas"
     }
 }
