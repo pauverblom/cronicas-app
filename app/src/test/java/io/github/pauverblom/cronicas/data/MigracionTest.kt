@@ -13,6 +13,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -24,6 +25,13 @@ import java.io.File
 class MigracionTest {
 
     private val ctx = ApplicationProvider.getApplicationContext<Application>()
+
+    /** Cada prueba abre su base de datos: sin esto, la segunda recibiría la de la primera, ya cerrada. */
+    @Before
+    fun olvidarInstancia() {
+        AppDatabase::class.java.getDeclaredField("INSTANCE").apply { isAccessible = true }.set(null, null)
+        ctx.deleteDatabase("cronicas_marca.db")
+    }
 
     /** Crea «cronicas_marca.db» en la [version] dada con las tablas de su esquema y deja que [rellenar] la llene. */
     private fun crearVersion(version: Int, rellenar: (SupportSQLiteDatabase, Esquema) -> Unit) {
@@ -61,6 +69,22 @@ class MigracionTest {
             val c = db.caracteristicasDao().get(1)!!
             assertEquals(Caracteristicas(1, fue = 15, des = 12, con = 9, int_ = 10, sab = 13, car = 8, fuePrimaria = true), c)
             assertEquals("Ghitano", db.personajeDao().getById(1)?.nombre)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun deLaNueveConservaLasNotas() = runBlocking {
+        crearVersion(9) { db, esquema ->
+            db.execSQL(esquema.insertMinimo("personaje", mapOf("id" to "1", "nombre" to "'Ghitano'")))
+            db.execSQL(esquema.insertMinimo("nota", mapOf("id" to "3", "personajeId" to "1", "titulo" to "'Pista'", "timestamp" to "7")))
+        }
+
+        val db = AppDatabase.getInstance(ctx)
+        try {
+            assertEquals(listOf(Nota(id = 3, personajeId = 1, titulo = "Pista", timestamp = 7)), db.notaDao().getAll(1))
+            assertEquals(null, db.personajeDao().getById(1)?.mesa)
         } finally {
             db.close()
         }

@@ -1,6 +1,10 @@
 package io.github.pauverblom.cronicas.ui.plataforma
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,10 +20,13 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -80,6 +87,11 @@ fun modeloArchivo(archivo: Archivo): Any = archivo
 /** Lo que Coil necesita para mostrar el retrato guardado en [path], o null si no hay. */
 fun modeloRetrato(path: String?): Any? = path?.let(::File)?.takeIf { it.exists() }
 
+private val azar by lazy { java.security.SecureRandom() }
+
+/** Un número aleatorio criptográfico en `0 until n`, para los códigos. */
+fun azarSeguro(n: Int): Int = azar.nextInt(n)
+
 fun ahora(): Long = System.currentTimeMillis()
 
 private val formatoFecha = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("es", "ES"))
@@ -122,8 +134,32 @@ fun pintarBarraSistema(argb: Int) {}
 /** Si un campo puede enfocarse solo al abrirse (y sacar el teclado) sin que se toque. */
 fun enfocarSinToqueDisponible(): Boolean = true
 
+/**
+ * Qué toca la pantalla y con qué fuerza (0..1, o null si no se sabe: un dedo o un ratón no lo dicen).
+ * [goma]: la punta de goma de un lápiz, o el lápiz con su botón pulsado.
+ */
+class LecturaPuntero(val lapiz: Boolean, val raton: Boolean, val goma: Boolean, val presion: Float?)
+
+fun leerPuntero(evento: PointerEvent, p: PointerInputChange): LecturaPuntero {
+    val lapiz = p.type == PointerType.Stylus || p.type == PointerType.Eraser
+    val goma = p.type == PointerType.Eraser || (lapiz && evento.buttons.isSecondaryPressed)
+    return LecturaPuntero(lapiz, p.type == PointerType.Mouse, goma, p.pressure.takeIf { lapiz })
+}
+
 /** Ventana de los diálogos: ocupa la pantalla para poder apartarse del teclado. */
 fun propiedadesDialogo() = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+
+/**
+ * Dentro de un diálogo a pantalla completa: su ventana ocupa también el sitio de las barras del sistema. Compose le da
+ * el tamaño de la pantalla, pero desde Android 11 el sistema la encaja entre las barras y el contenido se corta por abajo.
+ */
+@Composable
+fun VentanaCompleta() {
+    val ventana = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
+    SideEffect {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) ventana.attributes = ventana.attributes.apply { fitInsetsTypes = 0 }
+    }
+}
 
 /**
  * Escritura nativa sobre los campos: solo hace falta en la web en pantallas táctiles (ver la versión web).

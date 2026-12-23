@@ -45,7 +45,8 @@ object Canonica {
             espacios = e.espacios.map { it.copy(personajeId = 0) }.sortedBy { it.nivel },
             notas = e.notas.map { it.copy(id = 0, personajeId = 0) },
             retratoBase64 = null,
-            conjurosPergaminos = emptyList()
+            conjurosPergaminos = emptyList(),
+            imagenes = emptyMap()
         )
         return json.encodeToString(PersonajeExportado.serializer(), normalizada)
     }

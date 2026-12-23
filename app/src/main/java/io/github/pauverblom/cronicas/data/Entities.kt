@@ -54,6 +54,10 @@ data class Personaje(
     val colorAcento: Int? = null,
     val colorMarco: Int? = null,
     val colorFondo: Int? = null,
+    /** Código de la mesa de juego de la que recibe imágenes, o null. */
+    val mesa: String? = null,
+    /** Hora del servidor (microsegundos) de la última imagen de la mesa ya guardada en las notas. */
+    @ColumnInfo(defaultValue = "0") val mesaHasta: Long = 0,
     val creado: Long = System.currentTimeMillis()
 )
 
@@ -376,5 +380,14 @@ data class Nota(
     val contenido: String = "",
     val timestamp: Long = System.currentTimeMillis(),
     /** Posición en la lista de notas, de menor a mayor; las nuevas van arriba. Se cambia arrastrándolas. */
-    @ColumnInfo(defaultValue = "0") val orden: Int = 0
+    @ColumnInfo(defaultValue = "0") val orden: Int = 0,
+    /**
+     * Identificador que no cambia al sincronizar (el [id] sí: es de cada dispositivo). Vacío en las notas de
+     * versiones anteriores hasta que se editan.
+     */
+    @ColumnInfo(defaultValue = "") val uid: String = "",
+    /** Lo escrito a mano ([Tinta.codificar]). */
+    @ColumnInfo(defaultValue = "") val trazos: String = "",
+    /** Las imágenes, en lo alto de la página ([ImagenNota.escribir]). */
+    @ColumnInfo(defaultValue = "") val imagenes: String = ""
 )

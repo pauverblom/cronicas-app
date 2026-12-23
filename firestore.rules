@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Reglas de Firestore para la sincronización de personajes. Se pegan en la consola de Firebase
+// Reglas de Firestore para la sincronización de personajes y las mesas de juego. Se pegan en la consola de Firebase
 // (Firestore Database → Reglas → Publicar).
 //
 // Cada personaje sincronizado es personajes/{codigo}. Solo puede leerlo o escribirlo quien conoce su código
@@ -21,6 +21,44 @@ service cloud.firestore {
         allow create, update: if request.auth != null
           && doc == 'actual'
           && request.resource.data.keys().hasOnly(['hash', 'imagen']);
+      }
+
+      // Las imágenes de sus notas, cada una con el SHA-256 de su contenido como nombre
+      match /imagenes/{hash} {
+        allow get: if request.auth != null;
+        allow create, update: if request.auth != null
+          && hash.matches('^[0-9a-f]{64}$')
+          && request.resource.data.keys().hasOnly(['imagen'])
+          && request.resource.data.imagen is string;
+      }
+    }
+
+    // Mesas de juego: mesas/{codigo}. Los jugadores que conocen el código ven sus imágenes; solo el dispositivo que
+    // creó la mesa puede enviarlas o borrarlas. Las mesas no se pueden listar.
+    match /mesas/{codigo} {
+      allow get: if request.auth != null;
+      allow create: if request.auth != null
+        && codigo.size() == 12
+        && request.resource.data.keys().hasOnly(['nombre', 'master', 'creado'])
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() <= 80
+        && request.resource.data.master == request.auth.uid;
+
+      match /imagenes/{id} {
+        function esMaster() {
+          return request.auth != null
+            && get(/databases/$(database)/documents/mesas/$(codigo)).data.master == request.auth.uid;
+        }
+        allow read: if request.auth != null;
+        allow delete: if esMaster();
+        allow create: if esMaster()
+          && request.resource.data.keys().hasOnly(['titulo', 'imagen', 'ancho', 'alto', 'creado'])
+          && request.resource.data.titulo is string
+          && request.resource.data.titulo.size() <= 80
+          && request.resource.data.imagen is string
+          && request.resource.data.ancho is int
+          && request.resource.data.alto is int
+          && request.resource.data.creado == request.time;
       }
     }
   }

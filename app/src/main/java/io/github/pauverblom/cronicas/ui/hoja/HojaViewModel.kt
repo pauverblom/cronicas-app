@@ -28,7 +28,14 @@ import io.github.pauverblom.cronicas.data.Tesoro
 import io.github.pauverblom.cronicas.rules.Hoja
 import io.github.pauverblom.cronicas.rules.data.ArticuloDef
 import io.github.pauverblom.cronicas.rules.data.Categoria
+import io.github.pauverblom.cronicas.data.nuevoUidNota
 import io.github.pauverblom.cronicas.ui.RutaHoja
+import io.github.pauverblom.cronicas.ui.tinta.EditorTinta
+import io.github.pauverblom.cronicas.ui.tinta.Estuche
+import io.github.pauverblom.cronicas.ui.tinta.Herramienta
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import io.github.pauverblom.cronicas.ui.foto.Retratos
 import io.github.pauverblom.cronicas.ui.plataforma.Archivo
 import io.github.pauverblom.cronicas.ui.plataforma.ahora
@@ -47,6 +54,7 @@ private data class Magia(val cj: List<ConjuroConDetalle>, val esp: List<EspacioO
 
 class HojaViewModel(app: Application, savedState: SavedStateHandle) : AndroidViewModel(app) {
     private val repo = (app as CronicasApp).repository
+    val imagenes = (app as CronicasApp).imagenes
     val pid: Long = savedState.toRoute<RutaHoja>().personajeId
     /** El personaje tal como estaba en la lista, para pintar la ficha mientras se carga (ver [VistaPrevia]). */
     val previa: Personaje? = VistaPrevia.de(pid)
@@ -108,7 +116,7 @@ class HojaViewModel(app: Application, savedState: SavedStateHandle) : AndroidVie
 
     fun exportar(archivo: Archivo, onFin: (Boolean) -> Unit) = lanzar {
         val ok = runCatching {
-            val json = Backup.exportar(repo, pid)
+            val json = Backup.exportar(repo, pid, imagenes)
             escribirArchivo(getApplication(), archivo, json.encodeToByteArray())
         }.isSuccess
         onFin(ok)
@@ -242,8 +250,43 @@ class HojaViewModel(app: Application, savedState: SavedStateHandle) : AndroidVie
     }
 
     // ── Notas ──
-    fun guardarNota(n: Nota) = lanzar {
-        if (n.id == 0L) repo.insertNota(n.copy(personajeId = pid)) else repo.updateNota(n.copy(timestamp = ahora()))
+    fun guardarNota(n: Nota) = lanzar { guardar(n) }
+
+    /**
+     * Por su uid y no por su id: si mientras se escribía llega la ficha de otro dispositivo, sus notas tienen ids nuevos.
+     * Una nota de una versión anterior aún no tiene uid: se le pone aquí.
+     */
+    private suspend fun guardar(n: Nota) = when {
+        n.uid.isNotEmpty() -> repo.guardarNota(n.copy(personajeId = pid, timestamp = ahora()))
+        n.id == 0L -> { repo.insertNota(n.copy(personajeId = pid, uid = nuevoUidNota())); Unit }
+        else -> repo.updateNota(n.copy(uid = nuevoUidNota(), timestamp = ahora()))
+    }
+
+    /** La nota abierta en el lienzo, si hay una. */
+    var lienzo by mutableStateOf<EditorTinta?>(null)
+        private set
+
+    fun abrirLienzo(n: Nota) = lanzar {
+        // Una nota antigua recibe su uid antes de abrirse; una nueva se guarda cuando tenga algo
+        val nota = if (n.uid.isEmpty()) n.copy(personajeId = pid, uid = nuevoUidNota()) else n
+        if (n.uid.isEmpty() && n.id != 0L) repo.updateNota(nota)
+        val otras = ui.value?.notas.orEmpty().filter { it.id != n.id }.sumOf { it.trazos.length }
+        // Una imagen se abre para mirarla: el dedo mueve hasta que se elija con qué escribir
+        if (nota.imagenes.isNotEmpty() && nota.trazos.isEmpty()) Estuche.herramienta = Herramienta.MANO
+        else if (Estuche.herramienta == Herramienta.MANO) Estuche.herramienta = Estuche.ultima
+        lienzo = EditorTinta(nota, otras)
+    }
+
+    fun guardarLienzo() {
+        val e = lienzo ?: return
+        if (!e.sucio || (e.enBlanco && ui.value?.notas.orEmpty().none { it.uid == e.nota.uid })) return
+        val nota = e.paraGuardar(ahora())
+        lanzar { repo.guardarNota(nota) }
+    }
+
+    fun cerrarLienzo() {
+        guardarLienzo()
+        lienzo = null
     }
 
     fun eliminarNota(id: Long) = lanzar { repo.deleteNota(id) }

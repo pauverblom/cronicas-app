@@ -13,6 +13,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Source
+import io.github.pauverblom.cronicas.data.AlmacenImagenes
 import io.github.pauverblom.cronicas.data.Backup
 import io.github.pauverblom.cronicas.data.PersonajeExportado
 import io.github.pauverblom.cronicas.data.Repository
@@ -45,7 +46,7 @@ import java.util.concurrent.ConcurrentHashMap
  * Sin `google-services.json` en la compilación, Firebase no se inicia y [disponible] es false: la app funciona igual
  * y la opción de sincronizar no aparece.
  */
-class Sincronizador(context: Context, private val repo: Repository, private val dirRetratos: File) {
+class Sincronizador(context: Context, private val repo: Repository, private val dirRetratos: File, imagenes: AlmacenImagenes) {
 
     private val app = context.applicationContext
 
@@ -69,6 +70,25 @@ class Sincronizador(context: Context, private val repo: Repository, private val 
     private val retratoNube = ConcurrentHashMap<Long, String>()
     private val escuchas = ConcurrentHashMap<Long, ListenerRegistration>()
 
+    private val adjuntos = SincronizadorImagenes(
+        imagenes,
+        object : NubeImagenes {
+            override suspend fun subir(codigo: String, hash: String, bytes: ByteArray) {
+                docImagen(codigo, hash).set(mapOf(CAMPO_IMAGEN to Base64.encodeToString(bytes, Base64.NO_WRAP))).await()
+            }
+
+            override suspend fun bajar(codigo: String, hash: String): ByteArray? = withTimeout(60_000) {
+                docImagen(codigo, hash).get().await().getString(CAMPO_IMAGEN)?.let { Base64.decode(it, Base64.DEFAULT) }
+            }
+        },
+        leerSubidas = { prefsImagenes.getStringSet(CLAVE_SUBIDAS, null).orEmpty().toSet() },
+        guardarSubidas = { prefsImagenes.edit().putStringSet(CLAVE_SUBIDAS, it).apply() },
+        scope
+    )
+
+    /** Aparte de «sincronizacion», donde cada entrada es un personaje. */
+    private val prefsImagenes = app.getSharedPreferences("sincronizacion_imagenes", Context.MODE_PRIVATE)
+
     private val firestore by lazy { FirebaseFirestore.getInstance() }
     private val auth by lazy { FirebaseAuth.getInstance() }
 
@@ -86,6 +106,7 @@ class Sincronizador(context: Context, private val repo: Repository, private val 
             _vinculos.value.forEach { (pid, codigo) ->
                 retratoVisto[pid] = retratoLocal(pid).second
                 escuchar(pid, codigo)
+                adjuntos.revisar(codigo, repo.database.notaDao().getAll(pid))
             }
             cambiosLocales().debounce(400).collect {
                 mutex.withLock { _vinculos.value.forEach { (pid, codigo) -> subir(pid, codigo) } }
@@ -126,10 +147,23 @@ class Sincronizador(context: Context, private val repo: Repository, private val 
             val hash = snap.getString(CAMPO_RETRATO).orEmpty()
             retratoNube[pid] = hash
             aplicarRetrato(pid, c, hash)
+            adjuntos.revisar(c, e.notas)
             pid
         }
         escuchar(pid, c)
         return pid
+    }
+
+    /**
+     * Trae lo último de la nube para [pid] antes de cambiar su ficha sin que nadie la toque (al llegar una imagen de
+     * la mesa): si no, una ficha atrasada con ese cambio pisaría lo que se hizo en otro dispositivo.
+     */
+    suspend fun ponerAlDia(pid: Long) {
+        val codigo = _vinculos.value[pid] ?: return
+        asegurarSesion()
+        val snap = withTimeout(20_000) { doc(codigo).get(Source.SERVER).await() }
+        // Con cambios propios sin confirmar, lo más nuevo ya es lo de aquí
+        if (snap.exists() && !snap.metadata.hasPendingWrites()) mutex.withLock { aplicar(pid, codigo, snap) }
     }
 
     /** Deja de sincronizar [pid] en este dispositivo. La copia en la nube y en los demás dispositivos sigue. */
@@ -153,6 +187,7 @@ class Sincronizador(context: Context, private val repo: Repository, private val 
         }
         val e = Backup.instantanea(repo, pid, conRetrato = false)
         val ficha = Canonica.de(e)
+        adjuntos.revisar(codigo, e.notas)
         val (retrato, hash) = retratoLocal(pid)
         val retratoCambiado = hash != retratoVisto[pid]
         if (ficha == ultimaFicha[pid] && !retratoCambiado) return
@@ -204,6 +239,7 @@ class Sincronizador(context: Context, private val repo: Repository, private val 
             ultimaFicha[pid] = ficha
             Backup.escribir(repo.database, e, sobre = pid, dirRetratos)
         }
+        adjuntos.revisar(codigo, e.notas)
         val hash = snap.getString(CAMPO_RETRATO).orEmpty()
         retratoNube[pid] = hash
         if (hash != retratoLocal(pid).second) aplicarRetrato(pid, codigo, hash)
@@ -240,6 +276,8 @@ class Sincronizador(context: Context, private val repo: Repository, private val 
     }
 
     private fun doc(codigo: String): DocumentReference = firestore.collection(COLECCION).document(codigo)
+
+    private fun docImagen(codigo: String, hash: String): DocumentReference = doc(codigo).collection(COLECCION_IMAGENES).document(hash)
 
     private fun leerFicha(snap: DocumentSnapshot): PersonajeExportado? {
         val formato = snap.getLong(CAMPO_FORMATO)?.toInt() ?: return null
@@ -285,6 +323,8 @@ class Sincronizador(context: Context, private val repo: Repository, private val 
 
         const val COLECCION = "personajes"
         private const val COLECCION_RETRATO = "retrato"
+        private const val COLECCION_IMAGENES = "imagenes"
+        private const val CLAVE_SUBIDAS = "subidas"
         private const val DOC_RETRATO = "actual"
         private const val CAMPO_FORMATO = "formato"
         private const val CAMPO_DATOS = "datos"

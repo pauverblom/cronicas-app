@@ -240,6 +240,32 @@ class Repository internal constructor(internal val almacen: Almacen) {
 
     suspend fun updateNota(n: Nota) = almacen.editar(n.personajeId) { f -> f.copy(notas = f.notas.map { if (it.id == n.id) n else it }) }
 
+    /**
+     * Guarda [n] por su [Nota.uid], sin cambiarla de sitio en la lista. Si ya no está (se borró en otro dispositivo
+     * mientras se escribía), vuelve a añadirla: no se pierde lo escrito.
+     */
+    suspend fun guardarNota(n: Nota) {
+        val previa = almacen.ficha(n.personajeId)?.notas?.firstOrNull { it.uid == n.uid }
+        if (previa == null) insertNota(n) else updateNota(n.copy(id = previa.id, orden = previa.orden))
+    }
+
+    /** Une al personaje a una mesa (o lo saca, con null): recibirá todas las imágenes que tenga. */
+    suspend fun setMesa(pid: Long, mesa: String?) = almacen.editar(pid) { it.copy(personaje = it.personaje.copy(mesa = mesa, mesaHasta = 0)) }
+
+    /** Guarda la nota de una imagen de la mesa, enviada en [creado]. False si ya se había recibido. */
+    suspend fun recibirDeMesa(n: Nota, mesa: String, creado: Long): Boolean {
+        val f = almacen.ficha(n.personajeId)
+        if (f == null || f.personaje.mesa != mesa || creado <= f.personaje.mesaHasta) return false
+        val nueva = f.notas.none { it.uid == n.uid }
+        if (nueva) insertNota(n)
+        almacen.editar(n.personajeId) { it.copy(personaje = it.personaje.copy(mesaHasta = creado)) }
+        return nueva
+    }
+
+    /** Hashes de las imágenes de todas las notas. */
+    suspend fun imagenesEnUso(): Set<String> =
+        almacen.fichas.value.values.flatMap { it.notas }.flatMap { it.listaImagenes }.map { it.hash }.toSet()
+
     suspend fun deleteNota(id: Long) {
         val pid = almacen.fichas.value.entries.firstOrNull { (_, f) -> f.notas.any { it.id == id } }?.key ?: return
         almacen.editar(pid) { f -> f.copy(notas = f.notas.filter { it.id != id }) }

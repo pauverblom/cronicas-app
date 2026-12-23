@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.sharp.ExpandLess
 import androidx.compose.material.icons.sharp.ExpandMore
 import androidx.compose.material.icons.sharp.FileOpen
+import androidx.compose.material.icons.sharp.Groups
 import androidx.compose.material.icons.sharp.MoreVert
 import androidx.compose.material.icons.sharp.Settings
 import androidx.compose.material.icons.sharp.Sync
@@ -80,6 +81,7 @@ fun HomeScreen(
     onAbrir: (Long) -> Unit,
     onNuevo: () -> Unit,
     onAjustes: () -> Unit,
+    onMesas: () -> Unit,
     ajustes: AjustesApp = AjustesApp(),
     vm: HomeViewModel = viewModel()
 ) {
@@ -93,6 +95,7 @@ fun HomeScreen(
     var exportando by remember { mutableStateOf<Personaje?>(null) }
     var borrando by remember { mutableStateOf<Personaje?>(null) }
     var sincronizando by remember { mutableStateOf<Personaje?>(null) }
+    var enMesa by remember { mutableStateOf<Personaje?>(null) }
     var vinculando by remember { mutableStateOf(false) }
     var moviendo by remember { mutableStateOf<Personaje?>(null) }
     var renombrando by remember { mutableStateOf<Campana?>(null) }
@@ -110,12 +113,17 @@ fun HomeScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        Cabecera(
-            acciones = {
-                BotonIcono(importar, "Importar personaje") { Icon(Icons.Sharp.FileOpen, null, Modifier.size(24.dp)) }
-                BotonIcono(onAjustes, "Ajustes") { Icon(Icons.Sharp.Settings, null, Modifier.size(24.dp)) }
-            }
-        ) { TituloPantalla("Crónicas de la Marca") }
+        // Con los tres botones, el título entero no cabe en un móvil
+        BoxWithConstraints {
+            val estrecha = vm.syncDisponible && maxWidth < 440.dp
+            Cabecera(
+                acciones = {
+                    if (vm.syncDisponible) BotonIcono(onMesas, "Mesas de juego: enviar imágenes a los jugadores") { Icon(Icons.Sharp.Groups, null, Modifier.size(24.dp)) }
+                    BotonIcono(importar, "Importar personaje") { Icon(Icons.Sharp.FileOpen, null, Modifier.size(24.dp)) }
+                    BotonIcono(onAjustes, "Ajustes") { Icon(Icons.Sharp.Settings, null, Modifier.size(24.dp)) }
+                }
+            ) { TituloPantalla(if (estrecha) "Crónicas" else "Crónicas de la Marca") }
+        }
         NovedadesTrasActualizar(novedades, onVisto = { vm.novedadesVistas() })
         AvisoActualizacion(
             actualizacion, actualizacionDescartada, vm.accionesActualizacion,
@@ -186,6 +194,7 @@ fun HomeScreen(
                                     },
                                     onEliminar = { borrando = r.personaje },
                                     onSincronizar = if (vm.syncDisponible) ({ sincronizando = r.personaje }) else null,
+                                    onMesa = if (vm.syncDisponible) ({ enMesa = r.personaje }) else null,
                                     onMover = { moviendo = r.personaje }
                                 )
                             }
@@ -252,6 +261,22 @@ fun HomeScreen(
             },
             onDesvincular = { vm.desvincular(p.id) },
             onDismiss = { sincronizando = null }
+        )
+    }
+
+    enMesa?.let { p ->
+        MesaDialog(
+            personaje = p,
+            onUnir = { codigo, onError ->
+                vm.unirAMesa(p.id, codigo) { r ->
+                    r.onSuccess { nombre ->
+                        enMesa = null
+                        aviso("${p.nombre} se une a «$nombre»", largo = true)
+                    }.onFailure { e -> onError((e as? IllegalArgumentException)?.message ?: "No se pudo unir. ¿Hay conexión a internet?") }
+                }
+            },
+            onSalir = { vm.salirDeMesa(p.id); enMesa = null },
+            onDismiss = { enMesa = null }
         )
     }
 
@@ -423,6 +448,42 @@ private fun SincronizarDialog(
     }
 }
 
+/** Une un personaje a la mesa de quien dirige, o lo saca de ella. */
+@Composable
+private fun MesaDialog(personaje: Personaje, onUnir: (codigo: String, onError: (String) -> Unit) -> Unit, onSalir: () -> Unit, onDismiss: () -> Unit) {
+    val mesa = personaje.mesa
+    if (mesa != null) {
+        Dialogo(
+            "Mesa de juego",
+            onDismiss = onDismiss,
+            extra = { Boton("Dejar la mesa", onSalir, variante = Variante.PELIGRO_DISCRETO) },
+            acciones = { Boton("Cerrar", onDismiss, variante = Variante.DORADO) }
+        ) {
+            Text("${personaje.nombre} está en la mesa ${Codigos.formatear(mesa)}. Las imágenes que envíe quien dirige se guardan en sus notas.")
+        }
+        return
+    }
+    var codigo by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var uniendo by remember { mutableStateOf(false) }
+    FormularioDialog(
+        titulo = "Unirse a una mesa",
+        onDismiss = onDismiss,
+        guardar = if (uniendo) "Uniendo…" else "Unirse",
+        guardarActivo = Codigos.normalizar(codigo).length == Codigos.LARGO && !uniendo,
+        onGuardar = {
+            uniendo = true
+            onUnir(codigo) { mensaje ->
+                uniendo = false
+                error = mensaje
+            }
+        }
+    ) {
+        Text("Escribe el código que te dé quien dirige la partida. Las imágenes que envíe aparecerán en tu pantalla y en las notas de ${personaje.nombre}.")
+        Campo(codigo, { codigo = it; error = null }, "Código de la mesa", marcador = "XXXX-XXXX-XXXX", error = error, enfocarAlAbrir = true)
+    }
+}
+
 /** Pide un código de sincronización y descarga ese personaje. */
 @Composable
 private fun VincularDialog(onVincular: (codigo: String, onError: (String) -> Unit) -> Unit, onDismiss: () -> Unit) {
@@ -479,6 +540,7 @@ private fun FilaPersonaje(
     onExportar: () -> Unit,
     onEliminar: () -> Unit,
     onSincronizar: (() -> Unit)?,
+    onMesa: (() -> Unit)?,
     onMover: () -> Unit
 ) {
     val p = r.personaje
@@ -506,6 +568,9 @@ private fun FilaPersonaje(
             MenuHud(expanded = menu, onDismissRequest = { menu = false }) {
                 if (onSincronizar != null) {
                     DropdownMenuItem(text = { Text("Sincronizar", style = Tipos.ui, color = c.tinta) }, onClick = { menu = false; onSincronizar() })
+                }
+                if (onMesa != null) {
+                    DropdownMenuItem(text = { Text("Mesa de juego…", style = Tipos.ui, color = c.tinta) }, onClick = { menu = false; onMesa() })
                 }
                 DropdownMenuItem(text = { Text("Mover a campaña…", style = Tipos.ui, color = c.tinta) }, onClick = { menu = false; onMover() })
                 DropdownMenuItem(text = { Text("Exportar", style = Tipos.ui, color = c.tinta) }, onClick = { menu = false; onExportar() })

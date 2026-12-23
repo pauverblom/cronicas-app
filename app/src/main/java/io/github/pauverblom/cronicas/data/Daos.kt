@@ -26,6 +26,9 @@ interface PersonajeDao {
     @Update
     suspend fun update(p: Personaje)
 
+    @Query("UPDATE personaje SET mesa = :mesa, mesaHasta = :hasta WHERE id = :id")
+    suspend fun setMesa(id: Long, mesa: String?, hasta: Long)
+
     @Query("DELETE FROM personaje WHERE id = :id")
     suspend fun delete(id: Long)
 }
@@ -224,6 +227,12 @@ interface NotaDao {
 
     @Query("SELECT * FROM nota WHERE personajeId = :pid ORDER BY orden, timestamp DESC, id")
     suspend fun getAll(pid: Long): List<Nota>
+
+    @Query("SELECT * FROM nota WHERE personajeId = :pid AND uid = :uid LIMIT 1")
+    suspend fun porUid(pid: Long, uid: String): Nota?
+
+    @Query("SELECT imagenes FROM nota WHERE imagenes != ''")
+    suspend fun todasLasImagenes(): List<String>
 
     @Query("SELECT MIN(orden) FROM nota WHERE personajeId = :pid")
     suspend fun ordenMinimo(pid: Long): Int?

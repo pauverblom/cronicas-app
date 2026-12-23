@@ -33,6 +33,12 @@ import androidx.compose.ui.zIndex
 import io.github.pauverblom.cronicas.data.Nota
 import io.github.pauverblom.cronicas.ui.common.ConfirmarDialog
 import io.github.pauverblom.cronicas.ui.common.FormularioDialog
+import io.github.pauverblom.cronicas.data.esLienzo
+import io.github.pauverblom.cronicas.data.nuevoUidNota
+import io.github.pauverblom.cronicas.ui.hud.Boton
+import io.github.pauverblom.cronicas.ui.hud.Variante
+import io.github.pauverblom.cronicas.ui.tinta.LienzoDialog
+import io.github.pauverblom.cronicas.ui.tinta.MiniaturaPagina
 import io.github.pauverblom.cronicas.ui.hud.BotonIcono
 import io.github.pauverblom.cronicas.ui.hud.Campo
 import io.github.pauverblom.cronicas.ui.hud.EstadoVacio
@@ -66,7 +72,7 @@ fun NotasTab(ui: HojaUi, vm: HojaViewModel) {
     Box(Modifier.fillMaxSize()) {
         if (ui.notas.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                EstadoVacio(null, "Sin notas. Pulsa + para apuntar algo de la partida.")
+                EstadoVacio(null, "Sin notas. Pulsa + para apuntar algo de la partida, o el lápiz para escribir a mano.")
             }
         } else {
             LazyVerticalGrid(
@@ -107,7 +113,7 @@ fun NotasTab(ui: HojaUi, vm: HojaViewModel) {
                                 )
                             },
                         // Al soltar una nota sin moverla tras mantenerla pulsada, no se abre ni se borra
-                        onClick = { if (reordenar.arrastrada == null) editando = n }
+                        onClick = { if (reordenar.arrastrada == null) { if (n.esLienzo) vm.abrirLienzo(n) else editando = n } }
                     ) {
                         Column(Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 16.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -124,17 +130,17 @@ fun NotasTab(ui: HojaUi, vm: HojaViewModel) {
                             if (n.contenido.isNotBlank()) {
                                 Text(n.contenido, style = Tipos.cuerpo, color = c.tinta, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(end = 12.dp))
                             }
+                            if (n.esLienzo) MiniaturaPagina(n, vm.imagenes, Modifier.padding(top = 4.dp, end = 12.dp))
                             Text(formatoFechaHora(n.timestamp), style = Tipos.caption, color = c.tintaSuave, modifier = Modifier.padding(top = 6.dp))
                         }
                     }
                 }
             }
         }
-        MedallonFlotante(
-            Glifo.MAS, "Nueva nota",
-            onClick = { editando = Nota(personajeId = ui.personaje.id) },
-            modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(24.dp)
-        )
+        Row(Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MedallonFlotante(Glifo.LAPIZ, "Nueva nota a mano", onClick = { vm.abrirLienzo(Nota(personajeId = ui.personaje.id)) })
+            MedallonFlotante(Glifo.MAS, "Nueva nota", onClick = { editando = Nota(personajeId = ui.personaje.id) })
+        }
     }
 
     editando?.let { n ->
@@ -144,12 +150,21 @@ fun NotasTab(ui: HojaUi, vm: HojaViewModel) {
             if (n.id == 0L) "Nueva nota" else "Editar nota",
             onDismiss = { editando = null },
             guardarActivo = titulo.isNotBlank() || contenido.isNotBlank(),
-            onGuardar = { vm.guardarNota(n.copy(titulo = titulo, contenido = contenido)); editando = null }
+            onGuardar = { vm.guardarNota(n.copy(titulo = titulo, contenido = contenido)); editando = null },
+            extraBoton = {
+                Boton("A mano", {
+                    val nota = n.copy(titulo = titulo, contenido = contenido, uid = n.uid.ifEmpty { nuevoUidNota() })
+                    if (nota.titulo.isNotBlank() || nota.contenido.isNotBlank()) vm.guardarNota(nota)
+                    vm.abrirLienzo(nota)
+                    editando = null
+                }, variante = Variante.DISCRETO, descripcion = "Escribir a mano en esta nota")
+            }
         ) {
             Campo(titulo, { titulo = it }, "Título")
             Campo(contenido, { contenido = it }, "Contenido", unaLinea = false, minLineas = 7)
         }
     }
+    vm.lienzo?.let { LienzoDialog(it, vm.imagenes, onGuardar = vm::guardarLienzo, onCerrar = vm::cerrarLienzo) }
     borrando?.let { n ->
         ConfirmarDialog("Eliminar nota", "¿Eliminar «${n.titulo.ifBlank { "Sin título" }}»?", onDismiss = { borrando = null }) { vm.eliminarNota(n.id) }
     }

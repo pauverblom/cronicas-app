@@ -13,6 +13,7 @@ import io.github.pauverblom.cronicas.data.AjustesApp
 import io.github.pauverblom.cronicas.ui.ajustes.AjustesScreen
 import io.github.pauverblom.cronicas.ui.hoja.HojaScreen
 import io.github.pauverblom.cronicas.ui.home.HomeScreen
+import io.github.pauverblom.cronicas.ui.mesa.MesasScreen
 import io.github.pauverblom.cronicas.ui.wizard.WizardScreen
 import kotlinx.serialization.Serializable
 
@@ -24,6 +25,9 @@ object RutaWizard
 
 @Serializable
 object RutaAjustes
+
+@Serializable
+object RutaMesas
 
 @Serializable
 data class RutaHoja(val personajeId: Long)
@@ -48,6 +52,7 @@ fun AppNavigation(ajustes: AjustesApp) {
                         onAbrir = { nav.navigate(RutaHoja(it)) },
                         onNuevo = { nav.navigate(RutaWizard) },
                         onAjustes = { nav.navigate(RutaAjustes) },
+                        onMesas = { nav.navigate(RutaMesas) },
                         ajustes = ajustes
                     )
                 }
@@ -62,6 +67,9 @@ fun AppNavigation(ajustes: AjustesApp) {
             }
             composable<RutaAjustes> {
                 AjustesScreen(onVolver = { nav.popBackStack() })
+            }
+            composable<RutaMesas> {
+                MesasScreen(onVolver = { nav.popBackStack() })
             }
             composable<RutaHoja> {
                 ConTransicion(this@SharedTransitionLayout, this) {

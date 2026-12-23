@@ -1,6 +1,7 @@
 package io.github.pauverblom.cronicas.data.sync
 
 import io.github.pauverblom.cronicas.data.Almacen
+import io.github.pauverblom.cronicas.data.AlmacenImagenes
 import io.github.pauverblom.cronicas.data.Backup
 import io.github.pauverblom.cronicas.data.PersonajeExportado
 import io.github.pauverblom.cronicas.ui.foto.AlmacenRetratos
@@ -27,6 +28,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.SetSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
@@ -34,7 +36,7 @@ import kotlinx.serialization.json.Json
  * Versión web del Sincronizador: los mismos documentos de Firestore que la app Android (a través de nube.js),
  * así que un personaje se puede sincronizar entre un móvil Android y un navegador. Gana el último cambio.
  */
-class Sincronizador(private val almacen: Almacen, val disponible: Boolean, private val scope: CoroutineScope) {
+class Sincronizador(private val almacen: Almacen, val disponible: Boolean, private val scope: CoroutineScope, imagenes: AlmacenImagenes) {
 
     private val json = Json { ignoreUnknownKeys = true }
     private val serVinculos = MapSerializer(Long.serializer(), String.serializer())
@@ -56,6 +58,19 @@ class Sincronizador(private val almacen: Almacen, val disponible: Boolean, priva
     private val retratoNube = mutableMapOf<Long, String>()
     private val escuchas = mutableMapOf<Long, Int>()
 
+    private val serSubidas = SetSerializer(String.serializer())
+    private val adjuntos = SincronizadorImagenes(
+        imagenes,
+        object : NubeImagenes {
+            override suspend fun subir(codigo: String, hash: String, bytes: ByteArray) = Nube.subirImagen(codigo, hash, aBase64(bytes))
+            override suspend fun bajar(codigo: String, hash: String): ByteArray? =
+                withTimeout(60_000) { Nube.bajarImagen(codigo, hash) }?.let(::deBase64)
+        },
+        leerSubidas = { jsLeerLocal(CLAVE_SUBIDAS)?.let { runCatching { json.decodeFromString(serSubidas, it) }.getOrNull() }.orEmpty() },
+        guardarSubidas = { jsGuardarLocal(CLAVE_SUBIDAS, json.encodeToString(serSubidas, it)) },
+        scope
+    )
+
     @Serializable
     private class FichaNube(val formato: Int = 0, val datos: String = "", val retratoHash: String = "")
 
@@ -76,6 +91,7 @@ class Sincronizador(private val almacen: Almacen, val disponible: Boolean, priva
             _vinculos.value.forEach { (pid, codigo) ->
                 retratoVisto[pid] = retratoLocal(pid).second
                 escuchar(pid, codigo)
+                almacen.ficha(pid)?.let { adjuntos.revisar(codigo, it.notas) }
             }
             // Solo cambios a partir de ahora (como el observador de Room en Android): al abrir la página no se sube
             // nada hasta que haya un cambio, para no pisar lo que otros dispositivos cambiaron mientras tanto
@@ -121,10 +137,22 @@ class Sincronizador(private val almacen: Almacen, val disponible: Boolean, priva
             retratoVisto[pid] = ""
             retratoNube[pid] = nube.retratoHash
             aplicarRetrato(pid, c, nube.retratoHash)
+            adjuntos.revisar(c, e.notas)
             pid
         }
         escuchar(pid, c)
         return pid
+    }
+
+    /**
+     * Trae lo último de la nube para [pid] antes de cambiar su ficha sin que nadie la toque (al llegar una imagen de
+     * la mesa): si no, una ficha atrasada con ese cambio pisaría lo que se hizo en otro dispositivo.
+     */
+    suspend fun ponerAlDia(pid: Long) {
+        val codigo = _vinculos.value[pid] ?: return
+        Nube.sesion()
+        val texto = withTimeout(20_000) { Nube.leerConfirmada(codigo) } ?: return
+        mutex.withLock { aplicar(pid, codigo, texto) }
     }
 
     /** Deja de sincronizar [pid] en este dispositivo. La copia en la nube y en los demás dispositivos sigue. */
@@ -148,6 +176,7 @@ class Sincronizador(private val almacen: Almacen, val disponible: Boolean, priva
             return
         }
         val ficha = Canonica.de(e)
+        adjuntos.revisar(codigo, e.notas)
         val (retrato, hash) = retratoLocal(pid)
         val retratoCambiado = hash != retratoVisto[pid]
         if (ficha == ultimaFicha[pid] && !retratoCambiado) return
@@ -189,6 +218,7 @@ class Sincronizador(private val almacen: Almacen, val disponible: Boolean, priva
             ultimaFicha[pid] = ficha
             almacen.poner(pid, almacen.adoptar(e, pid, actual.personaje.fotoPath, actual.personaje.creado))
         }
+        adjuntos.revisar(codigo, e.notas)
         retratoNube[pid] = nube.retratoHash
         if (nube.retratoHash != retratoLocal(pid).second) aplicarRetrato(pid, codigo, nube.retratoHash)
     }
@@ -238,5 +268,6 @@ class Sincronizador(private val almacen: Almacen, val disponible: Boolean, priva
 
     private companion object {
         const val CLAVE = "cronicas.vinculos"
+        const val CLAVE_SUBIDAS = "cronicas.imagenesSubidas"
     }
 }

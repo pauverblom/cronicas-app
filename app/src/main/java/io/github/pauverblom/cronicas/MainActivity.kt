@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat
 import io.github.pauverblom.cronicas.data.AjustesApp
 import io.github.pauverblom.cronicas.ui.AppNavigation
 import io.github.pauverblom.cronicas.ui.hud.Noche
+import io.github.pauverblom.cronicas.ui.mesa.ImagenRecibidaHost
 import io.github.pauverblom.cronicas.ui.theme.CronicasMarcaTheme
 import io.github.pauverblom.cronicas.ui.theme.esTemaOscuro
 
@@ -39,6 +40,7 @@ class MainActivity : ComponentActivity() {
             }
             CronicasMarcaTheme(ajustes) {
                 Noche { AppNavigation(ajustes) }
+                ImagenRecibidaHost((application as CronicasApp).mesas)
             }
         }
     }

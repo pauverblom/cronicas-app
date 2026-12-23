@@ -14,6 +14,9 @@ async function iniciar() {
     const db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache() });
     const ref = (codigo) => fs.doc(db, "personajes", codigo);
     const refRetrato = (codigo) => fs.doc(db, "personajes", codigo, "retrato", "actual");
+    const refImagen = (codigo, hash) => fs.doc(db, "personajes", codigo, "imagenes", hash);
+    const refMesa = (codigo) => fs.doc(db, "mesas", codigo);
+    const imagenesMesa = (codigo) => fs.collection(db, "mesas", codigo, "imagenes");
     const ficha = (s) => JSON.stringify({ formato: s.get("formato") ?? 0, datos: s.get("datos") ?? "", retratoHash: s.get("retratoHash") ?? "" });
     const escuchas = new Map();
     let siguiente = 0;
@@ -52,6 +55,50 @@ async function iniciar() {
         escribirRetrato: (codigo, hash, imagen) => {
             fs.setDoc(refRetrato(codigo), { hash, imagen: imagen || null })
                 .catch((e) => console.warn("No se pudo subir el retrato", codigo, e));
+        },
+
+        // ── Imágenes de las notas ──
+        subirImagen: async (codigo, hash, imagen) => { await fs.setDoc(refImagen(codigo, hash), { imagen }); return true; },
+        bajarImagen: async (codigo, hash) => {
+            const s = await fs.getDoc(refImagen(codigo, hash));
+            return s.exists() ? s.get("imagen") ?? null : null;
+        },
+
+        // ── Mesas (data/mesa/Mesas.kt) ──
+        crearMesa: async (codigo, nombre) => {
+            await fs.setDoc(refMesa(codigo), { nombre, master: auth.currentUser.uid, creado: fs.serverTimestamp() });
+            return true;
+        },
+        nombreMesa: async (codigo) => {
+            const s = await fs.getDocFromServer(refMesa(codigo));
+            return s.exists() ? s.get("nombre") ?? "" : null;
+        },
+        enviarImagen: async (codigo, titulo, imagen, ancho, alto) => {
+            await fs.setDoc(fs.doc(imagenesMesa(codigo)), { titulo, imagen, ancho, alto, creado: fs.serverTimestamp() });
+            return true;
+        },
+        borrarImagen: async (codigo, id) => { await fs.deleteDoc(fs.doc(imagenesMesa(codigo), id)); return true; },
+        // Las horas van en microsegundos, como en Android
+        escucharMesa: (codigo, desde, cb, alFallar) => {
+            const id = ++siguiente;
+            const hora = new fs.Timestamp(Math.floor(desde / 1e6), (desde % 1e6) * 1000);
+            escuchas.set(id, fs.onSnapshot(
+                fs.query(imagenesMesa(codigo), fs.where("creado", ">", hora), fs.orderBy("creado")),
+                (s) => cb(JSON.stringify(s.docs.map((d) => {
+                    const t = d.get("creado");
+                    return {
+                        id: d.id, titulo: d.get("titulo") ?? "", imagen: d.get("imagen") ?? "", ancho: d.get("ancho") ?? 0, alto: d.get("alto") ?? 0,
+                        creado: t ? t.seconds * 1e6 + Math.floor(t.nanoseconds / 1000) : 0
+                    };
+                }))),
+                (e) => alFallar(String(e))
+            ));
+            return id;
+        },
+        // Trae la última ficha del servidor; null si no existe o si hay cambios propios sin confirmar
+        leerConfirmada: async (codigo) => {
+            const s = await fs.getDocFromServer(ref(codigo));
+            return s.exists() && !s.metadata.hasPendingWrites ? ficha(s) : null;
         }
     };
 }

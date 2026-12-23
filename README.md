@@ -24,6 +24,12 @@ table; the app keeps the sheet and fills in everything the rules derive.
 - **Sync between devices:** a character can be synced through Firebase (long-press its card → *Sincronizar*). The
   app shows a code; enter it on another device with *Vincular personaje* and both keep the same sheet, live, last
   change wins. Works offline and catches up when back online. See [Character sync](#character-sync).
+- **Handwritten notes:** the pencil button in *Notas* opens a page to write and draw on with pen, pencil, highlighter
+  and eraser, undo, zoom and several papers. Strokes are smoothed into Bézier curves and follow the pressure of a
+  stylus; once a stylus is used, fingers pan instead of drawing.
+- **Game tables:** the game master creates a table (*Mesas de juego*, on the home screen), shares its code and sends
+  images to it. Players join from their character's menu (*Mesa de juego…*); each image pops up full screen while the
+  app is running and is saved in the character's notes, where it can be drawn on. See [Game tables](#game-tables).
 - **Themes:** Pergamino oscuro, Pergamino claro, Material You or *Personalizado*, with system, light or dark mode.
   Material You and Personalizado set three colors: the accent (titles, active tab, main button), the metal of the
   frames and the background, each with a color picker for Personalizado. Each character can override the app's
@@ -184,6 +190,23 @@ in `SharedPreferences`, so the database schema is unchanged.
 
 Deleting a synced character only removes it from that device; the cloud copy and other devices keep it.
 
+Images in notes are named by the SHA-256 of their content. The sheet only carries those names; each image is its own
+document, `personajes/{code}/imagenes/{hash}` (`data/sync/SincronizadorImagenes.kt`). Handwriting travels inside the
+sheet, compactly encoded (`data/Tinta.kt`), with a limit per character so that the sheet fits in one document.
+
+All devices of a character need v0.7.0 or later: an older app that edits the sheet drops its drawings and images.
+
+### Game tables
+
+A table is `mesas/{code}` (name and the anonymous user who created it), with one document per image in
+`mesas/{code}/imagenes`. Only the device that created the table can send or remove images; anyone with the code can
+see them. Images are shrunk to fit in one document (about 690 KB). There are no push notifications: images arrive while
+the app is open, or the next time it is opened. Removing an image from the table doesn't remove it from the players'
+notes. The code is in `data/mesa/Mesas.kt`.
+
+Tables and note images need the current [`firestore.rules`](firestore.rules): publish them again when updating from an
+earlier version.
+
 ### Setting up Firebase (once)
 
 1. Create a project at [console.firebase.google.com](https://console.firebase.google.com). The free Spark plan is
@@ -223,7 +246,8 @@ app/src/main/java/io/github/pauverblom/cronicas/
 ├── CronicasApp.kt          Application: DB, repository and settings; seeds the spell catalog on first launch
 ├── MainActivity.kt
 ├── data/                   Room entities and DAOs, repository, settings (DataStore), export/import (Backup.kt)
-│   └── sync/               Firebase sync of characters between devices
+│   ├── sync/               Firebase sync of characters between devices
+│   └── mesa/               Game tables: images from the game master to the players' notes
 ├── rules/                  Rules engine: Hoja.kt computes the whole derived sheet; Reglas.kt has progression,
 │   │                       saves, load, spell slots and coins
 │   └── data/               Rulebook data: classes, species, alignments, item catalog

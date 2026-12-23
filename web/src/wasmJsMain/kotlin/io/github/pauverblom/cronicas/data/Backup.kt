@@ -12,17 +12,18 @@ object Backup {
 
     internal val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
-    suspend fun exportar(repo: Repository, pid: Long): String {
+    suspend fun exportar(repo: Repository, pid: Long, imagenes: AlmacenImagenes): String {
         val almacen = repo.almacen
         val e = almacen.exportable(pid) ?: error("Personaje $pid no existe")
         val retrato = almacen.ficha(pid)?.personaje?.fotoPath?.let(AlmacenRetratos::leer)?.let(::aBase64)
-        return json.encodeToString(PersonajeExportado.serializer(), e.copy(retratoBase64 = retrato))
+        return json.encodeToString(PersonajeExportado.serializer(), e.copy(retratoBase64 = retrato, imagenes = imagenes.exportar(e)))
     }
 
     /** Importa siempre como personaje nuevo. Devuelve su id. */
     @Suppress("UNUSED_PARAMETER")
-    suspend fun importar(repo: Repository, texto: String, dirRetratos: String): Long {
+    suspend fun importar(repo: Repository, texto: String, dirRetratos: String, imagenes: AlmacenImagenes): Long {
         val e = json.decodeFromString(PersonajeExportado.serializer(), texto)
+        imagenes.importar(e)
         val almacen = repo.almacen
         val pid = almacen.nuevoId()
         val foto = e.retratoBase64?.let { b64 ->

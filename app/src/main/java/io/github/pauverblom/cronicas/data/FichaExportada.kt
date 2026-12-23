@@ -28,5 +28,7 @@ data class PersonajeExportado(
     val notas: List<Nota>,
     val retratoBase64: String? = null,
     /** Conjuros guardados en pergaminos, con el id que referencia [Objeto.conjuroId]. */
-    val conjurosPergaminos: List<Conjuro> = emptyList()
+    val conjurosPergaminos: List<Conjuro> = emptyList(),
+    /** Al exportar a un archivo, las imágenes de las notas en base64, por su hash. Al sincronizar van aparte. */
+    val imagenes: Map<String, String> = emptyMap()
 )

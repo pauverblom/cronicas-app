@@ -44,12 +44,17 @@ object Backup {
         )
     }
 
-    suspend fun exportar(repo: Repository, pid: Long): String =
-        json.encodeToString(PersonajeExportado.serializer(), instantanea(repo, pid))
+    suspend fun exportar(repo: Repository, pid: Long, imagenes: AlmacenImagenes): String {
+        val e = instantanea(repo, pid)
+        return json.encodeToString(PersonajeExportado.serializer(), e.copy(imagenes = imagenes.exportar(e)))
+    }
 
     /** Importa siempre como personaje nuevo. Devuelve su id. */
-    suspend fun importar(repo: Repository, texto: String, dirRetratos: File): Long =
-        escribir(repo.database, json.decodeFromString(PersonajeExportado.serializer(), texto), sobre = null, dirRetratos)
+    suspend fun importar(repo: Repository, texto: String, dirRetratos: File, imagenes: AlmacenImagenes): Long {
+        val e = json.decodeFromString(PersonajeExportado.serializer(), texto)
+        imagenes.importar(e)
+        return escribir(repo.database, e, sobre = null, dirRetratos)
+    }
 
     /**
      * Escribe la ficha [e]. Sin [sobre], como personaje nuevo; con [sobre], sustituye entera la ficha de ese

@@ -157,6 +157,31 @@ class Repository(private val db: AppDatabase) {
         db.notaDao().insert(n.copy(orden = (db.notaDao().ordenMinimo(n.personajeId) ?: 0) - 1))
     }
     suspend fun updateNota(n: Nota) = db.notaDao().update(n)
+
+    /**
+     * Guarda [n] por su [Nota.uid], sin cambiarla de sitio en la lista. Si ya no está (se borró en otro dispositivo
+     * mientras se escribía), vuelve a añadirla: no se pierde lo escrito.
+     */
+    suspend fun guardarNota(n: Nota) = db.withTransaction {
+        val previa = db.notaDao().porUid(n.personajeId, n.uid)
+        if (previa == null) insertNota(n.copy(id = 0)) else db.notaDao().update(n.copy(id = previa.id, orden = previa.orden))
+    }
+
+    /** Une al personaje a una mesa (o lo saca, con null): recibirá todas las imágenes que tenga. */
+    suspend fun setMesa(pid: Long, mesa: String?) = db.personajeDao().setMesa(pid, mesa, 0)
+
+    /** Guarda la nota de una imagen de la mesa, enviada en [creado]. False si ya se había recibido. */
+    suspend fun recibirDeMesa(n: Nota, mesa: String, creado: Long): Boolean = db.withTransaction {
+        val p = db.personajeDao().getById(n.personajeId)
+        if (p == null || p.mesa != mesa || creado <= p.mesaHasta) return@withTransaction false
+        val nueva = db.notaDao().porUid(n.personajeId, n.uid) == null
+        if (nueva) insertNota(n)
+        db.personajeDao().setMesa(p.id, mesa, creado)
+        nueva
+    }
+
+    /** Hashes de las imágenes de todas las notas. */
+    suspend fun imagenesEnUso(): Set<String> = db.notaDao().todasLasImagenes().flatMap(ImagenNota::leer).map { it.hash }.toSet()
     suspend fun deleteNota(id: Long) = db.notaDao().delete(id)
 
     /** Deja las notas en el orden de [ids] (las de un personaje, de arriba abajo). */

@@ -19,10 +19,14 @@ val compartidos = listOf(
     "data/AjustesApp.kt",
     "data/Campanas.kt",
     "data/Modelo.kt",
+    "data/Tinta.kt",
+    "data/ImagenesNota.kt",
+    "data/mesa/Mesas.kt",
     "data/Actualizaciones.kt",
     "data/Novedades.kt",
     "data/sync/Canonica.kt",
     "data/sync/Codigos.kt",
+    "data/sync/SincronizadorImagenes.kt",
     "ui/theme/Theme.kt",
     "ui/theme/Tipos.kt",
     "ui/hud/**",
@@ -34,6 +38,8 @@ val compartidos = listOf(
     "ui/home/**",
     "ui/wizard/**",
     "ui/ajustes/**",
+    "ui/tinta/**",
+    "ui/mesa/**",
     "ui/foto/RetratoAvatar.kt"
 )
 

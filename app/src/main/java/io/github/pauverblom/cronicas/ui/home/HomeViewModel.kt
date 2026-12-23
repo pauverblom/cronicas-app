@@ -24,6 +24,8 @@ import kotlinx.coroutines.launch
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = (app as CronicasApp).repository
     private val sync = (app as CronicasApp).sincronizador
+    private val imagenes = (app as CronicasApp).imagenes
+    private val mesas = (app as CronicasApp).mesas
     private val campanasRepo = (app as CronicasApp).campanas
     private val actualizador = (app as CronicasApp).actualizador
 
@@ -68,7 +70,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun exportar(pid: Long, archivo: Archivo, onFin: (Boolean) -> Unit) = viewModelScope.launch {
         val ok = runCatching {
-            val json = Backup.exportar(repo, pid)
+            val json = Backup.exportar(repo, pid, imagenes)
             escribirArchivo(getApplication(), archivo, json.encodeToByteArray())
         }.isSuccess
         onFin(ok)
@@ -85,11 +87,18 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun desvincular(pid: Long) = sync.desvincular(pid)
 
+    /** Une el personaje a la mesa; recibe su nombre o el error. */
+    fun unirAMesa(pid: Long, codigo: String, onFin: (Result<String>) -> Unit) = viewModelScope.launch {
+        onFin(runCatching { mesas.unir(pid, codigo) })
+    }
+
+    fun salirDeMesa(pid: Long) = viewModelScope.launch { mesas.salir(pid) }
+
     fun importar(archivo: Archivo, onFin: (Long?) -> Unit) = viewModelScope.launch {
         val app = getApplication<Application>()
         val id = runCatching {
             val texto = leerArchivo(app, archivo).decodeToString()
-            Backup.importar(repo, texto, Retratos.directorio(app))
+            Backup.importar(repo, texto, Retratos.directorio(app), imagenes)
         }.getOrNull()
         onFin(id)
     }

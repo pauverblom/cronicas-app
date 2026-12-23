@@ -11,6 +11,13 @@ data class Novedad(val version: String, val fecha: String, val cambios: List<Str
 object Novedades {
     val lista: List<Novedad> = listOf(
         Novedad(
+            "0.7.0", "23/12/2026", listOf(
+                "Notas a mano: el botón del lápiz abre una página para escribir y dibujar con pluma, lápiz, subrayador y goma. Con un lápiz digital, el trazo sigue la presión.",
+                "Mesas de juego: quien dirige crea una mesa y envía imágenes; a los jugadores les aparecen en pantalla y se guardan en sus notas.",
+                "Para unirte a una mesa: menú del personaje → «Mesa de juego…» y el código que te den. Sobre las imágenes recibidas también se puede dibujar."
+            )
+        ),
+        Novedad(
             "0.6.1", "9/12/2026", listOf(
                 "Aviso de versiones nuevas: en Android llega una notificación aunque la app esté cerrada; en la web aparece un aviso para recargar.",
                 "Historial de cambios dentro de la app: Ajustes → Novedades. Tras actualizar se muestra una vez lo nuevo."

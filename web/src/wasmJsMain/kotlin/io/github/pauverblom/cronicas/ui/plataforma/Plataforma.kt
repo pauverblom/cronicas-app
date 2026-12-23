@@ -15,6 +15,11 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerInputChange
+import io.github.pauverblom.cronicas.web.jsPunteroGoma
+import io.github.pauverblom.cronicas.web.jsPunteroPresion
+import io.github.pauverblom.cronicas.web.jsPunteroTipo
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.TextStyle
@@ -51,6 +56,7 @@ import io.github.pauverblom.cronicas.web.aBase64
 import io.github.pauverblom.cronicas.web.deBase64
 import io.github.pauverblom.cronicas.web.elegirArchivo
 import io.github.pauverblom.cronicas.web.jsAhora
+import io.github.pauverblom.cronicas.web.jsAzar
 import io.github.pauverblom.cronicas.web.jsAnimaciones
 import io.github.pauverblom.cronicas.web.jsDescargar
 import io.github.pauverblom.cronicas.web.jsFechaHora
@@ -128,6 +134,9 @@ fun modeloArchivo(archivo: Archivo): Any = archivo.bytes
 
 fun modeloRetrato(path: String?): Any? = path?.let(AlmacenRetratos::leer)
 
+/** Un número aleatorio criptográfico en `0 until n`, para los códigos. */
+fun azarSeguro(n: Int): Int = jsAzar(n)
+
 fun ahora(): Long = jsAhora().toLong()
 
 fun formatoFechaHora(ms: Long): String = jsFechaHora(ms.toDouble())
@@ -163,7 +172,23 @@ fun pintarBarraSistema(argb: Int) = jsPintarBarra(argb)
  */
 fun enfocarSinToqueDisponible(): Boolean = !jsTactil()
 
+/**
+ * Qué toca la pantalla y con qué fuerza (0..1, o null si no se sabe: un dedo o un ratón no lo dicen). Lo dice el
+ * navegador (ayudas.js, cronicasPuntero): para Compose, el lápiz es un dedo más.
+ */
+class LecturaPuntero(val lapiz: Boolean, val raton: Boolean, val goma: Boolean, val presion: Float?)
+
+@Suppress("UNUSED_PARAMETER")
+fun leerPuntero(evento: PointerEvent, p: PointerInputChange): LecturaPuntero {
+    val lapiz = jsPunteroTipo() == "pen"
+    return LecturaPuntero(lapiz, jsPunteroTipo() == "mouse", lapiz && jsPunteroGoma(), if (lapiz) jsPunteroPresion() else null)
+}
+
 fun propiedadesDialogo() = DialogProperties(usePlatformDefaultWidth = false)
+
+/** En la web un diálogo ya ocupa toda la página. */
+@Composable
+fun VentanaCompleta() = Unit
 
 // ── Escritura nativa en pantallas táctiles ──
 

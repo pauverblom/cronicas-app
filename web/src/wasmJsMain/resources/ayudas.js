@@ -214,3 +214,91 @@ window.cronicasRecargar = function () {
     Promise.all(propios.map(function (u) { return fetch(u, { cache: "reload" }).catch(function () {}); }))
         .then(function () { location.reload(); });
 };
+
+/** Lo último que se sabe del puntero: Compose no distingue el lápiz (Apple Pencil, Wacom...) del dedo ni da su presión. */
+window.cronicasPuntero = { tipo: "", presion: 0, goma: false };
+["pointerdown", "pointermove"].forEach(function (evento) {
+    window.addEventListener(evento, function (e) {
+        // Con el lápiz apoyado, la palma no cuenta
+        if (evento === "pointermove" && window.cronicasPuntero.tipo === "pen" && e.pointerType !== "pen") return;
+        window.cronicasPuntero = { tipo: e.pointerType, presion: e.pressure, goma: (e.buttons & 32) !== 0 };
+    }, { capture: true, passive: true });
+});
+
+/**
+ * Las imágenes de las notas, en IndexedDB (en localStorage solo caben unos 5 MB en total): hash → base64.
+ */
+window.cronicasImagenes = (function () {
+    var abierta = null;
+    function abrir() {
+        if (!abierta) {
+            abierta = new Promise(function (resolver, rechazar) {
+                var r = indexedDB.open("cronicas", 1);
+                r.onupgradeneeded = function () { r.result.createObjectStore("imagenes"); };
+                r.onsuccess = function () { resolver(r.result); };
+                r.onerror = function () { abierta = null; rechazar(r.error); };
+            });
+        }
+        return abierta;
+    }
+    function pedir(modo, hacer) {
+        return abrir().then(function (db) {
+            return new Promise(function (resolver, rechazar) {
+                var t = db.transaction("imagenes", modo), r = hacer(t.objectStore("imagenes"));
+                t.oncomplete = function () { resolver(r.result); };
+                t.onerror = t.onabort = function () { rechazar(t.error); };
+            });
+        });
+    }
+    return {
+        leer: function (hash) { return pedir("readonly", function (s) { return s.get(hash); }).then(function (v) { return v || null; }); },
+        guardar: function (hash, base64) { return pedir("readwrite", function (s) { return s.put(base64, hash); }).then(function () { return true; }); },
+        claves: function () { return pedir("readonly", function (s) { return s.getAllKeys(); }).then(function (c) { return JSON.stringify(c); }); },
+        borrar: function (hash) { return pedir("readwrite", function (s) { return s.delete(hash); }).then(function () { return true; }); }
+    };
+})();
+
+/**
+ * Prepara una imagen para enviarla: tal cual si ya cabe (un PNG conserva su transparencia); si no, reducida, a PNG si
+ * tiene partes transparentes y a JPEG si no. Devuelve JSON {"base64", "ancho", "alto"} o null si no se puede leer.
+ */
+window.cronicasPrepararImagen = function (base64, mime, ladoMaximo, pesoMaximo) {
+    return new Promise(function (resolver) {
+        var img = new Image();
+        img.onerror = function () { resolver(null); };
+        img.onload = function () {
+            var w = img.naturalWidth, h = img.naturalHeight, lado = Math.max(w, h), peso = base64.length * 3 / 4;
+            if (!lado) { resolver(null); return; }
+            // Un JPEG se vuelve a guardar siempre: puede llevar un giro (EXIF) que Android no aplica al mostrarlo
+            if (/^image\/(png|webp|gif)$/.test(mime) && lado <= ladoMaximo && peso <= pesoMaximo) {
+                resolver(JSON.stringify({ base64: base64, ancho: w, alto: h }));
+                return;
+            }
+            var escala = Math.min(1, ladoMaximo / lado), transparente = null;
+            for (var i = 0; i < 12; i++, escala *= 0.8) {
+                var canvas = document.createElement("canvas");
+                canvas.width = Math.max(1, Math.round(w * escala)); canvas.height = Math.max(1, Math.round(h * escala));
+                var ctx = canvas.getContext("2d");
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                if (transparente === null) {
+                    transparente = false;
+                    if (mime !== "image/jpeg") {
+                        var d = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                        for (var k = 3; k < d.length; k += 4) if (d[k] < 250) { transparente = true; break; }
+                    }
+                }
+                var intentos = transparente ? [["image/png", 1]] : [["image/jpeg", 0.9], ["image/jpeg", 0.78]];
+                for (var j = 0; j < intentos.length; j++) {
+                    var url = canvas.toDataURL(intentos[j][0], intentos[j][1]);
+                    var b = url.substring(url.indexOf(",") + 1);
+                    if (b.length * 3 / 4 <= pesoMaximo) {
+                        resolver(JSON.stringify({ base64: b, ancho: canvas.width, alto: canvas.height }));
+                        return;
+                    }
+                }
+            }
+            resolver(null);
+        };
+        img.src = "data:" + (mime || "image/*") + ";base64," + base64;
+    });
+};
