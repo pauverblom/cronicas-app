@@ -1,5 +1,12 @@
 package io.github.pauverblom.cronicas
 
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Box
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -18,7 +25,8 @@ import androidx.core.content.ContextCompat
 import io.github.pauverblom.cronicas.data.AjustesApp
 import io.github.pauverblom.cronicas.ui.AppNavigation
 import io.github.pauverblom.cronicas.ui.hud.Noche
-import io.github.pauverblom.cronicas.ui.mesa.ImagenRecibidaHost
+import io.github.pauverblom.cronicas.ui.campana.ImagenRecibidaHost
+import io.github.pauverblom.cronicas.ui.cuenta.ConCuenta
 import io.github.pauverblom.cronicas.ui.theme.CronicasMarcaTheme
 import io.github.pauverblom.cronicas.ui.theme.esTemaOscuro
 
@@ -39,8 +47,13 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             CronicasMarcaTheme(ajustes) {
-                Noche { AppNavigation(ajustes) }
-                ImagenRecibidaHost((application as CronicasApp).mesas)
+                Noche {
+                    // Tumbado, el agujero de la cámara y los botones de Android quedan a un lado: nada debajo de ellos
+                    Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+                        ConCuenta((application as CronicasApp).cuenta) { AppNavigation(ajustes) }
+                    }
+                }
+                ImagenRecibidaHost((application as CronicasApp).campanas)
             }
         }
     }

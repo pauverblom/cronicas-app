@@ -241,18 +241,18 @@ class Repository internal constructor(internal val almacen: Almacen) {
     suspend fun updateNota(n: Nota) = almacen.editar(n.personajeId) { f -> f.copy(notas = f.notas.map { if (it.id == n.id) n else it }) }
 
     /**
-     * Guarda [n] por su [Nota.uid], sin cambiarla de sitio en la lista. Si ya no está (se borró en otro dispositivo
+     * Guarda [n] por su [Nota.uid], sin cambiarla de sitio en la lista ni de carpeta. Si ya no está (se borró en otro dispositivo
      * mientras se escribía), vuelve a añadirla: no se pierde lo escrito.
      */
     suspend fun guardarNota(n: Nota) {
         val previa = almacen.ficha(n.personajeId)?.notas?.firstOrNull { it.uid == n.uid }
-        if (previa == null) insertNota(n) else updateNota(n.copy(id = previa.id, orden = previa.orden))
+        if (previa == null) insertNota(n) else updateNota(n.copy(id = previa.id, orden = previa.orden, carpeta = previa.carpeta))
     }
 
-    /** Une al personaje a una mesa (o lo saca, con null): recibirá todas las imágenes que tenga. */
+    /** Pone al personaje en una campaña (o lo saca, con null): recibirá todas las imágenes que tenga. */
     suspend fun setMesa(pid: Long, mesa: String?) = almacen.editar(pid) { it.copy(personaje = it.personaje.copy(mesa = mesa, mesaHasta = 0)) }
 
-    /** Guarda la nota de una imagen de la mesa, enviada en [creado]. False si ya se había recibido. */
+    /** Guarda la nota de una imagen de la campaña, enviada en [creado]. False si ya se había recibido. */
     suspend fun recibirDeMesa(n: Nota, mesa: String, creado: Long): Boolean {
         val f = almacen.ficha(n.personajeId)
         if (f == null || f.personaje.mesa != mesa || creado <= f.personaje.mesaHasta) return false
@@ -276,6 +276,17 @@ class Repository internal constructor(internal val almacen: Almacen) {
         val pid = almacen.fichas.value.entries.firstOrNull { (_, f) -> f.notas.any { it.id in ids } }?.key ?: return
         val posicion = ids.withIndex().associate { (i, id) -> id to i }
         almacen.editar(pid) { f -> f.copy(notas = f.notas.map { n -> posicion[n.id]?.let { n.copy(orden = it) } ?: n }) }
+    }
+
+    /** Pasa la nota [n] a la carpeta de uid [carpeta] (vacío: fuera de las carpetas), arriba del todo. */
+    suspend fun moverNota(n: Nota, carpeta: String) = almacen.editar(n.personajeId) { f ->
+        val orden = (f.notas.minOfOrNull { it.orden } ?: 0) - 1
+        f.copy(notas = f.notas.map { if (it.id == n.id && !it.esCarpeta) it.copy(carpeta = carpeta, orden = orden) else it })
+    }
+
+    /** Elimina una carpeta; las notas que tuviera quedan fuera de las carpetas. */
+    suspend fun deleteCarpeta(c: Nota) = almacen.editar(c.personajeId) { f ->
+        f.copy(notas = f.notas.filter { it.id != c.id }.map { if (it.carpeta == c.uid) it.copy(carpeta = "") else it })
     }
 
     companion object {

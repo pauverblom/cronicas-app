@@ -8,7 +8,7 @@ plugins {
 }
 
 // La sincronización usa Firebase. Su configuración (google-services.json) no está en el repositorio: la publicación
-// la pone en src/release/ desde un secreto. Sin ella la app compila igual y la sincronización no aparece.
+// la pone en src/release/ desde un secreto. Sin ella la app compila igual, sin cuentas: todo se queda en el dispositivo.
 googleServices {
     missingGoogleServicesStrategy = com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy.WARN
 }
@@ -110,6 +110,9 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.auth)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
     implementation(libs.kotlinx.coroutines.play.services)
 
     testImplementation(libs.junit)

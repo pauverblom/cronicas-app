@@ -1,5 +1,16 @@
 package io.github.pauverblom.cronicas.ui.wizard
 
+import io.github.pauverblom.cronicas.ui.hud.Ventana
+import io.github.pauverblom.cronicas.ui.common.esAmplia
+import io.github.pauverblom.cronicas.ui.common.dosColumnas
+import io.github.pauverblom.cronicas.ui.common.RejillaTarjetas
+import io.github.pauverblom.cronicas.ui.common.RejillaCampos
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import io.github.pauverblom.cronicas.ui.hud.encogido
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.widthIn
 import io.github.pauverblom.cronicas.ui.plataforma.Archivo
@@ -62,6 +73,10 @@ import androidx.compose.ui.unit.em
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.pauverblom.cronicas.data.PERSONALIZADA
 import io.github.pauverblom.cronicas.data.Personaje
+import io.github.pauverblom.cronicas.data.campana.Campana
+import io.github.pauverblom.cronicas.ui.campana.BotonesCampana
+import io.github.pauverblom.cronicas.ui.campana.EditarCampanaDialog
+import io.github.pauverblom.cronicas.ui.campana.UnirseCampanaDialog
 import io.github.pauverblom.cronicas.rules.Atributo
 import io.github.pauverblom.cronicas.rules.Modifiers
 import io.github.pauverblom.cronicas.rules.data.Alineamientos
@@ -111,6 +126,9 @@ data class WizardState(
     val paso: Int = 0,
     val nombre: String = "",
     val jugador: String = "",
+    /** Código de la campaña a la que pertenece. */
+    val campana: String? = null,
+    val campanaObligatoria: Boolean = true,
     val retrato: Archivo? = null,
     val especieId: String? = null,
     val especieNombre: String = "",
@@ -154,7 +172,7 @@ data class WizardState(
     fun ajustada(a: Atributo): Int? = puntuacion(a)?.let { it + (especie?.mods?.get(a) ?: 0) }
 
     fun pasoValido(p: Int = paso): Boolean = when (p) {
-        0 -> nombre.isNotBlank()
+        0 -> nombre.isNotBlank() && (campana != null || !campanaObligatoria)
         1 -> especieId != null && (especieId != PERSONALIZADA || especieNombre.isNotBlank())
         2 -> claseId != null && (claseId != PERSONALIZADA || claseNombre.isNotBlank()) && (!multiclase || secundaria != null)
         3 -> Atributo.entries.all { puntuacion(it) != null } && primarias.size == primariasRequeridas &&
@@ -164,10 +182,18 @@ data class WizardState(
     }
 }
 
-internal val TITULOS = listOf("Nombre y retrato", "Especie", "Clase", "Características", "Puntos de golpe", "Trasfondo", "Oro inicial")
+internal val TITULOS = listOf("Nombre y campaña", "Especie", "Clase", "Características", "Puntos de golpe", "Trasfondo", "Oro inicial")
 
-/** Ancho máximo del asistente en pantallas grandes. */
+/** Ancho máximo del asistente en una tablet. */
 private val AnchoAsistente = 720.dp
+
+/** Ancho máximo en una ventana de ordenador: el de la barra de pasos y el de cada paso que no elige entre tarjetas. */
+private val AnchoAsistenteAmplio = 1200.dp
+private fun anchoPasoAmplio(paso: Int) = when (paso) {
+    3 -> 880.dp
+    4, 6 -> 640.dp
+    else -> AnchoAsistenteAmplio
+}
 
 @Composable
 fun WizardScreen(onCancelar: () -> Unit, onCreado: (Long) -> Unit, vm: WizardViewModel = viewModel()) {
@@ -175,6 +201,8 @@ fun WizardScreen(onCancelar: () -> Unit, onCreado: (Long) -> Unit, vm: WizardVie
     val llama = animarLlama(llamaDe(s.claseId))
     val animado = animacionesActivas()
     val c = Marca.colores
+    val amplia = esAmplia()
+    val anchoBarras = if (amplia) AnchoAsistenteAmplio else AnchoAsistente
     // Mientras se forja el personaje: null = sin finale; el id llega cuando termina de guardarse
     var forja by remember { mutableStateOf<Forja?>(null) }
     ManejarAtras(activo = s.paso > 0 && forja == null) { vm.anterior() }
@@ -182,10 +210,10 @@ fun WizardScreen(onCancelar: () -> Unit, onCreado: (Long) -> Unit, vm: WizardVie
         Cabecera(navegacion = {
             BotonIcono(onCancelar, "Cancelar") { Icon(Icons.Sharp.Close, null, Modifier.size(24.dp)) }
         }) { TituloPantalla("Nuevo personaje") }
-        // En tablet y ordenador el asistente no pasa de [AnchoAsistente], centrado
+        // En tablet y ordenador el asistente va centrado
         MechaPasos(
             s.paso + 1, TITULOS.size, TITULOS[s.paso], llama,
-            Modifier.align(Alignment.CenterHorizontally).widthIn(max = AnchoAsistente).padding(horizontal = 16.dp).padding(bottom = 8.dp)
+            Modifier.align(Alignment.CenterHorizontally).widthIn(max = anchoBarras).padding(horizontal = 16.dp).padding(bottom = 8.dp)
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {
             Brasas(llama, Modifier.matchParentSize(), densidad = 0.5f)
@@ -200,23 +228,37 @@ fun WizardScreen(onCancelar: () -> Unit, onCreado: (Long) -> Unit, vm: WizardVie
                 },
                 label = "paso"
             ) { paso ->
-                Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-                    Column(
-                        Modifier
-                                // Los pasos con carrusel, a todo el ancho: se ven las tarjetas vecinas
-                            .widthIn(max = if (paso == 1 || paso == 2) Dp.Infinity else AnchoAsistente)
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        when (paso) {
-                            0 -> PasoNombre(s, vm, llama)
-                            1 -> PasoEspecie(s, vm)
-                            2 -> PasoClase(s, vm)
-                            3 -> PasoCaracteristicas(s, vm)
-                            4 -> PasoPg(s, vm)
-                            5 -> PasoTrasfondo(s, vm)
-                            6 -> PasoOro(s, vm)
+                val contenido = @Composable {
+                    when (paso) {
+                        0 -> PasoNombre(s, vm, llama)
+                        1 -> PasoEspecie(s, vm)
+                        2 -> PasoClase(s, vm)
+                        3 -> PasoCaracteristicas(s, vm)
+                        4 -> PasoPg(s, vm)
+                        5 -> PasoTrasfondo(s, vm)
+                        6 -> PasoOro(s, vm)
+                    }
+                }
+                // Los pasos con tarjetas, a todo el ancho: en el carrusel se ven las vecinas
+                val conTarjetas = paso == 1 || paso == 2
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val altoVisible = maxHeight
+                    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+                        if (amplia && !conTarjetas) {
+                            // Con sitio de sobra, el formulario va en su ventana, en el centro
+                            Box(Modifier.heightIn(min = altoVisible).padding(16.dp), contentAlignment = BiasAlignment(0f, -0.3f)) {
+                                Ventana(TITULOS[paso], Modifier.widthIn(max = anchoPasoAmplio(paso))) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { contenido() }
+                                }
+                            }
+                        } else {
+                            Column(
+                                Modifier
+                                    .widthIn(max = if (conTarjetas) Dp.Infinity else AnchoAsistente)
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                            ) { contenido() }
                         }
                     }
                 }
@@ -232,7 +274,7 @@ fun WizardScreen(onCancelar: () -> Unit, onCreado: (Long) -> Unit, vm: WizardVie
         ) {
             Row(
                 Modifier
-                    .widthIn(max = AnchoAsistente)
+                    .widthIn(max = anchoBarras)
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -357,7 +399,44 @@ private fun FinaleForja(nombre: String, retrato: Archivo?, llama: Llama, listo: 
 private fun Instruccion(texto: String) {
     // Alineada con la columna del asistente también en los pasos con carrusel, que van a todo el ancho
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        Text(texto, style = Tipos.cuerpo, color = Marca.colores.tinta, modifier = Modifier.widthIn(max = AnchoAsistente - 32.dp).fillMaxWidth())
+        val maximo = if (esAmplia()) AnchoAsistenteAmplio else AnchoAsistente
+        Text(texto, style = Tipos.cuerpo, color = Marca.colores.tinta, modifier = Modifier.widthIn(max = maximo - 32.dp).fillMaxWidth())
+    }
+}
+
+/**
+ * Un paso en el que se elige una tarjeta: un carrusel con [extras] debajo o, en una ventana ancha, todas a la vista.
+ * Ahí los [extras] van arriba, junto al texto: debajo de las tarjetas no se verían aparecer.
+ */
+@Composable
+private fun PasoTarjetas(
+    /** La instrucción con las tarjetas a la vista y con el carrusel. */
+    texto: String,
+    textoCarrusel: String,
+    opciones: List<String>,
+    elegida: String?,
+    onElegir: (String) -> Unit,
+    llama: (String) -> Llama,
+    extras: @Composable () -> Unit,
+    tarjeta: @Composable ColumnScope.(String) -> Unit
+) {
+    if (esAmplia()) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            Row(
+                // Con el alto de una casilla: al elegir, las tarjetas no se mueven
+                Modifier.widthIn(max = AnchoAsistenteAmplio - 32.dp).fillMaxWidth().heightIn(min = 56.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)
+            ) {
+                Text(texto, style = Tipos.cuerpo, color = Marca.colores.tinta, modifier = Modifier.weight(1f))
+                Column(Modifier.width(420.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { extras() }
+            }
+        }
+        RejillaTarjetas(opciones, { it == elegida }, onElegir, llama = llama, contenido = tarjeta)
+    } else {
+        val pager = rememberPagerState(initialPage = opciones.indexOf(elegida).coerceAtLeast(0)) { opciones.size }
+        Instruccion(textoCarrusel)
+        Carrusel(pager, opciones, { it == elegida }, onElegir, clave = { it }, llama = llama, contenido = tarjeta)
+        extras()
     }
 }
 
@@ -369,18 +448,54 @@ private fun Ayuda(texto: String) {
 @Composable
 private fun PasoNombre(s: WizardState, vm: WizardViewModel, llama: Llama) {
     val selector = rememberSelectorRetrato { uri -> vm.editar { it.copy(retrato = uri) } }
-    Campo(s.nombre, { v -> vm.editar { it.copy(nombre = v) } }, "Nombre del personaje")
-    Campo(s.jugador, { v -> vm.editar { it.copy(jugador = v) } }, "Nombre del jugador (opcional)")
+    val campos = @Composable {
+        Campo(s.nombre, { v -> vm.editar { it.copy(nombre = v) } }, "Nombre del personaje")
+        Campo(s.jugador, { v -> vm.editar { it.copy(jugador = v) } }, "Nombre del jugador (opcional)")
+        CampoCampana(s, vm)
+    }
+    val botones = @Composable {
+        Boton("Galería", { selector(false) })
+        Boton("Cámara", { selector(true) })
+        if (s.retrato != null) Boton("Quitar", { vm.editar { it.copy(retrato = null) } }, variante = Variante.PELIGRO_DISCRETO)
+    }
+    val ayuda = "Con «Tema de la ficha», en el menú de la ficha, puedes darle los colores de esta imagen."
+    if (esAmplia()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.width(340.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Retrato(s.retrato?.let(::modeloArchivo), s.nombre.ifBlank { "?" }, llama, 240.dp, Modifier.padding(vertical = 12.dp), anillo = true)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { botones() }
+                Text(ayuda, style = Tipos.cuerpoSm, color = Marca.colores.tintaSuave, textAlign = TextAlign.Center)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) { campos() }
+        }
+        return
+    }
+    campos()
     Subtitulo("Retrato", Modifier.padding(top = 8.dp))
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         Retrato(s.retrato?.let(::modeloArchivo), s.nombre.ifBlank { "?" }, llama, 112.dp, anillo = true)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Boton("Galería", { selector(false) })
-            Boton("Cámara", { selector(true) })
-            if (s.retrato != null) Boton("Quitar", { vm.editar { it.copy(retrato = null) } }, variante = Variante.PELIGRO_DISCRETO)
-        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { botones() }
     }
-    Ayuda("Con «Tema de la ficha», en el menú de la ficha, puedes darle los colores de esta imagen.")
+    Ayuda(ayuda)
+}
+
+/** La campaña del personaje: una de las de este dispositivo, o una nueva con su código o creándola. */
+@Composable
+private fun CampoCampana(s: WizardState, vm: WizardViewModel) {
+    val estado by vm.campanas.estado.collectAsState()
+    if (!s.campanaObligatoria && estado.campanas.isEmpty()) return
+    var uniendose by remember { mutableStateOf(false) }
+    var creando by remember { mutableStateOf(false) }
+    fun elegir(c: Campana) = vm.editar { it.copy(campana = c.codigo) }
+    if (estado.campanas.isEmpty()) {
+        Subtitulo("Campaña a la que pertenece", Modifier.padding(top = 8.dp))
+        Ayuda("Pide el código a quien dirige la partida. Si la diriges tú, crea la campaña.")
+    } else {
+        Desplegable("Campaña a la que pertenece", estado.campanas, estado.campana(s.campana), { it.nombre }, ::elegir)
+    }
+    if (s.campanaObligatoria) BotonesCampana({ uniendose = true }, { creando = true })
+    if (uniendose) UnirseCampanaDialog(vm.campanas, onUnida = { elegir(it); uniendose = false }, onDismiss = { uniendose = false })
+    if (creando) EditarCampanaDialog(null, vm.campanas, onGuardada = { elegir(it); creando = false }, onDismiss = { creando = false })
 }
 
 /** Datos de una especie para su tarjeta. */
@@ -394,24 +509,28 @@ private fun datosEspecie(e: EspecieDef) = listOf(
 @Composable
 private fun PasoEspecie(s: WizardState, vm: WizardViewModel) {
     val opciones = Especies.todas.map { it.id } + PERSONALIZADA
-    val pager = rememberPagerState(initialPage = opciones.indexOf(s.especieId).coerceAtLeast(0)) { opciones.size }
-    Instruccion("Desliza para ver las especies y toca la que quieras.")
-    // Hasta elegir clase, las especies arden con el fuego común (o el de la clase si se vuelve atrás)
-    Carrusel(pager, opciones, { it == s.especieId }, vm::elegirEspecie, clave = { it }, llama = { llamaDe(s.claseId) }) { id ->
+    PasoTarjetas(
+        "Elige la especie de tu personaje.", "Desliza para ver las especies y toca la que quieras.",
+        opciones, s.especieId, vm::elegirEspecie,
+        // Hasta elegir clase, las especies arden con el fuego común (o el de la clase si se vuelve atrás)
+        llama = { llamaDe(s.claseId) },
+        extras = {
+            if (s.especieId == PERSONALIZADA) {
+                Campo(s.especieNombre, { v -> vm.editar { it.copy(especieNombre = v) } }, "Nombre de la especie")
+            }
+        }
+    ) { id ->
         val e = Especies.porId(id)
         if (e == null) {
             Ilustracion(null, "Personalizada", 168.dp)
             NombreTarjeta("Personalizada")
             DescripcionTarjeta("Una especie que no está en el reglamento. Sin modificadores automáticos: lo rellenas tú.")
-            return@Carrusel
+            return@PasoTarjetas
         }
         Ilustracion(Ilustraciones.especie(e.id), e.nombre, 168.dp, archivoFaltante = Ilustraciones.archivoEspecie(e.id))
         NombreTarjeta(e.nombre)
         DescripcionTarjeta(e.descripcion)
         DatosTarjeta(datosEspecie(e))
-    }
-    if (s.especieId == PERSONALIZADA) {
-        Campo(s.especieNombre, { v -> vm.editar { it.copy(especieNombre = v) } }, "Nombre de la especie")
     }
 }
 
@@ -428,45 +547,50 @@ private fun datosClase(c: ClaseDef) = listOfNotNull(
 @Composable
 private fun PasoClase(s: WizardState, vm: WizardViewModel) {
     val opciones = Clases.todas.map { it.id } + PERSONALIZADA
-    val pager = rememberPagerState(initialPage = opciones.indexOf(s.claseId).coerceAtLeast(0)) { opciones.size }
-    Instruccion("Desliza para ver las clases y toca la que quieras.")
-    // Cada clase arde con su propio fuego
-    Carrusel(pager, opciones, { it == s.claseId }, vm::elegirClase, clave = { it }, llama = { llamaDe(it) }) { id ->
+    PasoTarjetas(
+        "Elige la clase de tu personaje.", "Desliza para ver las clases y toca la que quieras.",
+        opciones, s.claseId, vm::elegirClase,
+        // Cada clase arde con su propio fuego
+        llama = { llamaDe(it) },
+        extras = {
+            if (s.claseId == PERSONALIZADA) {
+                Campo(s.claseNombre, { v -> vm.editar { it.copy(claseNombre = v) } }, "Nombre de la clase")
+            }
+            if (s.clase != null) {
+                Casilla(s.multiclase, { v -> vm.editar { it.copy(multiclase = v) } }) {
+                    Column(Modifier.padding(start = 4.dp)) {
+                        Text("Multiclase (regla opcional)", style = Tipos.ui, color = Marca.colores.tinta)
+                        Text("Clase secundaria a mitad de nivel", style = Tipos.caption, color = Marca.colores.tintaSuave)
+                    }
+                }
+                if (s.multiclase) {
+                    Desplegable(
+                        "Clase secundaria",
+                        Clases.todas.filter { it.id != s.claseId },
+                        s.secundaria,
+                        { it.nombre },
+                        { cl -> vm.editar { it.copy(secundariaId = cl.id) } },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+    ) { id ->
         val cl = Clases.porId(id)
         if (cl == null) {
             Ilustracion(null, "Personalizada", 168.dp)
             NombreTarjeta("Personalizada")
             DescripcionTarjeta("Una clase que no está en el reglamento. Sin cálculos automáticos: lo rellenas tú.")
-            return@Carrusel
+            return@PasoTarjetas
         }
         Ilustracion(Ilustraciones.clase(cl.id), cl.nombre, 168.dp, archivoFaltante = Ilustraciones.archivoClase(cl.id))
         NombreTarjeta(cl.nombre)
         DescripcionTarjeta(cl.descripcion)
         DatosTarjeta(datosClase(cl))
     }
-    if (s.claseId == PERSONALIZADA) {
-        Campo(s.claseNombre, { v -> vm.editar { it.copy(claseNombre = v) } }, "Nombre de la clase")
-    }
-    if (s.clase != null) {
-        Casilla(s.multiclase, { v -> vm.editar { it.copy(multiclase = v) } }) {
-            Column(Modifier.padding(start = 4.dp)) {
-                Text("Multiclase (regla opcional)", style = Tipos.ui, color = Marca.colores.tinta)
-                Text("Clase secundaria a mitad de nivel", style = Tipos.caption, color = Marca.colores.tintaSuave)
-            }
-        }
-        if (s.multiclase) {
-            Desplegable(
-                "Clase secundaria",
-                Clases.todas.filter { it.id != s.claseId },
-                s.secundaria,
-                { it.nombre },
-                { cl -> vm.editar { it.copy(secundariaId = cl.id) } },
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-    }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun PasoCaracteristicas(s: WizardState, vm: WizardViewModel) {
     val c = Marca.colores
@@ -474,48 +598,53 @@ private fun PasoCaracteristicas(s: WizardState, vm: WizardViewModel) {
         "Tira 3d6 seis veces y asigna los resultados (cada uno entre 3 y 18). Marca ${s.primariasRequeridas} características primarias" +
             (s.clase?.let { " (${it.principal.nombre} es obligatoria para ${it.nombre.lowercase()})" } ?: "") + "."
     )
-    Atributo.entries.forEach { a ->
-        val ajustada = s.ajustada(a)
-        val modEsp = s.especie?.mods?.get(a)
-        val color = c.atributo(a)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            CampoNumero(
-                s.puntuaciones[a].orEmpty(),
-                { v -> vm.editar { it.copy(puntuaciones = it.puntuaciones + (a to v)) } },
-                a.nombre,
-                modifier = Modifier.width(132.dp),
-                maxLength = 2,
-                error = s.puntuaciones[a]?.toIntOrNull()?.takeIf { it !in 3..18 }?.let { "Entre 3 y 18" }
-            )
-            Spacer(Modifier.width(12.dp))
-            // El modificador que da la puntuación y, si la especie la cambia, la cuenta que lleva a ella
-            Column(Modifier.weight(1f).padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                val tirada = s.puntuacion(a)
-                if (ajustada != null && tirada != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Gema(color, 9.dp)
-                        Text("Modificador", style = Tipos.uiSm, color = c.tintaSuave)
-                        Text(signo(Modifiers.modifier(ajustada)), style = Tipos.cifraMd, color = color)
+    RejillaCampos {
+        Atributo.entries.forEach { a ->
+            val ajustada = s.ajustada(a)
+            val modEsp = s.especie?.mods?.get(a)
+            val color = c.atributo(a)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CampoNumero(
+                    s.puntuaciones[a].orEmpty(),
+                    { v -> vm.editar { it.copy(puntuaciones = it.puntuaciones + (a to v)) } },
+                    a.nombre,
+                    modifier = Modifier.width(132.dp),
+                    maxLength = 2,
+                    error = s.puntuaciones[a]?.toIntOrNull()?.takeIf { it !in 3..18 }?.let { "Entre 3 y 18" }
+                )
+                Spacer(Modifier.width(12.dp))
+                // El modificador que da la puntuación y, si la especie la cambia, la cuenta que lleva a ella
+                Column(Modifier.weight(1f).padding(top = 18.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    val tirada = s.puntuacion(a)
+                    if (ajustada != null && tirada != null) {
+                        // La cifra baja de línea si no cabe al lado
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(Modifier.align(Alignment.CenterVertically), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Gema(color, 9.dp)
+                                Text("Modificador", style = Tipos.uiSm, color = c.tintaSuave, modifier = Modifier.weight(1f, fill = false).encogido(0.7f))
+                            }
+                            Text(signo(Modifiers.modifier(ajustada)), style = Tipos.cifraMd, color = color)
+                        }
+                        if (modEsp != null) {
+                            Text(
+                                "$tirada ${signo(modEsp)} por ${s.especie?.nombre?.lowercase().orEmpty()} = $ajustada",
+                                style = Tipos.caption,
+                                color = c.tintaSuave
+                            )
+                        }
+                    } else if (modEsp != null) {
+                        Text("${signo(modEsp)} por ${s.especie?.nombre?.lowercase().orEmpty()}", style = Tipos.caption, color = c.tintaSuave)
                     }
-                    if (modEsp != null) {
-                        Text(
-                            "$tirada ${signo(modEsp)} por ${s.especie?.nombre?.lowercase().orEmpty()} = $ajustada",
-                            style = Tipos.caption,
-                            color = c.tintaSuave
-                        )
-                    }
-                } else if (modEsp != null) {
-                    Text("${signo(modEsp)} por ${s.especie?.nombre?.lowercase().orEmpty()}", style = Tipos.caption, color = c.tintaSuave)
                 }
-            }
-            val obligatoria = a == s.clase?.principal
-            Casilla(
-                a in s.primarias, { vm.alternarPrimaria(a) },
-                Modifier.padding(top = 18.dp),
-                activa = !obligatoria,
-                descripcion = "${a.nombre} primaria"
-            ) {
-                IconoGlifo(Glifo.ESTRELLA, tamano = 18.dp, color = if (a in s.primarias) c.oro else c.tintaTenue)
+                val obligatoria = a == s.clase?.principal
+                Casilla(
+                    a in s.primarias, { vm.alternarPrimaria(a) },
+                    Modifier.padding(top = 18.dp),
+                    activa = !obligatoria,
+                    descripcion = "${a.nombre} primaria"
+                ) {
+                    IconoGlifo(Glifo.ESTRELLA, tamano = 18.dp, color = if (a in s.primarias) c.oro else c.tintaTenue)
+                }
             }
         }
     }
@@ -551,29 +680,31 @@ private fun PasoPg(s: WizardState, vm: WizardViewModel) {
 
 @Composable
 private fun PasoTrasfondo(s: WizardState, vm: WizardViewModel) {
-    Desplegable(
-        "Alineamiento",
-        Alineamientos.todos,
-        s.alineamiento.ifBlank { null },
-        { it },
-        { v -> vm.editar { it.copy(alineamiento = v) } },
-        modifier = Modifier.fillMaxWidth(),
-        soporte = Alineamientos.aviso(s.clase, s.alineamiento) ?: s.clase?.let { "Sugerido: ${it.alineamiento}" }
-    )
-    DesplegableEditable("Deidad", s.deidad, Alineamientos.deidades, { v -> vm.editar { it.copy(deidad = v) } }, Modifier.fillMaxWidth())
-    Campo(s.idiomas, { v -> vm.editar { it.copy(idiomas = v) } }, "Idiomas", unaLinea = false)
-    Campo(s.lugarOrigen, { v -> vm.editar { it.copy(lugarOrigen = v) } }, "Lugar de origen")
-    Subtitulo("Apariencia (opcional)", Modifier.padding(top = 8.dp))
-    @Composable
-    fun Pareja(a: String, va: String, fa: (WizardState, String) -> WizardState, b: String, vb: String, fb: (WizardState, String) -> WizardState) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Campo(va, { v -> vm.editar { fa(it, v) } }, a, Modifier.weight(1f))
-            Campo(vb, { v -> vm.editar { fb(it, v) } }, b, Modifier.weight(1f))
+    RejillaCampos {
+        Desplegable(
+            "Alineamiento",
+            Alineamientos.todos,
+            s.alineamiento.ifBlank { null },
+            { it },
+            { v -> vm.editar { it.copy(alineamiento = v) } },
+            modifier = Modifier.fillMaxWidth(),
+            soporte = Alineamientos.aviso(s.clase, s.alineamiento) ?: s.clase?.let { "Sugerido: ${it.alineamiento}" }
+        )
+        DesplegableEditable("Deidad", s.deidad, Alineamientos.deidades, { v -> vm.editar { it.copy(deidad = v) } }, Modifier.fillMaxWidth())
+        Campo(s.idiomas, { v -> vm.editar { it.copy(idiomas = v) } }, "Idiomas", unaLinea = false)
+        Campo(s.lugarOrigen, { v -> vm.editar { it.copy(lugarOrigen = v) } }, "Lugar de origen")
+        Subtitulo("Apariencia (opcional)", Modifier.dosColumnas().padding(top = 8.dp))
+        @Composable
+        fun Pareja(a: String, va: String, fa: (WizardState, String) -> WizardState, b: String, vb: String, fb: (WizardState, String) -> WizardState) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Campo(va, { v -> vm.editar { fa(it, v) } }, a, Modifier.weight(1f))
+                Campo(vb, { v -> vm.editar { fb(it, v) } }, b, Modifier.weight(1f))
+            }
         }
+        Pareja("Edad", s.edad, { w, v -> w.copy(edad = v) }, "Género", s.genero, { w, v -> w.copy(genero = v) })
+        Pareja("Altura", s.altura, { w, v -> w.copy(altura = v) }, "Peso", s.peso, { w, v -> w.copy(peso = v) })
+        Pareja("Ojos", s.ojos, { w, v -> w.copy(ojos = v) }, "Cabello", s.cabello, { w, v -> w.copy(cabello = v) })
     }
-    Pareja("Edad", s.edad, { w, v -> w.copy(edad = v) }, "Género", s.genero, { w, v -> w.copy(genero = v) })
-    Pareja("Altura", s.altura, { w, v -> w.copy(altura = v) }, "Peso", s.peso, { w, v -> w.copy(peso = v) })
-    Pareja("Ojos", s.ojos, { w, v -> w.copy(ojos = v) }, "Cabello", s.cabello, { w, v -> w.copy(cabello = v) })
     Ayuda("La descripción, personalidad, trasfondo y cicatrices se rellenan luego en la pestaña Personaje.")
 }
 

@@ -10,18 +10,18 @@ import kotlinx.serialization.json.Json
 
 private val Context.campanasStore by preferencesDataStore("campanas")
 
-class CampanasRepository(private val context: Context) {
+class GruposRepository(private val context: Context) {
     private val clave = stringPreferencesKey("datos")
     private val json = Json { ignoreUnknownKeys = true }
 
-    val datos: Flow<DatosCampanas> = context.campanasStore.data.map { prefs ->
-        prefs[clave]?.let { runCatching { json.decodeFromString(DatosCampanas.serializer(), it) }.getOrNull() } ?: DatosCampanas()
+    val datos: Flow<DatosGrupos> = context.campanasStore.data.map { prefs ->
+        prefs[clave]?.let { runCatching { json.decodeFromString(DatosGrupos.serializer(), it) }.getOrNull() } ?: DatosGrupos()
     }
 
-    suspend fun editar(cambio: (DatosCampanas) -> DatosCampanas) {
+    suspend fun editar(cambio: (DatosGrupos) -> DatosGrupos) {
         context.campanasStore.edit { prefs ->
-            val actual = prefs[clave]?.let { runCatching { json.decodeFromString(DatosCampanas.serializer(), it) }.getOrNull() } ?: DatosCampanas()
-            prefs[clave] = json.encodeToString(DatosCampanas.serializer(), cambio(actual))
+            val actual = prefs[clave]?.let { runCatching { json.decodeFromString(DatosGrupos.serializer(), it) }.getOrNull() } ?: DatosGrupos()
+            prefs[clave] = json.encodeToString(DatosGrupos.serializer(), cambio(actual))
         }
     }
 }

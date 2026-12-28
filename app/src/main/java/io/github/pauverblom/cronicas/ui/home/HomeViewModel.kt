@@ -5,11 +5,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.pauverblom.cronicas.CronicasApp
 import io.github.pauverblom.cronicas.data.Backup
-import io.github.pauverblom.cronicas.data.DatosCampanas
+import io.github.pauverblom.cronicas.data.DatosGrupos
 import io.github.pauverblom.cronicas.data.Novedad
 import io.github.pauverblom.cronicas.data.Novedades
 import io.github.pauverblom.cronicas.data.Personaje
-import io.github.pauverblom.cronicas.data.ResumenPersonaje
 import io.github.pauverblom.cronicas.ui.foto.Retratos
 import io.github.pauverblom.cronicas.ui.plataforma.Archivo
 import io.github.pauverblom.cronicas.ui.plataforma.escribirArchivo
@@ -23,20 +22,23 @@ import kotlinx.coroutines.launch
 
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = (app as CronicasApp).repository
-    private val sync = (app as CronicasApp).sincronizador
+    private val cuenta = (app as CronicasApp).cuenta
     private val imagenes = (app as CronicasApp).imagenes
-    private val mesas = (app as CronicasApp).mesas
-    private val campanasRepo = (app as CronicasApp).campanas
+    val campanas = (app as CronicasApp).campanas
+    private val gruposRepo = (app as CronicasApp).grupos
     private val actualizador = (app as CronicasApp).actualizador
 
     val actualizacion = actualizador.estado
     val actualizacionDescartada = actualizador.descartada
     val accionesActualizacion = actualizador.acciones()
 
-    val syncDisponible = sync.disponible
-    val vinculos = sync.vinculos
+    val conCuenta = cuenta.disponible
 
-    val personajes = repo.resumenes().map<List<ResumenPersonaje>, List<ResumenPersonaje>?> { it }
+    /**
+     * Sin las copias de los jugadores que se dirigen, que solo salen en la vista de DM. Null mientras carga, también la
+     * primera vez que se descargan los de la cuenta.
+     */
+    val personajes = combine(campanas.propios, cuenta.descargando) { l, descargando -> l.takeIf { it.isNotEmpty() || !descargando } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     private val ajustes = (app as CronicasApp).ajustes
@@ -54,19 +56,22 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun novedadesVistas() = viewModelScope.launch { ajustes.setNovedadesVistas(Novedades.ultima) }
 
-    val campanas = campanasRepo.datos.map<DatosCampanas, DatosCampanas?> { it }
+    val grupos = gruposRepo.datos.map<DatosGrupos, DatosGrupos?> { it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun eliminar(p: Personaje) = viewModelScope.launch {
-        repo.deletePersonaje(p)
-        campanasRepo.editar { it.mover(p.id, null) }
+        cuenta.eliminar(p)
+        gruposRepo.editar { it.sacar(p.id) }
     }
 
-    fun moverACampana(pid: Long, campanaId: Long?) = viewModelScope.launch { campanasRepo.editar { it.mover(pid, campanaId) } }
-    fun crearCampana(pid: Long, nombre: String) = viewModelScope.launch { campanasRepo.editar { it.crearYMover(pid, nombre) } }
-    fun renombrarCampana(id: Long, nombre: String) = viewModelScope.launch { campanasRepo.editar { it.renombrar(id, nombre) } }
-    fun disolverCampana(id: Long) = viewModelScope.launch { campanasRepo.editar { it.disolver(id) } }
-    fun plegarCampana(id: Long, plegada: Boolean) = viewModelScope.launch { campanasRepo.editar { it.plegar(id, plegada) } }
+    fun asignarCampana(pid: Long, codigo: String) = viewModelScope.launch {
+        campanas.asignar(pid, codigo)
+        gruposRepo.editar { it.sacar(pid) }
+    }
+
+    fun olvidarCampana(codigo: String) = viewModelScope.launch { campanas.olvidar(codigo) }
+    fun plegarCampana(codigo: String, plegada: Boolean) = viewModelScope.launch { campanas.plegar(codigo, plegada) }
+    fun plegarGrupo(id: Long, plegado: Boolean) = viewModelScope.launch { gruposRepo.editar { it.plegar(id, plegado) } }
 
     fun exportar(pid: Long, archivo: Archivo, onFin: (Boolean) -> Unit) = viewModelScope.launch {
         val ok = runCatching {
@@ -75,24 +80,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }.isSuccess
         onFin(ok)
     }
-
-    fun activarSync(pid: Long, onFin: (String?) -> Unit) = viewModelScope.launch {
-        onFin(runCatching { sync.activar(pid) }.getOrNull())
-    }
-
-    /** Devuelve el id del personaje vinculado, o el mensaje de error. */
-    fun vincular(codigo: String, onFin: (Result<Long>) -> Unit) = viewModelScope.launch {
-        onFin(runCatching { sync.vincular(codigo) })
-    }
-
-    fun desvincular(pid: Long) = sync.desvincular(pid)
-
-    /** Une el personaje a la mesa; recibe su nombre o el error. */
-    fun unirAMesa(pid: Long, codigo: String, onFin: (Result<String>) -> Unit) = viewModelScope.launch {
-        onFin(runCatching { mesas.unir(pid, codigo) })
-    }
-
-    fun salirDeMesa(pid: Long) = viewModelScope.launch { mesas.salir(pid) }
 
     fun importar(archivo: Archivo, onFin: (Long?) -> Unit) = viewModelScope.launch {
         val app = getApplication<Application>()

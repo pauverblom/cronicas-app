@@ -1,5 +1,15 @@
 package io.github.pauverblom.cronicas.ui.hud
 
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.Layout
 import io.github.pauverblom.cronicas.ui.plataforma.rememberEditorNativo
 import io.github.pauverblom.cronicas.ui.plataforma.enfocarSinToqueDisponible
 import androidx.compose.animation.core.RepeatMode
@@ -80,7 +90,7 @@ import io.github.pauverblom.cronicas.ui.theme.Tipos
 /** El juego pequeño de glifos del sistema. La estrella es «primaria», el lápiz «fijado a mano», la llama «lanzado». */
 enum class Glifo(internal val clave: String) {
     LAPIZ("pencil"), ESTRELLA("star"), AVISO("warn"), VISTO("check"), LLAMA("flame"),
-    MENOS("minus"), MAS("plus"), CERRAR("close"), ROMBO("diamond");
+    MENOS("minus"), MAS("plus"), CERRAR("close"), ROMBO("diamond"), CARPETA("folder");
 
     internal val vector: ImageVector by lazy {
         ImageVector.Builder(clave, 24.dp, 24.dp, 24f, 24f)
@@ -192,7 +202,12 @@ fun Boton(
         verticalAlignment = Alignment.CenterVertically
     ) {
         icono?.let { IconoGlifo(it, tamano = 18.dp, color = color) }
-        if (texto != null) Text(texto.uppercase(), style = Tipos.boton, color = color, textAlign = TextAlign.Center, maxLines = 1)
+        if (texto != null) {
+            Text(
+                texto.uppercase(), Modifier.weight(1f, fill = false).padding(vertical = 4.dp).encogido(),
+                style = Tipos.boton, color = color, textAlign = TextAlign.Center
+            )
+        }
     }
 }
 
@@ -471,7 +486,7 @@ fun EtiquetaCampo(texto: String, modifier: Modifier = Modifier) {
     val c = Marca.colores
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Canvas(Modifier.size(6.dp).rotate(45f)) { drawRect(rellenoOro(c)) }
-        Text(texto.uppercase(), style = Tipos.etiquetaCaps.copy(letterSpacing = 0.12.em), color = c.tintaSuave)
+        Text(texto.uppercase(), Modifier.encogido(), style = Tipos.etiquetaCaps.copy(letterSpacing = 0.12.em), color = c.tintaSuave)
     }
 }
 
@@ -528,7 +543,7 @@ fun Etiqueta(
     ) {
         Row(
             Modifier
-                .height(alto)
+                .heightIn(min = alto)
                 .drawBehind {
                     interior(c, formaPlaca(k), SolidColor(if (insignia) c.vitela300 else c.vitela200))
                     marco(Orn.PLACA, pintura.brocha(c), k * density)
@@ -537,17 +552,87 @@ fun Etiqueta(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                texto,
-                style = if (insignia) TextStyle(fontFamily = Cinzel, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.14.em) else Tipos.uiSm,
-                color = color,
-                maxLines = 1
+                buildAnnotatedString {
+                    append(texto)
+                    if (nota != null) withStyle(SpanStyle(color = c.tintaSuave)) { append(": $nota") }
+                },
+                Modifier.padding(vertical = 4.dp).encogido(),
+                style = if (insignia) TextStyle(fontFamily = Cinzel, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.14.em) else Tipos.uiSm,
+                color = color
             )
-            if (nota != null) Text(": $nota", style = Tipos.uiSm, color = c.tintaSuave, maxLines = 1)
         }
     }
 }
 
 // ── Texto que se ajusta ──
+
+/** Para las piezas de tamaño fijo (insignias, orbe de PG, placas con cifras): su letra no crece con la del sistema. */
+@Composable
+fun LetraFija(contenido: @Composable () -> Unit) {
+    val d = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(d.density, d.fontScale.coerceAtMost(1f)), content = contenido)
+}
+
+/**
+ * Una fila con [lado] a la derecha de [principal]. Si a [principal] no le queda sitio para su palabra más larga (letra
+ * grande, pantalla estrecha), [lado] baja a la línea siguiente, pegado a la derecha.
+ */
+@Composable
+fun FilaAdaptable(principal: @Composable () -> Unit, modifier: Modifier = Modifier, espacio: Dp = 8.dp, lado: @Composable RowScope.() -> Unit) {
+    Layout(
+        {
+            Box { principal() }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(espacio), content = lado)
+        },
+        modifier
+    ) { (p, l), limites ->
+        val ancho = limites.maxWidth
+        val derecha = l.measure(Constraints(maxWidth = ancho))
+        val hueco = if (derecha.width == 0) 0 else espacio.roundToPx()
+        val resto = ancho - derecha.width - hueco
+        val minimo = minOf(p.maxIntrinsicWidth(Constraints.Infinity), maxOf(p.minIntrinsicWidth(Constraints.Infinity), 96.dp.roundToPx()))
+        if (resto >= minimo) {
+            val izquierda = p.measure(Constraints.fixedWidth(resto))
+            val alto = maxOf(izquierda.height, derecha.height)
+            layout(ancho, alto) {
+                izquierda.place(0, (alto - izquierda.height) / 2)
+                derecha.place(ancho - derecha.width, (alto - derecha.height) / 2)
+            }
+        } else {
+            val arriba = p.measure(Constraints.fixedWidth(ancho))
+            layout(ancho, arriba.height + derecha.height) {
+                arriba.place(0, 0)
+                derecha.place(ancho - derecha.width, arriba.height)
+            }
+        }
+    }
+}
+
+/**
+ * Para que un texto corto se lea entero en el ancho que haya, con cualquier tamaño de letra del sistema: si no cabe en
+ * una línea se encoge un poco (hasta [minimo]); si aún no cabe, pasa a varias líneas sin partir ninguna palabra, y se
+ * encoge lo que pida la más larga. El texto no debe llevar maxLines.
+ */
+fun Modifier.encogido(minimo: Float = 0.8f): Modifier = layout { medible, limites ->
+    val ancho = limites.maxWidth
+    val entero = medible.maxIntrinsicWidth(Constraints.Infinity)
+    if (ancho == Constraints.Infinity || entero <= ancho) {
+        val p = medible.measure(limites)
+        layout(p.width, p.height) { p.place(0, 0) }
+    } else {
+        val palabra = medible.minIntrinsicWidth(Constraints.Infinity) + 1
+        val natural = if (entero * minimo <= ancho) entero else maxOf(palabra, (ancho / minimo).toInt())
+        val escala = (ancho / natural.toFloat()).coerceAtMost(1f)
+        val p = medible.measure(Constraints(minWidth = natural, maxWidth = natural))
+        layout(ancho, (p.height * escala).roundToInt()) {
+            p.placeWithLayer(0, 0) {
+                transformOrigin = TransformOrigin(0f, 0f)
+                scaleX = escala
+                scaleY = escala
+            }
+        }
+    }
+}
 
 /**
  * Muestra [completo] en una línea, encogiendo la letra desde la de [estilo] hasta [minimo] si hace falta; si ni así

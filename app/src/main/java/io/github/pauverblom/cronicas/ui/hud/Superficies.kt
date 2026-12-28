@@ -1,9 +1,16 @@
 package io.github.pauverblom.cronicas.ui.hud
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.runtime.SideEffect
 import io.github.pauverblom.cronicas.ui.plataforma.pintarBarraSistema
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.DisposableEffect
+import io.github.pauverblom.cronicas.ui.plataforma.VentanaCompleta
 import io.github.pauverblom.cronicas.ui.plataforma.propiedadesDialogo
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -37,8 +44,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.widthIn
@@ -213,7 +219,7 @@ fun PlacaTitulo(titulo: String, modifier: Modifier = Modifier) {
     val s = 0.625f
     Box(
         modifier
-            .height(30.dp)
+            .heightIn(min = 30.dp)
             .drawBehind {
                 interior(c, formaPlaca(s), SolidColor(c.vitela300))
                 marco(Orn.PLACA, Pintura.Metal.brocha(c), s * density)
@@ -222,7 +228,7 @@ fun PlacaTitulo(titulo: String, modifier: Modifier = Modifier) {
             .semantics { heading() },
         contentAlignment = Alignment.Center
     ) {
-        Text(titulo.uppercase(), style = Tipos.encabezado.copy(fontSize = 14.sp, letterSpacing = 0.16.em), color = c.oro, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(titulo.uppercase(), style = Tipos.encabezado.copy(fontSize = 14.sp, letterSpacing = 0.16.em), color = c.oro, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 5.dp).encogido(0.7f))
     }
 }
 
@@ -302,7 +308,7 @@ fun Subtitulo(texto: String, modifier: Modifier = Modifier) {
         texto.uppercase(),
         style = Tipos.etiquetaCaps,
         color = Marca.colores.oro,
-        modifier = modifier.semantics { heading() }
+        modifier = modifier.semantics { heading() }.encogido()
     )
 }
 
@@ -319,6 +325,8 @@ fun Dialogo(
     onDismiss: () -> Unit,
     acciones: @Composable RowScope.() -> Unit,
     extra: (@Composable () -> Unit)? = null,
+    /** Ancho máximo: más de lo normal para los que tienen mucho que leer o que rellenar. */
+    ancho: Dp = 420.dp,
     contenido: @Composable ColumnScope.() -> Unit
 ) {
     val c = Marca.colores
@@ -326,34 +334,39 @@ fun Dialogo(
     // quedan siempre a la vista. Tocar fuera de la tarjeta lo cierra, como en un diálogo normal (solo al tocar:
     // un clickable también respondería a la barra espaciadora que sube desde los campos de texto con teclado físico).
     Dialog(onDismissRequest = onDismiss, properties = propiedadesDialogo()) {
-        Box(
+        VentanaCompleta()
+        val todo = rememberScrollState()
+        val cuerpo = rememberScrollState()
+        BoxWithConstraints(
             Modifier
                 .fillMaxSize()
                 .pointerInput(onDismiss) { detectTapGestures { onDismiss() } }
-                .systemBarsPadding()
-                .imePadding()
-                .padding(horizontal = 16.dp, vertical = 28.dp),
+                .safeDrawingPadding()
+                .padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center
         ) {
-            Box(Modifier.widthIn(max = 420.dp).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }) {
+            // Con poco alto (el teclado abierto en un móvil pequeño, o tumbado) el título y los botones no dejarían
+            // sitio al cuerpo: se desplaza la ventana entera
+            val bajo = maxHeight < 460.dp
+            Box(Modifier.padding(vertical = if (bajo) 14.dp else 28.dp).widthIn(max = ancho).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }) {
                 Column(
                     Modifier
                         .fillMaxWidth()
                         .marcoVentana(c)
-                        .padding(start = 30.dp, end = 30.dp, top = 40.dp, bottom = 36.dp)
+                        .then(if (bajo) Modifier.padding(vertical = 14.dp).verticalScroll(todo) else Modifier)
+                        .padding(start = 30.dp, end = 30.dp, top = if (bajo) 14.dp else 40.dp, bottom = if (bajo) 12.dp else 36.dp)
                 ) {
                     Text(
                         titulo,
                         style = Tipos.tituloLg.copy(fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = 0.06.em),
                         color = c.tinta,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().semantics { heading() }
+                        modifier = Modifier.fillMaxWidth().semantics { heading() }.encogido()
                     )
                     Separador(compacto = true)
                     Column(
                         Modifier
-                            .weight(1f, fill = false)
-                            .verticalScroll(rememberScrollState())
+                            .then(if (bajo) Modifier else Modifier.weight(1f, fill = false).verticalScroll(cuerpo))
                             .padding(top = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -364,7 +377,7 @@ fun Dialogo(
                     }
                     // Las acciones bajan de línea en pantallas estrechas; la principal queda la última
                     FlowRow(
-                        Modifier.fillMaxWidth().padding(top = 24.dp),
+                        Modifier.fillMaxWidth().padding(top = if (bajo) 14.dp else 24.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -372,7 +385,7 @@ fun Dialogo(
                             extra()
                             Spacer(Modifier.weight(1f))
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, content = acciones)
+                        acciones()
                     }
                 }
                 Canvas(Modifier.align(Alignment.TopCenter).offset(y = (-13).dp).size(80.dp, 28.dp)) {
@@ -412,7 +425,7 @@ fun Aviso(texto: String, modifier: Modifier = Modifier, titulo: String? = null, 
         }
         Column(Modifier.weight(1f)) {
             if (titulo != null) {
-                Text(titulo.uppercase(), style = Tipos.etiquetaCaps, color = tono, modifier = Modifier.padding(bottom = 2.dp))
+                Text(titulo.uppercase(), style = Tipos.etiquetaCaps, color = tono, modifier = Modifier.padding(bottom = 2.dp).encogido(0.7f))
             }
             Text(texto, style = Tipos.cuerpoSm, color = c.tinta)
         }
@@ -498,6 +511,7 @@ fun Cargando(modifier: Modifier = Modifier) {
 // ── Pestañas de la ficha (SheetTabs) ──
 
 /** Fila de pestañas con muescas sobre un raíl de oro. La activa es de oro, más alta y brilla desde abajo. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun PestanasHoja(pestanas: List<String>, activa: Int, onElegir: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = Marca.colores
@@ -532,10 +546,17 @@ fun PestanasHoja(pestanas: List<String>, activa: Int, onElegir: (Int) -> Unit, m
             pestanas.forEachIndexed { i, t ->
                 val sel = i == activa
                 val interaccion = remember { MutableInteractionSource() }
+                // Si no caben todas, la elegida se desplaza hasta verse entera, con un trozo de sus vecinas
+                val aLaVista = remember { BringIntoViewRequester() }
+                var ancho by remember { mutableIntStateOf(0) }
+                val vecina = with(LocalDensity.current) { 40.dp.toPx() }
+                LaunchedEffect(sel, ancho) { if (sel && ancho > 0) aLaVista.bringIntoView(Rect(-vecina, 0f, ancho + vecina, 1f)) }
                 Box(
                     Modifier
+                        .bringIntoViewRequester(aLaVista)
+                        .onSizeChanged { ancho = it.width }
                         .widthIn(min = minimo)
-                        .height(if (sel) 50.dp else 42.dp)
+                        .heightIn(min = if (sel) 50.dp else 42.dp)
                         .foco(interaccion)
                         .clickable(interaccion, null, role = Role.Tab) { onElegir(i) }
                         .semantics { selected = sel; role = Role.Tab }
@@ -605,11 +626,9 @@ fun TituloPantalla(titulo: String, subtitulo: String? = null) {
             titulo,
             style = Tipos.tituloLg.copy(fontSize = 22.sp, lineHeight = 28.sp),
             color = c.tinta,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.semantics { heading() }
+            modifier = Modifier.semantics { heading() }.encogido()
         )
-        if (subtitulo != null) Text(subtitulo, style = Tipos.uiSm, color = c.tintaSuave, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (subtitulo != null) Text(subtitulo, style = Tipos.uiSm, color = c.tintaSuave)
     }
 }
 

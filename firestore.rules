@@ -1,40 +1,140 @@
 rules_version = '2';
 
-// Reglas de Firestore para la sincronización de personajes y las mesas de juego. Se pegan en la consola de Firebase
-// (Firestore Database → Reglas → Publicar).
+// Reglas de Firestore para las cuentas, los personajes y las campañas. Se pegan en la consola de Firebase
+// (Firestore Database → Reglas → Publicar). Se prueban con scripts/probar_reglas.mjs.
 //
-// Cada personaje sincronizado es personajes/{codigo}. Solo puede leerlo o escribirlo quien conoce su código
-// (12 caracteres aleatorios), y siempre desde la app (sesión anónima de Firebase). No se pueden listar
-// los personajes ni borrarlos desde la app.
+// Un personaje es de la cuenta que dice su campo «dueno». Lo ven y lo cambian esa cuenta y quien dirige la campaña que
+// dice su campo «campana». Los de antes de las cuentas no tienen dueño: como entonces, los ve y los cambia quien sabe su
+// código (12 caracteres aleatorios), hasta que alguien los pone a nombre de su cuenta.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /personajes/{codigo} {
-      allow get: if request.auth != null;
-      allow create, update: if request.auth != null
-        && codigo.size() == 12
-        && request.resource.data.keys().hasOnly(['formato', 'datos', 'retratoHash', 'actualizado'])
-        && request.resource.data.datos is string
-        && request.resource.data.datos.size() < 900000;
+    function dirige(campana) {
+      return campana != null
+        && get(/databases/$(database)/documents/campanas/$(campana)).data.master == request.auth.uid;
+    }
+    // [d]: los datos de un personaje
+    function esSuyo(d) {
+      return d.get('dueno', null) == request.auth.uid;
+    }
+    function deNadie(d) {
+      return d.get('dueno', null) == null;
+    }
+    function puedeVerlo(d) {
+      return esSuyo(d) || deNadie(d) || dirige(d.get('campana', null));
+    }
 
+    match /personajes/{codigo} {
+      function valido() {
+        let d = request.resource.data;
+        return codigo.size() == 12
+          && d.keys().hasOnly(['formato', 'datos', 'retratoHash', 'actualizado', 'dueno', 'campana', 'borrado'])
+          && d.datos is string
+          && d.datos.size() < 900000
+          && (d.get('campana', null) == null || (d.campana is string && d.campana.size() == 12));
+      }
+
+      allow get: if request.auth != null && (resource == null || puedeVerlo(resource.data));
+      allow list: if request.auth != null && resource.data.dueno == request.auth.uid;
+      allow create: if request.auth != null && valido()
+        && (esSuyo(request.resource.data) || deNadie(request.resource.data));
+      allow update: if request.auth != null && valido()
+        && resource.data.get('borrado', false) == false
+        && (
+          // Su dueño, o quien lo pone a su nombre
+          (esSuyo(request.resource.data) && (esSuyo(resource.data) || deNadie(resource.data)))
+          || (deNadie(request.resource.data) && deNadie(resource.data))
+          // Quien dirige: puede cambiar la ficha y sacarla de la campaña, nada más
+          || (dirige(resource.data.get('campana', null))
+            && request.resource.data.get('dueno', null) == resource.data.get('dueno', null)
+            && request.resource.data.get('borrado', false) == false
+            && request.resource.data.get('campana', null) in [null, resource.data.campana])
+        );
+
+      // La ficha y el retrato se escriben a la vez: vale lo que diga la ficha después. La versión 0.7 los escribe
+      // por separado, y al principio aún no hay ficha
       match /retrato/{doc} {
-        allow get: if request.auth != null;
+        allow get: if request.auth != null && puedeVerlo(get(/databases/$(database)/documents/personajes/$(codigo)).data);
         allow create, update: if request.auth != null
           && doc == 'actual'
-          && request.resource.data.keys().hasOnly(['hash', 'imagen']);
+          && request.resource.data.keys().hasOnly(['hash', 'imagen'])
+          && (!existsAfter(/databases/$(database)/documents/personajes/$(codigo))
+            || puedeVerlo(getAfter(/databases/$(database)/documents/personajes/$(codigo)).data));
+        allow delete: if request.auth != null && esSuyo(getAfter(/databases/$(database)/documents/personajes/$(codigo)).data);
       }
 
       // Las imágenes de sus notas, cada una con el SHA-256 de su contenido como nombre
       match /imagenes/{hash} {
-        allow get: if request.auth != null;
+        allow get: if request.auth != null && puedeVerlo(get(/databases/$(database)/documents/personajes/$(codigo)).data);
         allow create, update: if request.auth != null
           && hash.matches('^[0-9a-f]{64}$')
           && request.resource.data.keys().hasOnly(['imagen'])
-          && request.resource.data.imagen is string;
+          && request.resource.data.imagen is string
+          && (!exists(/databases/$(database)/documents/personajes/$(codigo))
+            || puedeVerlo(get(/databases/$(database)/documents/personajes/$(codigo)).data));
+        allow delete: if request.auth != null && esSuyo(getAfter(/databases/$(database)/documents/personajes/$(codigo)).data);
       }
     }
 
-    // Mesas de juego: mesas/{codigo}. Los jugadores que conocen el código ven sus imágenes; solo el dispositivo que
-    // creó la mesa puede enviarlas o borrarlas. Las mesas no se pueden listar.
+    // Campañas: campanas/{codigo}. Los jugadores que conocen el código la ven y reciben sus imágenes; solo la cuenta que
+    // la creó («master») puede cambiarla, borrarla, enviar imágenes y ver qué personajes tiene. Cada una lista las suyas.
+    match /campanas/{codigo} {
+      function campanaValida() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['nombre', 'icono', 'color', 'imagen', 'master', 'creado'])
+          && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 80
+          && d.icono is string && d.icono.size() <= 40
+          && d.master is string
+          && (d.color == null || d.color is int)
+          && (d.imagen == null || (d.imagen is string && d.imagen.size() < 200000));
+      }
+      allow get: if request.auth != null;
+      allow list: if request.auth != null && resource.data.master == request.auth.uid;
+      allow create: if request.auth != null
+        && codigo.size() == 12
+        && campanaValida()
+        && request.resource.data.master == request.auth.uid
+        && request.resource.data.creado == request.time;
+      allow update: if request.auth != null
+        && resource.data.master == request.auth.uid
+        && campanaValida()
+        && request.resource.data.master == resource.data.master
+        && request.resource.data.creado == resource.data.creado;
+      allow delete: if request.auth != null && resource.data.master == request.auth.uid;
+
+      // Qué personajes son de la campaña, con el código de cada uno como nombre. Los lista quien dirige, y los apunta
+      // su dueño cuando la ficha ya dice que es de esta campaña
+      match /personajes/{personaje} {
+        allow read: if request.auth != null && dirige(codigo);
+        allow create, update: if request.auth != null
+          && request.resource.data.keys().hasOnly(['nombre', 'jugador', 'actualizado', 'dueno'])
+          && request.resource.data.nombre is string
+          && request.resource.data.nombre.size() <= 200
+          && request.resource.data.jugador is string
+          && request.resource.data.jugador.size() <= 200
+          && request.resource.data.dueno == request.auth.uid
+          && esSuyo(get(/databases/$(database)/documents/personajes/$(personaje)).data)
+          && get(/databases/$(database)/documents/personajes/$(personaje)).data.campana == codigo
+          && exists(/databases/$(database)/documents/campanas/$(codigo));
+        allow delete: if request.auth != null
+          && (dirige(codigo) || esSuyo(get(/databases/$(database)/documents/personajes/$(personaje)).data));
+      }
+
+      match /imagenes/{id} {
+        allow read: if request.auth != null;
+        allow delete: if request.auth != null && dirige(codigo);
+        allow create: if request.auth != null && dirige(codigo)
+          && request.resource.data.keys().hasOnly(['titulo', 'imagen', 'ancho', 'alto', 'creado'])
+          && request.resource.data.titulo is string
+          && request.resource.data.titulo.size() <= 80
+          && request.resource.data.imagen is string
+          && request.resource.data.ancho is int
+          && request.resource.data.alto is int
+          && request.resource.data.creado == request.time;
+      }
+    }
+
+    // Mesas de la versión 0.7, antes de las campañas: solo las usan los dispositivos sin actualizar. El dispositivo que
+    // creó la mesa envía las imágenes, y quien conoce el código las ve. No se pueden listar.
     match /mesas/{codigo} {
       allow get: if request.auth != null;
       allow create: if request.auth != null

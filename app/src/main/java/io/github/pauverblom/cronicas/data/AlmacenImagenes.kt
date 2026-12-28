@@ -58,24 +58,24 @@ class AlmacenImagenes(private val dir: File) {
  * Prepara una imagen elegida para enviarla. Si ya cabe, va tal cual (un PNG conserva su transparencia); si no, se
  * reduce: a PNG si tiene partes transparentes y a JPEG si no. Null si no es una imagen.
  */
-suspend fun prepararImagen(bytes: ByteArray): ImagenLista? = withContext(Dispatchers.Default) {
+suspend fun prepararImagen(bytes: ByteArray, ladoMaximo: Int = LADO_MAXIMO_IMAGEN, pesoMaximo: Int = PESO_MAXIMO_IMAGEN): ImagenLista? = withContext(Dispatchers.Default) {
     val medida = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, medida)
     val lado = maxOf(medida.outWidth, medida.outHeight)
     if (lado <= 0) return@withContext null
     val girada = medida.outMimeType == "image/jpeg" && orientacion(bytes) != 0
     val universal = medida.outMimeType in setOf("image/png", "image/jpeg", "image/webp", "image/gif")
-    if (universal && !girada && lado <= LADO_MAXIMO_IMAGEN && bytes.size <= PESO_MAXIMO_IMAGEN) {
+    if (universal && !girada && lado <= ladoMaximo && bytes.size <= pesoMaximo) {
         return@withContext ImagenLista(bytes, medida.outWidth, medida.outHeight)
     }
     var muestra = 1
-    while (lado / (muestra * 2) >= LADO_MAXIMO_IMAGEN) muestra *= 2
+    while (lado / (muestra * 2) >= ladoMaximo) muestra *= 2
     val leida = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = muestra })
         ?: return@withContext null
     val giro = android.graphics.Matrix().apply { postRotate(if (girada) orientacion(bytes).toFloat() else 0f) }
     val original = Bitmap.createBitmap(leida, 0, 0, leida.width, leida.height, giro, true)
     val transparente = original.tieneTransparencia()
-    var escala = minOf(1f, LADO_MAXIMO_IMAGEN / maxOf(original.width, original.height).toFloat())
+    var escala = minOf(1f, ladoMaximo / maxOf(original.width, original.height).toFloat())
     repeat(12) {
         val ancho = (original.width * escala).toInt().coerceAtLeast(1)
         val alto = (original.height * escala).toInt().coerceAtLeast(1)
@@ -85,7 +85,7 @@ suspend fun prepararImagen(bytes: ByteArray): ImagenLista? = withContext(Dispatc
         for ((formato, calidad) in formatos) {
             val s = ByteArrayOutputStream()
             bmp.compress(formato, calidad, s)
-            if (s.size() <= PESO_MAXIMO_IMAGEN) return@withContext ImagenLista(s.toByteArray(), ancho, alto)
+            if (s.size() <= pesoMaximo) return@withContext ImagenLista(s.toByteArray(), ancho, alto)
         }
         escala *= 0.8f
     }

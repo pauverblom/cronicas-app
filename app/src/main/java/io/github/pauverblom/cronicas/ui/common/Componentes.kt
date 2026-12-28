@@ -1,5 +1,6 @@
 package io.github.pauverblom.cronicas.ui.common
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -183,12 +184,14 @@ fun FormularioDialog(
     guardar: String = "Guardar",
     guardarActivo: Boolean = true,
     extraBoton: (@Composable () -> Unit)? = null,
+    ancho: Dp = 420.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Dialogo(
         titulo,
         onDismiss = onDismiss,
         extra = extraBoton,
+        ancho = ancho,
         acciones = {
             Boton("Cancelar", onDismiss, variante = Variante.DISCRETO)
             Boton(guardar, onGuardar, variante = Variante.DORADO, activo = guardarActivo)

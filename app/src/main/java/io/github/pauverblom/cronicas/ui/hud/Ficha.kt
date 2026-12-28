@@ -1,5 +1,7 @@
 package io.github.pauverblom.cronicas.ui.hud
 
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -196,6 +198,7 @@ fun brochaMetal(): Brush {
  * El corazón de la ficha: un orbe en un aro de oro tachonado que se llena del color del estado de los PG, con una
  * banda rayada para el daño atenuado que volverá. −1 y +1 son medallones a los lados; a 0 PG aparece el aviso.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun OrbePg(
     actuales: Int,
@@ -217,7 +220,8 @@ fun OrbePg(
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 Box(
                     Modifier
-                        .size(168.dp)
+                        .widthIn(max = 168.dp)
+                        .aspectRatio(1f)
                         .semantics(mergeDescendants = true) { contentDescription = "Puntos de golpe: $actuales de $maximos" }
                         .drawBehind {
                             val r = size.minDimension * (1f - 0.23f) / 2f
@@ -241,29 +245,32 @@ fun OrbePg(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    LetraFija { BoxWithConstraints(contentAlignment = Alignment.Center) {
+                        // El orbe encoge en un móvil estrecho, y sus cifras con él
+                        val e = maxWidth / 168.dp
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             "$actuales",
-                            style = Tipos.cifraXl.copy(fontSize = 58.sp, lineHeight = 58.sp, shadow = brillo(estado, 36f)),
+                            style = Tipos.cifraXl.copy(fontSize = 58.sp * e, lineHeight = 58.sp * e, shadow = brillo(estado, 36f)),
                             color = estado
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("/ $maximos", style = TextStyle(fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 22.sp, shadow = brillo(c.noche, 6f)), color = c.tintaSuave)
+                            Text("/ $maximos", style = TextStyle(fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 18.sp * e.coerceAtLeast(0.8f), lineHeight = 22.sp * e.coerceAtLeast(0.8f), shadow = brillo(c.noche, 6f)), color = c.tintaSuave)
                             if (maxFijado) MarcaFijada()
                         }
-                    }
+                    } } }
                 }
             }
             Medallon(Glifo.MAS, "Sumar 1 PG", actuales < maximos, onMas)
         }
         if (atenuado > 0) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
                     buildAnnotatedString {
                         append("Daño atenuado: ")
                         withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("$atenuado") }
                     },
-                    style = Tipos.uiSm, color = c.tinta
+                    style = Tipos.uiSm, color = c.tinta, modifier = Modifier.padding(end = 12.dp)
                 )
                 Text("Recupera 1 PG por minuto", style = Tipos.uiSm, color = c.tintaSuave)
             }
@@ -323,7 +330,7 @@ fun Insignia(
 ) {
     val c = Marca.colores
     val interaccion = remember { MutableInteractionSource() }
-    BoxWithConstraints(
+    LetraFija { BoxWithConstraints(
         modifier
             // Con weight en una fila ancha (tablet, ordenador) la insignia no crece: conserva su tamaño, centrada
             .wrapContentWidth()
@@ -344,9 +351,9 @@ fun Insignia(
         // de cada plataforma
         val u = maxHeight / 108f
         // Escala respecto al tamaño de diseño (84 dp de ancho), para que el texto crezca con el marco
-        val e = (u / 1.dp).coerceAtLeast(1f)
+        val e = (u / 1.dp).coerceAtLeast(0.7f)
         Row(Modifier.align(Alignment.TopCenter).padding(top = u * 13).height(u * 16), verticalAlignment = Alignment.CenterVertically) {
-            Text(etiqueta, style = Tipos.etiquetaCaps.let { it.copy(fontSize = it.fontSize * e) }, color = c.oro, maxLines = 1)
+            Text(etiqueta, style = Tipos.etiquetaCaps.let { it.copy(fontSize = it.fontSize * e) }, color = c.oro, modifier = Modifier.wrapContentHeight(unbounded = true))
             if (fijado) MarcaFijada(12.dp * e, Modifier.offset(y = 4.dp * e))
         }
         Text(
@@ -358,16 +365,15 @@ fun Insignia(
                 shadow = brillo(c.metalBajo, 24f)
             ),
             color = c.tinta,
-            maxLines = 1,
-            modifier = Modifier.align(Alignment.TopCenter).paddingFromBaseline(top = u * 69)
+            modifier = Modifier.align(Alignment.TopCenter).paddingFromBaseline(top = u * 69).encogido(0.5f)
         )
         if (sub != null) {
             Text(
-                sub, style = Tipos.caption.copy(fontSize = 11.sp * e, lineHeight = 14.sp * e), color = c.tintaSuave, maxLines = 1,
-                textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.TopCenter).paddingFromBaseline(top = u * 85)
+                sub, style = Tipos.caption.copy(fontSize = 11.sp * e, lineHeight = 14.sp * e), color = c.tintaSuave,
+                textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.TopCenter).paddingFromBaseline(top = u * 85).encogido(0.5f)
             )
         }
-    }
+    } }
 }
 
 // ── Escudo de característica (AbilityScore) ──
@@ -393,7 +399,7 @@ fun EscudoCaracteristica(
     val ab = c.atributo(atributo)
     val colorPuntuacion = colorBonus(bonus) ?: c.tinta
     val interaccion = remember { MutableInteractionSource() }
-    Box(
+    LetraFija { Box(
         modifier
             .wrapContentWidth()
             .widthIn(max = 96.dp)
@@ -410,6 +416,7 @@ fun EscudoCaracteristica(
         // La cifra y la puntuación se colocan por la línea base (ver Insignia)
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val u = maxWidth / 96f
+            val e = (maxWidth / 96.dp).coerceIn(0.7f, 1f)
             // El nombre entero («CONSTITUCIÓN»), encogido para caber en el escudo
             Row(
                 Modifier.align(Alignment.TopCenter).padding(top = u * 18).padding(horizontal = 8.dp),
@@ -424,21 +431,21 @@ fun EscudoCaracteristica(
             }
             Text(
                 conSigno(mod),
-                style = Tipos.cifraLg.copy(fontSize = 32.sp, lineHeight = 38.sp, shadow = brillo(ab, 28f)),
+                style = Tipos.cifraLg.copy(fontSize = 32.sp * e, lineHeight = 38.sp * e, shadow = brillo(ab, 28f)),
                 color = ab,
                 modifier = Modifier.align(Alignment.TopCenter).paddingFromBaseline(top = u * 66)
             )
             Text(
                 buildAnnotatedString {
                     append("$puntuacion")
-                    if (base != null && base != puntuacion) withStyle(SpanStyle(fontFamily = AlegreyaSans, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = c.tintaSuave)) { append(" ($base)") }
+                    if (base != null && base != puntuacion) withStyle(SpanStyle(fontFamily = AlegreyaSans, fontSize = 11.sp * e, fontWeight = FontWeight.Medium, color = c.tintaSuave)) { append(" ($base)") }
                 },
-                style = TextStyle(fontFamily = Cinzel, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(fontFamily = Cinzel, fontSize = 16.sp * e, lineHeight = 20.sp * e, fontWeight = FontWeight.Bold),
                 color = colorPuntuacion,
                 modifier = Modifier.align(Alignment.TopCenter).paddingFromBaseline(top = u * 89)
             )
         }
-    }
+    } }
 }
 
 /** Color de una puntuación con bonificador añadido a mano: verde si sube, rojo si baja; null sin bonificador. */
@@ -482,7 +489,7 @@ fun FilaSalvacion(
     val ab = c.atributo(atributo)
     val pintura = if (primaria) Pintura.Metal else Pintura.Hierro
     val interaccion = remember { MutableInteractionSource() }
-    Box(
+    LetraFija { BoxWithConstraints(
         modifier
             .fillMaxWidth()
             .height(44.dp)
@@ -501,11 +508,13 @@ fun FilaSalvacion(
                 marco(Orn.FILA, pintura.brocha(c), density)
             }
     ) {
+        // En un móvil estrecho, menos margen: si no, no quedaría sitio ni para la abreviatura
+        val justa = maxWidth < 270.dp
         Gema(ab, 11.dp, Modifier.align(Alignment.CenterStart).offset(x = 16.5.dp))
         Row(
-            Modifier.fillMaxSize().padding(start = 54.dp, end = 22.dp),
+            Modifier.fillMaxSize().padding(start = if (justa) 46.dp else 54.dp, end = if (justa) 16.dp else 22.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(if (justa) 4.dp else 8.dp)
         ) {
             // El nombre entero de la característica, encogido si hace falta; la abreviatura solo si no cabe
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -521,7 +530,7 @@ fun FilaSalvacion(
                 style = Tipos.cifraMd.copy(fontSize = 19.sp, lineHeight = 24.sp, shadow = brillo(c.metalBajo, 20f)),
                 color = if (falla || penalizada) c.alerta else c.tinta,
                 textAlign = TextAlign.End,
-                modifier = Modifier.width(36.dp)
+                modifier = Modifier.widthIn(min = 36.dp)
             )
             val k = 26f / 48f
             Box(
@@ -531,13 +540,13 @@ fun FilaSalvacion(
                         interior(c, formaPlaca(k), SolidColor(c.vitela300))
                         marco(Orn.PLACA, pintura.brocha(c), k * density)
                     }
-                    .padding(horizontal = 18.dp),
+                    .padding(horizontal = if (justa) 12.dp else 18.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text("ND $nd", style = TextStyle(fontFamily = Cinzel, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.1.em), color = if (primaria) c.oro else c.tintaSuave)
             }
         }
-    }
+    } }
 }
 
 // ── Ataque (AttackRow) ──
@@ -551,20 +560,20 @@ fun PlacaAtaque(nombre: String, enMano: Boolean, modos: List<ModoAtaque>, notas:
     val c = Marca.colores
     Placa(modifier.fillMaxWidth(), pintura = if (enMano) Pintura.Metal else Pintura.Hierro) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(nombre, style = TextStyle(fontFamily = Cinzel, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.04.em), color = c.tinta, modifier = Modifier.weight(1f))
+            FilaAdaptable({
+                Text(nombre, style = TextStyle(fontFamily = Cinzel, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.04.em), color = c.tinta)
+            }, Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                 if (enMano) Etiqueta("EN MANO", tono = Tono.ORO, insignia = true)
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 modos.forEach { m ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(m.etiqueta, style = Tipos.cuerpoSm, color = c.tintaSuave, modifier = Modifier.weight(1f))
+                    FilaAdaptable({ Text(m.etiqueta, style = Tipos.cuerpoSm, color = c.tintaSuave) }) {
                         Hueco(64.dp, Pintura.Metal) {
                             Text("BA", style = TextStyle(fontFamily = Cinzel, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.12.em), color = c.tintaSuave)
                             Text(conSigno(m.ba), style = TextStyle(fontFamily = Cinzel, fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold), color = c.oro)
                         }
                         Hueco(76.dp, Pintura.Hierro) {
-                            Text(m.dano, style = TextStyle(fontFamily = Cinzel, fontSize = if (m.dano.length > 6) 14.sp else 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold), color = c.tinta, maxLines = 1)
+                            Text(m.dano, style = TextStyle(fontFamily = Cinzel, fontSize = if (m.dano.length > 6) 14.sp else 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold), color = c.tinta, modifier = Modifier.padding(horizontal = 4.dp).encogido(0.5f))
                         }
                     }
                 }
@@ -594,23 +603,24 @@ private fun Hueco(ancho: Dp, pintura: Pintura, contenido: @Composable () -> Unit
             },
         horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
-    ) { contenido() }
+    ) { LetraFija(contenido) }
 }
 
 // ── Experiencia (XPBar) ──
 
 /** Barra de PX de [desde] a [siguiente], los PX de [nivel] (el que se quiere alcanzar); [nota] va debajo. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun BarraPx(px: Int, desde: Int, siguiente: Int?, nivel: Int, modifier: Modifier = Modifier, nota: String? = null) {
     val c = Marca.colores
     val pct = siguiente?.let { if (it > desde) (px - desde).toFloat() / (it - desde) else 1f } ?: 1f
     val listo = siguiente != null && px >= siguiente
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(miles(px), style = Tipos.cifraLg.copy(fontSize = 32.sp), color = c.tinta)
             Text(
                 siguiente?.let { "/ ${miles(it)} PX para nivel $nivel" } ?: "PX",
-                style = Tipos.uiSm, color = c.tintaSuave, modifier = Modifier.padding(bottom = 6.dp)
+                style = Tipos.uiSm, color = c.tintaSuave, modifier = Modifier.align(Alignment.Bottom).padding(bottom = 6.dp)
             )
         }
         Box(Modifier.drawBehind { if (listo) halo(Path().apply { addRect(Rect(Offset(16.dp.toPx(), 0f), Size(size.width - 32.dp.toPx(), size.height))) }, c.metalMedio.copy(alpha = 0.6f), 8.dp.toPx()) }) {
@@ -631,6 +641,7 @@ fun BarraPx(px: Int, desde: Int, siguiente: Int?, nivel: Int, modifier: Modifier
 
 enum class BandaCarga { LIGERA, MEDIA, SOBRECARGADO }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun BarraCarga(total: String, limite: String, fraccion: Float, banda: BandaCarga, modifier: Modifier = Modifier, monedas: String? = null) {
     val c = Marca.colores
@@ -640,12 +651,15 @@ fun BarraCarga(total: String, limite: String, fraccion: Float, banda: BandaCarga
         BandaCarga.SOBRECARGADO -> c.pgCritico
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(total, style = Tipos.cifraLg.copy(fontSize = 32.sp), color = color)
-            Text("/ $limite VE", style = Tipos.uiSm, color = c.tintaSuave, modifier = Modifier.weight(1f))
+        FilaAdaptable({
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(total, style = Tipos.cifraLg.copy(fontSize = 32.sp), color = color)
+                Text("/ $limite VE", style = Tipos.uiSm, color = c.tintaSuave, modifier = Modifier.align(Alignment.CenterVertically))
+            }
+        }) {
             Box(
                 Modifier
-                    .height(24.dp)
+                    .heightIn(min = 24.dp)
                     .drawBehind {
                         interior(c, formaPlaca(0.5f), SolidColor(c.vitela300))
                         marco(Orn.PLACA, SolidColor(color), 0.5f * density)
@@ -689,16 +703,15 @@ fun Bolsa(
                 Column {
                     Moneda.entries.forEachIndexed { i, m ->
                         if (i > 0) Filete(Modifier.padding(horizontal = 8.dp))
-                        Row(Modifier.padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (estrecha) 8.dp else 12.dp)) {
+                        FilaAdaptable({ Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (estrecha) 8.dp else 12.dp)) {
                             CaraMoneda(m)
                             Text(
                                 m.nombre,
                                 style = TextStyle(fontFamily = Cinzel, fontSize = if (estrecha) 12.sp else 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.04.em),
                                 color = c.tinta,
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.encogido()
                             )
+                        } }, Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
                             Contador(cantidades[m] ?: 0, { onCambio(m, it) }, m.nombre, min = 0, onTocarValor = { onExacta(m) }, compacto = estrecha)
                         }
                     }
@@ -800,10 +813,10 @@ fun EntradaConjuro(
     val c = Marca.colores
     val quedan = copias - lanzadas
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        FilaAdaptable({
             Column(
                 Modifier
-                    .weight(1f)
+                    .fillMaxWidth()
                     .then(if (onNombre != null) Modifier.clickable(onClickLabel = "Ver detalles", onClick = onNombre) else Modifier)
             ) {
                 Text(
@@ -816,6 +829,7 @@ fun EntradaConjuro(
                 )
                 Text(if (quedan == 0) "Gastado" else "$quedan de $copias disponibles", style = Tipos.caption, color = if (quedan == 0) c.tintaSuave else c.azulArcano)
             }
+        }, Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp, bottom = 4.dp), espacio = 0.dp) {
             FlowRow(horizontalArrangement = Arrangement.End, modifier = Modifier.widthIn(max = 200.dp)) {
                 repeat(copias) { i ->
                     Casilla(

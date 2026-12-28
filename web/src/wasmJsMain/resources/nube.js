@@ -1,5 +1,4 @@
-// Sincronización con Firestore para la versión web: los mismos documentos que la app Android
-// (personajes/{codigo} y personajes/{codigo}/retrato/actual). Sin window.FIREBASE_CONFIG no hace nada.
+// Firebase para la versión web: la cuenta de Google y los mismos documentos de Firestore que la app Android. Sin window.FIREBASE_CONFIG no hace nada.
 const VERSION = "10.14.1";
 const base = "https://www.gstatic.com/firebasejs/" + VERSION + "/";
 
@@ -7,33 +6,104 @@ async function iniciar() {
     const cfg = window.FIREBASE_CONFIG;
     if (!cfg) return null;
     const { initializeApp } = await import(base + "firebase-app.js");
-    const { getAuth, signInAnonymously } = await import(base + "firebase-auth.js");
+    const fa = await import(base + "firebase-auth.js");
     const fs = await import(base + "firebase-firestore.js");
     const app = initializeApp(cfg);
-    const auth = getAuth(app);
+    const auth = fa.getAuth(app);
     const db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache() });
     const ref = (codigo) => fs.doc(db, "personajes", codigo);
     const refRetrato = (codigo) => fs.doc(db, "personajes", codigo, "retrato", "actual");
     const refImagen = (codigo, hash) => fs.doc(db, "personajes", codigo, "imagenes", hash);
-    const refMesa = (codigo) => fs.doc(db, "mesas", codigo);
-    const imagenesMesa = (codigo) => fs.collection(db, "mesas", codigo, "imagenes");
-    const ficha = (s) => JSON.stringify({ formato: s.get("formato") ?? 0, datos: s.get("datos") ?? "", retratoHash: s.get("retratoHash") ?? "" });
+    const refCampana = (codigo) => fs.doc(db, "campanas", codigo);
+    const imagenesCampana = (codigo) => fs.collection(db, "campanas", codigo, "imagenes");
+    const personajesCampana = (codigo) => fs.collection(db, "campanas", codigo, "personajes");
+    const yo = () => auth.currentUser?.uid ?? null;
+    const campana = (s) => ({
+        codigo: s.id, nombre: s.get("nombre") ?? "", icono: s.get("icono") ?? "", color: s.get("color") ?? null, imagen: s.get("imagen") ?? null,
+        dirigida: s.get("master") === yo()
+    });
+    const ficha = (s) => JSON.stringify({
+        formato: s.get("formato") ?? 0, datos: s.get("datos") ?? "", retratoHash: s.get("retratoHash") ?? "",
+        borrado: s.get("borrado") === true, dueno: s.get("dueno") ?? null, esMio: s.get("dueno") === yo()
+    });
     const escuchas = new Map();
     let siguiente = 0;
+    let avisarSesion = () => {};
+    // Los usuarios anónimos son de antes de las cuentas. Cuando uno pasa a ser el de Google, Firebase no pone su nombre
+    // ni avisa del cambio
+    const contarSesion = () => {
+        const u = auth.currentUser;
+        const dato = (k) => u[k] || u.providerData.map((p) => p[k]).find((v) => v) || "";
+        avisarSesion(u && !u.isAnonymous ? JSON.stringify({ uid: u.uid, nombre: dato("displayName"), correo: dato("email") }) : "");
+    };
 
     return {
-        // Sesión anónima (se recuerda entre visitas)
-        sesion: async () => {
-            await auth.authStateReady();
-            if (!auth.currentUser) await signInAnonymously(auth);
+        // ── La cuenta (data/cuenta/Cuenta.kt) ──
+        conSesion: () => auth.currentUser !== null,
+        escucharSesion: (cb) => { avisarSesion = cb; fa.onAuthStateChanged(auth, contarSesion); },
+        // Sin nada asíncrono antes de abrir la ventana: el navegador solo la deja abrir dentro del toque
+        entrar: () => {
+            const google = new fa.GoogleAuthProvider();
+            google.setCustomParameters({ prompt: "select_account" });
+            const u = auth.currentUser;
+            // El usuario anónimo de este navegador pasa a ser el de Google, y sigue dirigiendo sus campañas
+            const entrada = u && u.isAnonymous ? fa.linkWithPopup(u, google) : fa.signInWithPopup(auth, google);
+            return entrada.catch((e) => {
+                // Con esa cuenta ya se ha entrado en otro dispositivo
+                const credencial = e.code === "auth/credential-already-in-use" ? fa.GoogleAuthProvider.credentialFromError(e) : null;
+                if (!credencial) throw e;
+                return fa.signInWithCredential(auth, credencial);
+            }).then(
+                () => { contarSesion(); return null; },
+                (e) => { console.warn("No se pudo entrar", e); return e.code || String(e); }
+            );
+        },
+        salir: async () => { await fa.signOut(auth); return true; },
+        olvidar: async () => {
+            try {
+                await fs.terminate(db);
+                await fs.clearIndexedDbPersistence(db);
+            } catch (e) {
+                console.warn("No se pudo borrar la copia local de Firestore", e);
+            }
+            location.reload();
             return true;
         },
+        escucharMisPersonajes: (cb, alFallar) => {
+            const id = ++siguiente;
+            const mios = fs.query(fs.collection(db, "personajes"), fs.where("dueno", "==", yo()));
+            escuchas.set(id, fs.onSnapshot(mios, { includeMetadataChanges: true }, (s) => {
+                if (!s.metadata.fromCache) cb(JSON.stringify(Object.fromEntries(s.docs.map((d) => [d.id, d.get("borrado") === true]))));
+            }, (e) => alFallar(String(e))));
+            return id;
+        },
+        reclamar: async (codigo, campana) => { await fs.updateDoc(ref(codigo), { dueno: yo(), campana: campana ?? null }); return true; },
+        borrarPersonaje: (codigo, imagenes) => {
+            fs.writeBatch(db)
+                .update(ref(codigo), { borrado: true, datos: "", retratoHash: "", actualizado: fs.serverTimestamp() })
+                .delete(refRetrato(codigo))
+                .commit().catch((e) => console.warn("No se pudo borrar", codigo, e));
+            for (const hash of JSON.parse(imagenes)) {
+                fs.deleteDoc(refImagen(codigo, hash)).catch((e) => console.warn("No se pudo borrar la imagen", hash, e));
+            }
+        },
+        esperarEnvios: async () => { await fs.waitForPendingWrites(db); return true; },
+
+        // ── Fichas (data/sync/Sincronizador.kt) ──
         leer: async (codigo) => {
             const s = await fs.getDocFromServer(ref(codigo));
             return s.exists() ? ficha(s) : null;
         },
-        escribir: (codigo, formato, datos, retratoHash) => {
-            fs.setDoc(ref(codigo), { formato, datos, retratoHash, actualizado: fs.serverTimestamp() })
+        // El dueño solo se escribe al crearla: después no cambia
+        escribir: (codigo, formato, datos, retratoHash, campana, nueva, retrato) => {
+            const lote = fs.writeBatch(db);
+            if (retrato) {
+                const { hash, imagen } = JSON.parse(retrato);
+                lote.set(refRetrato(codigo), { hash: hash ?? "", imagen: imagen ?? null });
+            }
+            const cambios = { formato, datos, retratoHash, campana: campana ?? null, actualizado: fs.serverTimestamp() };
+            lote.set(ref(codigo), nueva ? { ...cambios, dueno: yo() } : cambios, { merge: true });
+            lote.commit()
                 .catch((e) => console.warn("No se pudo subir la ficha", codigo, e));
         },
         // Solo cambios confirmados de otros dispositivos: los propios aún pendientes ya están aplicados
@@ -52,10 +122,6 @@ async function iniciar() {
             const s = await fs.getDoc(refRetrato(codigo));
             return s.exists() ? JSON.stringify({ hash: s.get("hash") ?? "", imagen: s.get("imagen") ?? null }) : null;
         },
-        escribirRetrato: (codigo, hash, imagen) => {
-            fs.setDoc(refRetrato(codigo), { hash, imagen: imagen || null })
-                .catch((e) => console.warn("No se pudo subir el retrato", codigo, e));
-        },
 
         // ── Imágenes de las notas ──
         subirImagen: async (codigo, hash, imagen) => { await fs.setDoc(refImagen(codigo, hash), { imagen }); return true; },
@@ -64,26 +130,64 @@ async function iniciar() {
             return s.exists() ? s.get("imagen") ?? null : null;
         },
 
-        // ── Mesas (data/mesa/Mesas.kt) ──
-        crearMesa: async (codigo, nombre) => {
-            await fs.setDoc(refMesa(codigo), { nombre, master: auth.currentUser.uid, creado: fs.serverTimestamp() });
+        // ── Campañas (data/campana/Campanas.kt) ──
+        crearCampana: async (codigo, datos) => {
+            await fs.setDoc(refCampana(codigo), { ...JSON.parse(datos), master: yo(), creado: fs.serverTimestamp() });
             return true;
         },
-        nombreMesa: async (codigo) => {
-            const s = await fs.getDocFromServer(refMesa(codigo));
-            return s.exists() ? s.get("nombre") ?? "" : null;
+        actualizarCampana: async (codigo, datos) => { await fs.updateDoc(refCampana(codigo), JSON.parse(datos)); return true; },
+        // La campaña, al final: mientras existe, las reglas saben quién la dirige
+        borrarCampana: async (codigo) => {
+            for (const c of [imagenesCampana(codigo), personajesCampana(codigo)]) {
+                for (const d of (await fs.getDocsFromServer(c)).docs) await fs.deleteDoc(d.ref);
+            }
+            await fs.deleteDoc(refCampana(codigo));
+            return true;
+        },
+        leerCampana: async (codigo) => {
+            const s = await fs.getDocFromServer(refCampana(codigo));
+            return s.exists() ? JSON.stringify(campana(s)) : null;
+        },
+        // Con los cambios de metadatos: así avisa cuando el servidor confirma que no existe
+        escucharCampana: (codigo, cb, alFallar) => {
+            const id = ++siguiente;
+            escuchas.set(id, fs.onSnapshot(refCampana(codigo), { includeMetadataChanges: true }, (s) => {
+                if (s.exists()) cb(JSON.stringify(campana(s)));
+                else if (!s.metadata.fromCache) cb("");
+            }, (e) => alFallar(String(e))));
+            return id;
+        },
+        escucharDirigidas: (cb, alFallar) => {
+            const id = ++siguiente;
+            const mias = fs.query(fs.collection(db, "campanas"), fs.where("master", "==", yo()));
+            escuchas.set(id, fs.onSnapshot(mias, { includeMetadataChanges: true }, (s) => {
+                if (!s.metadata.fromCache) cb(JSON.stringify(s.docs.map(campana)));
+            }, (e) => alFallar(String(e))));
+            return id;
+        },
+        inscribir: async (codigo, personaje, nombre, jugador) => {
+            await fs.setDoc(fs.doc(personajesCampana(codigo), personaje), { nombre, jugador, dueno: yo(), actualizado: fs.serverTimestamp() });
+            return true;
+        },
+        darDeBaja: async (codigo, personaje) => { await fs.deleteDoc(fs.doc(personajesCampana(codigo), personaje)); return true; },
+        escucharPersonajes: (codigo, cb, alFallar) => {
+            const id = ++siguiente;
+            escuchas.set(id, fs.onSnapshot(personajesCampana(codigo), { includeMetadataChanges: true }, (s) => {
+                if (!s.metadata.fromCache) cb(JSON.stringify(s.docs.filter((d) => d.get("dueno") !== yo()).map((d) => d.id)));
+            }, (e) => alFallar(String(e))));
+            return id;
         },
         enviarImagen: async (codigo, titulo, imagen, ancho, alto) => {
-            await fs.setDoc(fs.doc(imagenesMesa(codigo)), { titulo, imagen, ancho, alto, creado: fs.serverTimestamp() });
+            await fs.setDoc(fs.doc(imagenesCampana(codigo)), { titulo, imagen, ancho, alto, creado: fs.serverTimestamp() });
             return true;
         },
-        borrarImagen: async (codigo, id) => { await fs.deleteDoc(fs.doc(imagenesMesa(codigo), id)); return true; },
+        borrarImagen: async (codigo, id) => { await fs.deleteDoc(fs.doc(imagenesCampana(codigo), id)); return true; },
         // Las horas van en microsegundos, como en Android
-        escucharMesa: (codigo, desde, cb, alFallar) => {
+        escucharImagenes: (codigo, desde, cb, alFallar) => {
             const id = ++siguiente;
             const hora = new fs.Timestamp(Math.floor(desde / 1e6), (desde % 1e6) * 1000);
             escuchas.set(id, fs.onSnapshot(
-                fs.query(imagenesMesa(codigo), fs.where("creado", ">", hora), fs.orderBy("creado")),
+                fs.query(imagenesCampana(codigo), fs.where("creado", ">", hora), fs.orderBy("creado")),
                 (s) => cb(JSON.stringify(s.docs.map((d) => {
                     const t = d.get("creado");
                     return {

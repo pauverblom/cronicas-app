@@ -12,17 +12,18 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import io.github.pauverblom.cronicas.data.AlmacenImagenes
 import io.github.pauverblom.cronicas.data.Backup
 import io.github.pauverblom.cronicas.data.PersonajeExportado
 import io.github.pauverblom.cronicas.data.Repository
+import io.github.pauverblom.cronicas.data.campana.FichasSincronizadas
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,14 +40,14 @@ import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Sincroniza fichas entre dispositivos con Firestore. Cada personaje sincronizado es un documento
- * `personajes/{codigo}` con su ficha ([PersonajeExportado] sin retrato) en «datos"; el retrato va en
+ * Sincroniza fichas entre dispositivos con Firestore. Cada personaje es un documento `personajes/{codigo}` con su ficha
+ * ([PersonajeExportado] sin retrato) en «datos», la cuenta a la que pertenece y su campaña; el retrato va en
  * `personajes/{codigo}/retrato/actual` y solo se sube cuando cambia. Gana el último cambio.
  *
- * Sin `google-services.json` en la compilación, Firebase no se inicia y [disponible] es false: la app funciona igual
- * y la opción de sincronizar no aparece.
+ * Qué personajes se sincronizan lo decide data/cuenta/Cuenta.kt, con [seguir]. Sin `google-services.json` en la
+ * compilación, Firebase no se inicia y [disponible] es false: la app funciona igual, sin cuentas.
  */
-class Sincronizador(context: Context, private val repo: Repository, private val dirRetratos: File, imagenes: AlmacenImagenes) {
+class Sincronizador(context: Context, private val repo: Repository, private val dirRetratos: File, imagenes: AlmacenImagenes) : FichasSincronizadas {
 
     private val app = context.applicationContext
 
@@ -57,7 +58,7 @@ class Sincronizador(context: Context, private val repo: Repository, private val 
     private val _vinculos = MutableStateFlow(leerVinculos())
 
     /** Personajes sincronizados: id local → código. */
-    val vinculos: StateFlow<Map<Long, String>> = _vinculos.asStateFlow()
+    override val vinculos: StateFlow<Map<Long, String>> = _vinculos.asStateFlow()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
@@ -92,82 +93,82 @@ class Sincronizador(context: Context, private val repo: Repository, private val 
     private val firestore by lazy { FirebaseFirestore.getInstance() }
     private val auth by lazy { FirebaseAuth.getInstance() }
 
-    /** Arranca la sincronización de los personajes ya vinculados. Se llama una vez, al iniciar la app. */
+    /** Códigos de los personajes que se sincronizan. */
+    @Volatile
+    private var seguidos = emptySet<String>()
+
+    /** Se llama una vez, al iniciar la app. No sincroniza nada hasta que se llama a [seguir]. */
     @OptIn(FlowPreview::class)
     fun iniciar() {
         if (!disponible) return
         scope.launch {
-            // Sin conexión la primera vez no hay sesión: se reintenta hasta conseguirla
-            var espera = 5_000L
-            while (runCatching { asegurarSesion() }.isFailure) {
-                delay(espera)
-                espera = (espera * 2).coerceAtMost(5 * 60_000L)
-            }
-            _vinculos.value.forEach { (pid, codigo) ->
-                retratoVisto[pid] = retratoLocal(pid).second
-                escuchar(pid, codigo)
-                adjuntos.revisar(codigo, repo.database.notaDao().getAll(pid))
-            }
             cambiosLocales().debounce(400).collect {
-                mutex.withLock { _vinculos.value.forEach { (pid, codigo) -> subir(pid, codigo) } }
+                mutex.withLock { _vinculos.value.forEach { (pid, codigo) -> if (codigo in seguidos) subir(pid, codigo) } }
             }
         }
     }
 
-    /** Empieza a sincronizar [pid] con un código nuevo. Devuelve el código. */
-    suspend fun activar(pid: Long): String {
+    override suspend fun seguir(codigos: Set<String>) = mutex.withLock {
+        for ((pid, codigo) in _vinculos.value) {
+            if (codigo !in codigos) {
+                escuchas.remove(pid)?.remove()
+            } else if (!escuchas.containsKey(pid) && repo.getPersonaje(pid) != null) {
+                // Lo que hay aquí ya se subió en su momento. Si la nube tiene algo más nuevo, llegará al escuchar, y
+                // mientras tanto no se sube: pisaría lo que se hizo en otro dispositivo
+                val e = Backup.instantanea(repo, pid, conRetrato = false)
+                ultimaFicha.getOrPut(pid) { Canonica.de(e) }
+                if (!retratoVisto.containsKey(pid)) retratoVisto[pid] = retratoLocal(pid).second
+                adjuntos.revisar(codigo, e.notas)
+                escuchar(pid, codigo)
+            }
+        }
+        seguidos = codigos
+    }
+
+    override suspend fun activar(pid: Long): String {
         _vinculos.value[pid]?.let { return it }
-        asegurarSesion()
+        val dueno = uid()
         val codigo = nuevoCodigo()
         mutex.withLock {
             guardarVinculo(pid, codigo)
             ultimaFicha.remove(pid)
             retratoVisto.remove(pid)
             retratoNube.remove(pid)
-            subir(pid, codigo)
+            subir(pid, codigo, dueno)
         }
-        escuchar(pid, codigo)
         return codigo
     }
 
-    /** Descarga el personaje de [codigo] como personaje nuevo y lo deja sincronizado. Devuelve su id. */
-    suspend fun vincular(codigo: String): Long {
-        val c = normalizar(codigo)
-        require(c.length == Codigos.LARGO) { "El código tiene ${Codigos.LARGO} letras y números" }
-        _vinculos.value.entries.firstOrNull { it.value == c }?.let { return it.key }
-        asegurarSesion()
-        val snap = withTimeout(20_000) { doc(c).get(Source.SERVER).await() }
-        require(snap.exists()) { "No hay ningún personaje con ese código" }
+    override suspend fun vincular(codigo: String): Long {
+        _vinculos.value.entries.firstOrNull { it.value == codigo }?.let { return it.key }
+        val snap = withTimeout(20_000) { doc(codigo).get(Source.SERVER).await() }
+        require(snap.exists() && snap.getBoolean(CAMPO_BORRADO) != true) { "Ese personaje ya no existe" }
         val e = leerFicha(snap) ?: error("Ese personaje es de una versión más nueva de la app")
-        val pid = mutex.withLock {
+        return mutex.withLock {
             val pid = Backup.escribir(repo.database, e, sobre = null, dirRetratos)
             ultimaFicha[pid] = Canonica.de(e)
-            guardarVinculo(pid, c)
+            guardarVinculo(pid, codigo)
             retratoVisto[pid] = ""
             val hash = snap.getString(CAMPO_RETRATO).orEmpty()
             retratoNube[pid] = hash
-            aplicarRetrato(pid, c, hash)
-            adjuntos.revisar(c, e.notas)
+            aplicarRetrato(pid, codigo, hash)
             pid
         }
-        escuchar(pid, c)
-        return pid
     }
 
     /**
      * Trae lo último de la nube para [pid] antes de cambiar su ficha sin que nadie la toque (al llegar una imagen de
      * la mesa): si no, una ficha atrasada con ese cambio pisaría lo que se hizo en otro dispositivo.
      */
-    suspend fun ponerAlDia(pid: Long) {
+    override suspend fun ponerAlDia(pid: Long) {
         val codigo = _vinculos.value[pid] ?: return
-        asegurarSesion()
         val snap = withTimeout(20_000) { doc(codigo).get(Source.SERVER).await() }
         // Con cambios propios sin confirmar, lo más nuevo ya es lo de aquí
         if (snap.exists() && !snap.metadata.hasPendingWrites()) mutex.withLock { aplicar(pid, codigo, snap) }
     }
 
     /** Deja de sincronizar [pid] en este dispositivo. La copia en la nube y en los demás dispositivos sigue. */
-    fun desvincular(pid: Long) {
+    override fun desvincular(pid: Long) {
         escuchas.remove(pid)?.remove()
         ultimaFicha.remove(pid)
         retratoVisto.remove(pid)
@@ -176,10 +177,28 @@ class Sincronizador(context: Context, private val repo: Repository, private val 
         _vinculos.value = _vinculos.value - pid
     }
 
+    override suspend fun quitar(pid: Long) = mutex.withLock {
+        repo.getPersonaje(pid)?.let { repo.deletePersonaje(it) }
+        desvincular(pid)
+    }
+
     // ── Subida ──
 
-    /** Sube la ficha y el retrato de [pid] si han cambiado desde lo último que hay en la nube. Con el mutex cogido. */
-    private suspend fun subir(pid: Long, codigo: String) {
+    override suspend fun subir(pid: Long) = mutex.withLock { _vinculos.value[pid]?.let { subir(pid, it) } ?: Unit }
+
+    override suspend fun terminar() {
+        for ((pid, codigo) in _vinculos.value) {
+            if (codigo !in seguidos) continue
+            subir(pid)
+            adjuntos.subirTodas(codigo, repo.database.notaDao().getAll(pid))
+        }
+    }
+
+    /**
+     * Sube la ficha y el retrato de [pid] si han cambiado desde lo último que hay en la nube. [dueno], solo al crearla:
+     * después no cambia. Con el mutex cogido.
+     */
+    private suspend fun subir(pid: Long, codigo: String, dueno: String? = null) {
         if (repo.getPersonaje(pid) == null) {
             // Borrado en este dispositivo: deja de sincronizarse (la copia en la nube no se toca)
             desvincular(pid)
@@ -187,31 +206,33 @@ class Sincronizador(context: Context, private val repo: Repository, private val 
         }
         val e = Backup.instantanea(repo, pid, conRetrato = false)
         val ficha = Canonica.de(e)
-        adjuntos.revisar(codigo, e.notas)
         val (retrato, hash) = retratoLocal(pid)
         val retratoCambiado = hash != retratoVisto[pid]
-        if (ficha == ultimaFicha[pid] && !retratoCambiado) return
+        if (ficha == ultimaFicha[pid] && !retratoCambiado) return adjuntos.revisar(codigo, e.notas)
 
         val ref = doc(codigo)
-        // Las escrituras no se esperan: sin conexión, Firestore las guarda y las envía al volver la red.
-        // El retrato va antes que la ficha, para que quien reciba la ficha ya pueda descargarlo.
+        val lote = firestore.batch()
         if (retratoCambiado) {
-            ref.collection(COLECCION_RETRATO).document(DOC_RETRATO)
-                .set(mapOf(CAMPO_HASH to hash, CAMPO_IMAGEN to retrato?.let { Base64.encodeToString(it, Base64.NO_WRAP) }))
-                .addOnFailureListener { Log.w(TAG, "No se pudo subir el retrato de $pid", it) }
+            lote.set(
+                ref.collection(COLECCION_RETRATO).document(DOC_RETRATO),
+                mapOf(CAMPO_HASH to hash, CAMPO_IMAGEN to retrato?.let { Base64.encodeToString(it, Base64.NO_WRAP) })
+            )
             retratoVisto[pid] = hash
             retratoNube[pid] = hash
         }
-        ref.set(
-            mapOf(
-                CAMPO_FORMATO to Backup.FORMATO,
-                CAMPO_DATOS to Backup.json.encodeToString(PersonajeExportado.serializer(), e),
-                // Si hay un retrato remoto que aún no se ha podido descargar, se respeta el de la nube
-                CAMPO_RETRATO to (retratoNube[pid] ?: hash),
-                CAMPO_ACTUALIZADO to FieldValue.serverTimestamp()
-            )
-        ).addOnFailureListener { Log.w(TAG, "No se pudo subir la ficha de $pid", it) }
+        val datos = mapOf(
+            CAMPO_FORMATO to Backup.FORMATO,
+            CAMPO_DATOS to Backup.json.encodeToString(PersonajeExportado.serializer(), e),
+            // Si hay un retrato remoto que aún no se ha podido descargar, se respeta el de la nube
+            CAMPO_RETRATO to (retratoNube[pid] ?: hash),
+            CAMPO_CAMPANA to e.personaje.mesa,
+            CAMPO_ACTUALIZADO to FieldValue.serverTimestamp()
+        )
+        lote.set(ref, if (dueno == null) datos else datos + (CAMPO_DUENO to dueno), SetOptions.merge())
+        // No se espera: sin conexión, Firestore guarda lo escrito y lo envía al volver la red
+        lote.commit().addOnFailureListener { Log.w(TAG, "No se pudo subir la ficha de $pid", it) }
         ultimaFicha[pid] = ficha
+        adjuntos.revisar(codigo, e.notas)
     }
 
     // ── Bajada ──
@@ -271,9 +292,7 @@ class Sincronizador(context: Context, private val repo: Repository, private val 
 
     // ── Utilidades ──
 
-    private suspend fun asegurarSesion() {
-        if (auth.currentUser == null) auth.signInAnonymously().await()
-    }
+    private fun uid(): String = checkNotNull(auth.currentUser?.uid) { "No se ha entrado con ninguna cuenta" }
 
     private fun doc(codigo: String): DocumentReference = firestore.collection(COLECCION).document(codigo)
 
@@ -282,7 +301,8 @@ class Sincronizador(context: Context, private val repo: Repository, private val 
     private fun leerFicha(snap: DocumentSnapshot): PersonajeExportado? {
         val formato = snap.getLong(CAMPO_FORMATO)?.toInt() ?: return null
         if (formato > Backup.FORMATO) return null
-        val datos = snap.getString(CAMPO_DATOS) ?: return null
+        // Vacía si se ha borrado
+        val datos = snap.getString(CAMPO_DATOS)?.ifEmpty { null } ?: return null
         return runCatching { Backup.json.decodeFromString(PersonajeExportado.serializer(), datos) }
             .onFailure { Log.w(TAG, "Ficha remota ilegible", it) }
             .getOrNull()
@@ -322,14 +342,17 @@ class Sincronizador(context: Context, private val repo: Repository, private val 
         private const val PREFIJO = "pj_"
 
         const val COLECCION = "personajes"
-        private const val COLECCION_RETRATO = "retrato"
-        private const val COLECCION_IMAGENES = "imagenes"
+        const val COLECCION_RETRATO = "retrato"
+        const val COLECCION_IMAGENES = "imagenes"
         private const val CLAVE_SUBIDAS = "subidas"
-        private const val DOC_RETRATO = "actual"
+        const val DOC_RETRATO = "actual"
         private const val CAMPO_FORMATO = "formato"
-        private const val CAMPO_DATOS = "datos"
-        private const val CAMPO_RETRATO = "retratoHash"
-        private const val CAMPO_ACTUALIZADO = "actualizado"
+        const val CAMPO_DATOS = "datos"
+        const val CAMPO_RETRATO = "retratoHash"
+        const val CAMPO_ACTUALIZADO = "actualizado"
+        const val CAMPO_DUENO = "dueno"
+        const val CAMPO_CAMPANA = "campana"
+        const val CAMPO_BORRADO = "borrado"
         private const val CAMPO_HASH = "hash"
         private const val CAMPO_IMAGEN = "imagen"
 
@@ -342,8 +365,6 @@ class Sincronizador(context: Context, private val repo: Repository, private val 
             val r = SecureRandom()
             return Codigos.nuevo { r.nextInt(it) }
         }
-
-        fun normalizar(codigo: String): String = Codigos.normalizar(codigo)
 
         private fun sha256(bytes: ByteArray): String =
             MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }

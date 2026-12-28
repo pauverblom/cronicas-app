@@ -49,9 +49,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import io.github.pauverblom.cronicas.ui.campana.ElegirCampanaDialog
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.text.style.TextOverflow
+import io.github.pauverblom.cronicas.ui.hud.encogido
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -61,6 +63,7 @@ import io.github.pauverblom.cronicas.data.Tema
 import io.github.pauverblom.cronicas.ui.common.ConfirmarDialog
 import io.github.pauverblom.cronicas.ui.common.LocalAnimacionesVisibles
 import io.github.pauverblom.cronicas.ui.foto.RetratoAvatar
+import io.github.pauverblom.cronicas.ui.home.textoEliminar
 import io.github.pauverblom.cronicas.ui.hud.BotonIcono
 import io.github.pauverblom.cronicas.ui.hud.Cabecera
 import io.github.pauverblom.cronicas.ui.hud.Cargando
@@ -80,6 +83,9 @@ fun HojaScreen(ajustes: AjustesApp, onVolver: () -> Unit, vm: HojaViewModel = vi
     var previa by remember { mutableStateOf<Personaje?>(null) }
     // Al guardarse el tema, la ficha ya trae el nuevo: se deja de probar (sin parpadeo entre medias)
     LaunchedEffect(ui?.personaje) { previa = null }
+    // Si el personaje se borra, aquí o en otro dispositivo, no queda ficha que enseñar
+    var cargada by remember { mutableStateOf(false) }
+    LaunchedEffect(ui == null) { if (ui != null) cargada = true else if (cargada) onVolver() }
     // Antes de cargar, el tema del personaje tal como venía de la lista: así la ficha no cambia de color al cargarse
     CronicasMarcaTheme(ajustes.paraPersonaje(previa ?: ui?.personaje ?: vm.previa)) {
         Noche { HojaContenido(ui, vm, ajustes, onPrevia = { previa = it }, onVolver) }
@@ -96,14 +102,15 @@ private fun HojaContenido(ui: HojaUi?, vm: HojaViewModel, ajustes: AjustesApp, o
     val exportar = rememberGuardarArchivo("application/json") { archivo ->
         vm.exportar(archivo) { ok -> aviso(if (ok) "Personaje exportado" else "No se pudo exportar") }
     }
-    val pestanas = Pestana.entries.filter { it != Pestana.MAGIA || ui?.muestraMagia == true }
+    // Las notas son del jugador: quien dirige no las ve
+    val pestanas = Pestana.entries.filter { (it != Pestana.MAGIA || ui?.muestraMagia == true) && (it != Pestana.NOTAS || !vm.dm) }
     val pager = rememberPagerState { pestanas.size }
     val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize()) {
         Cabecera(
             navegacion = {
-                BotonIcono(onVolver, "Volver a la lista de personajes") { Icon(Icons.AutoMirrored.Sharp.ArrowBack, null, Modifier.size(24.dp)) }
+                BotonIcono(onVolver, if (vm.dm) "Volver a la campaña" else "Volver a la lista de personajes") { Icon(Icons.AutoMirrored.Sharp.ArrowBack, null, Modifier.size(24.dp)) }
             },
             acciones = {
                 Box {
@@ -117,7 +124,7 @@ private fun HojaContenido(ui: HojaUi?, vm: HojaViewModel, ajustes: AjustesApp, o
                             menu = false
                             exportar("${ui?.personaje?.nombre ?: "personaje"}.cronicas.json")
                         })
-                        DropdownMenuItem(text = { Text("Eliminar", style = Tipos.ui, color = c.sangre) }, onClick = {
+                        if (!vm.dm) DropdownMenuItem(text = { Text("Eliminar", style = Tipos.ui, color = c.sangre) }, onClick = {
                             menu = false
                             borrar = true
                         })
@@ -134,16 +141,12 @@ private fun HojaContenido(ui: HojaUi?, vm: HojaViewModel, ajustes: AjustesApp, o
                         p.nombre,
                         style = Tipos.tituloXl.copy(fontSize = 26.sp, lineHeight = 30.sp, letterSpacing = 0.04.em),
                         color = c.tinta,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.textoCompartido("nombre-${p.id}")
+                        modifier = Modifier.textoCompartido("nombre-${p.id}").encogido(0.7f)
                     )
                     Text(
                         ui?.let { "${it.hoja.nombreClase} · ${it.hoja.nombreEspecie} · NV ${it.hoja.nivel}" } ?: "",
                         style = Tipos.uiSm,
-                        color = c.tintaSuave,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = c.tintaSuave
                     )
                 }
             }
@@ -223,12 +226,28 @@ private fun HojaContenido(ui: HojaUi?, vm: HojaViewModel, ajustes: AjustesApp, o
         )
     }
 
+    // Todo personaje va en una campaña: a los de antes de que las hubiera se les pide al abrirlos
+    var masTarde by rememberSaveable { mutableStateOf(false) }
+    if (ui != null && ui.personaje.mesa == null && !vm.dm && !masTarde && vm.campanas.disponible) {
+        val estado by vm.campanas.estado.collectAsState()
+        ElegirCampanaDialog(
+            titulo = "¿A qué campaña pertenece?",
+            texto = "${ui.personaje.nombre} no tiene campaña. Elige una, o pide su código a quien dirige la partida.",
+            campanas = vm.campanas,
+            conocidas = estado.campanas,
+            actual = null,
+            cerrar = "Ahora no",
+            onElegir = { vm.asignarCampana(it.codigo) },
+            onDismiss = { masTarde = true }
+        )
+    }
+
     if (borrar && ui != null) {
         ConfirmarDialog(
             titulo = "Eliminar personaje",
-            texto = "¿Eliminar a ${ui.personaje.nombre}? Se borrará toda su ficha. Esta acción no se puede deshacer.",
+            texto = textoEliminar(ui.personaje.nombre, vm.conCuenta),
             onDismiss = { borrar = false },
-            onConfirm = { vm.eliminar(onVolver) }
+            onConfirm = { vm.eliminar() }
         )
     }
 }

@@ -22,7 +22,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         EspacioOverride::class,
         Nota::class
     ],
-    version = 10
+    version = 11
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun personajeDao(): PersonajeDao
@@ -113,6 +113,14 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Carpetas de notas. */
+        private val MIGRACION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE nota ADD COLUMN carpeta TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE nota ADD COLUMN esCarpeta INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 // La versión 4 rehace el esquema para la ficha de personaje: los datos de la 3 se descartan.
@@ -121,7 +129,9 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "cronicas_marca.db"
                 )
-                    .addMigrations(MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9, MIGRACION_9_10)
+                    .addMigrations(
+                        MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7, MIGRACION_7_8, MIGRACION_8_9, MIGRACION_9_10, MIGRACION_10_11
+                    )
                     .fallbackToDestructiveMigration()
                     .build()
                 INSTANCE = instance

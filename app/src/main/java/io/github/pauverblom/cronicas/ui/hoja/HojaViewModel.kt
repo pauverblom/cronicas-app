@@ -55,7 +55,19 @@ private data class Magia(val cj: List<ConjuroConDetalle>, val esp: List<EspacioO
 class HojaViewModel(app: Application, savedState: SavedStateHandle) : AndroidViewModel(app) {
     private val repo = (app as CronicasApp).repository
     val imagenes = (app as CronicasApp).imagenes
+    val campanas = (app as CronicasApp).campanas
+    private val cuenta = (app as CronicasApp).cuenta
+    val conCuenta = cuenta.disponible
+    private val gruposRepo = (app as CronicasApp).grupos
     val pid: Long = savedState.toRoute<RutaHoja>().personajeId
+    /** La abre quien dirige su campaña. */
+    val dm: Boolean = savedState.toRoute<RutaHoja>().dm
+
+    fun asignarCampana(codigo: String) = lanzar {
+        campanas.asignar(pid, codigo)
+        gruposRepo.editar { it.sacar(pid) }
+    }
+
     /** El personaje tal como estaba en la lista, para pintar la ficha mientras se carga (ver [VistaPrevia]). */
     val previa: Personaje? = VistaPrevia.de(pid)
 
@@ -65,7 +77,7 @@ class HojaViewModel(app: Application, savedState: SavedStateHandle) : AndroidVie
     private val extra: Flow<Extra> = combine(repo.habilidades(pid), repo.condiciones(pid), repo.companias(pid), ::Extra)
     private val magia: Flow<Magia> = combine(repo.conjurosDe(pid), repo.espaciosForzados(pid), repo.notas(pid), ::Magia)
 
-    /** null mientras carga; si el personaje se borra, [borrado] pasa a true. */
+    /** Null mientras carga, y otra vez si el personaje se borra. */
     val ui = combine(base, extra, magia) { b, x, m ->
         val p = b.p ?: return@combine null
         val c = b.c ?: Caracteristicas(pid)
@@ -109,10 +121,8 @@ class HojaViewModel(app: Application, savedState: SavedStateHandle) : AndroidVie
 
     fun subirNivel(nuevoNivel: Int, pgGanados: Int) = lanzar { repo.subirNivel(pid, nuevoNivel, pgGanados) }
 
-    fun eliminar(onFin: () -> Unit) = lanzar {
-        repo.getPersonaje(pid)?.let { repo.deletePersonaje(it) }
-        onFin()
-    }
+    /** La pantalla se cierra sola cuando deja de estar. */
+    fun eliminar() = lanzar { repo.getPersonaje(pid)?.let { cuenta.eliminar(it) } }
 
     fun exportar(archivo: Archivo, onFin: (Boolean) -> Unit) = lanzar {
         val ok = runCatching {
@@ -293,4 +303,20 @@ class HojaViewModel(app: Application, savedState: SavedStateHandle) : AndroidVie
 
     /** Guarda el orden de las notas tras arrastrar una: [ids], de arriba abajo. */
     fun ordenarNotas(ids: List<Long>) = lanzar { repo.ordenarNotas(ids) }
+
+    // ── Carpetas de notas ──
+    /** Crea una carpeta y, si se indica, mete en ella la nota [dentro]. */
+    fun crearCarpeta(nombre: String, dentro: Nota? = null) = lanzar {
+        val carpeta = Nota(personajeId = pid, titulo = nombre, uid = nuevoUidNota(), esCarpeta = true)
+        repo.insertNota(carpeta)
+        if (dentro != null) repo.moverNota(dentro, carpeta.uid)
+    }
+
+    fun renombrarCarpeta(c: Nota, nombre: String) = lanzar { repo.guardarNota(c.copy(titulo = nombre)) }
+
+    /** Mete la nota [n] en la carpeta de uid [carpeta], o la saca de la suya si está vacío. */
+    fun moverNota(n: Nota, carpeta: String) = lanzar { repo.moverNota(n, carpeta) }
+
+    /** Elimina la carpeta y deja fuera sus notas. */
+    fun eliminarCarpeta(c: Nota) = lanzar { repo.deleteCarpeta(c) }
 }

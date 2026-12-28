@@ -1,10 +1,14 @@
 package io.github.pauverblom.cronicas.ui.home
 
+import io.github.pauverblom.cronicas.ui.hud.EntradaGrande
+import io.github.pauverblom.cronicas.ui.common.rejillaGrande
+import io.github.pauverblom.cronicas.ui.common.esAmplia
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import io.github.pauverblom.cronicas.ui.hoja.VistaPrevia
 import io.github.pauverblom.cronicas.ui.theme.CronicasMarcaTheme
 import io.github.pauverblom.cronicas.data.AjustesApp
-import androidx.compose.ui.unit.Dp
-import androidx.compose.foundation.layout.BoxWithConstraints
 import io.github.pauverblom.cronicas.ui.plataforma.modeloRetrato
 import io.github.pauverblom.cronicas.ui.plataforma.rememberAbrirArchivo
 import io.github.pauverblom.cronicas.ui.plataforma.rememberAviso
@@ -26,13 +30,10 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.sharp.ArrowBack
 import androidx.compose.material.icons.sharp.ExpandLess
 import androidx.compose.material.icons.sharp.ExpandMore
 import androidx.compose.material.icons.sharp.FileOpen
-import androidx.compose.material.icons.sharp.Groups
-import androidx.compose.material.icons.sharp.MoreVert
-import androidx.compose.material.icons.sharp.Settings
-import androidx.compose.material.icons.sharp.Sync
 import io.github.pauverblom.cronicas.ui.hud.MenuHud
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -45,31 +46,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.pauverblom.cronicas.data.Campana
-import io.github.pauverblom.cronicas.data.DatosCampanas
+import io.github.pauverblom.cronicas.data.DatosGrupos
+import io.github.pauverblom.cronicas.data.GrupoLocal
+import io.github.pauverblom.cronicas.data.campana.Campana
+import io.github.pauverblom.cronicas.data.campana.EstadoCampanas
+import io.github.pauverblom.cronicas.ui.campana.ElegirCampanaDialog
+import io.github.pauverblom.cronicas.ui.campana.EscudoCampana
+import io.github.pauverblom.cronicas.ui.hud.IconoGlifo
 import io.github.pauverblom.cronicas.data.Personaje
 import io.github.pauverblom.cronicas.data.ResumenPersonaje
 import io.github.pauverblom.cronicas.data.sync.Codigos
 import io.github.pauverblom.cronicas.rules.data.Clases
 import io.github.pauverblom.cronicas.rules.data.Especies
 import io.github.pauverblom.cronicas.ui.common.ConfirmarDialog
-import io.github.pauverblom.cronicas.ui.common.FormularioDialog
 import io.github.pauverblom.cronicas.ui.common.llamaDe
 import io.github.pauverblom.cronicas.ui.hud.Boton
 import io.github.pauverblom.cronicas.ui.hud.BotonIcono
 import io.github.pauverblom.cronicas.ui.hud.Cabecera
-import io.github.pauverblom.cronicas.ui.hud.Campo
 import io.github.pauverblom.cronicas.ui.hud.Cargando
-import io.github.pauverblom.cronicas.ui.hud.Dialogo
 import io.github.pauverblom.cronicas.ui.hud.EntradaLista
 import io.github.pauverblom.cronicas.ui.hud.EstadoVacio
 import io.github.pauverblom.cronicas.ui.hud.Glifo
-import io.github.pauverblom.cronicas.ui.hud.Opcion
 import io.github.pauverblom.cronicas.ui.hud.PlacaTitulo
 import io.github.pauverblom.cronicas.ui.hud.TituloPantalla
 import io.github.pauverblom.cronicas.ui.hud.Variante
@@ -80,26 +79,18 @@ import io.github.pauverblom.cronicas.ui.theme.Tipos
 fun HomeScreen(
     onAbrir: (Long) -> Unit,
     onNuevo: () -> Unit,
-    onAjustes: () -> Unit,
-    onMesas: () -> Unit,
+    onVolver: () -> Unit,
     ajustes: AjustesApp = AjustesApp(),
     vm: HomeViewModel = viewModel()
 ) {
     val personajes by vm.personajes.collectAsState()
-    val vinculos by vm.vinculos.collectAsState()
-    val campanas by vm.campanas.collectAsState()
-    val actualizacion by vm.actualizacion.collectAsState()
-    val actualizacionDescartada by vm.actualizacionDescartada.collectAsState()
-    val novedades by vm.novedades.collectAsState()
+    val estado by vm.campanas.estado.collectAsState()
+    val grupos by vm.grupos.collectAsState()
     val aviso = rememberAviso()
     var exportando by remember { mutableStateOf<Personaje?>(null) }
     var borrando by remember { mutableStateOf<Personaje?>(null) }
-    var sincronizando by remember { mutableStateOf<Personaje?>(null) }
-    var enMesa by remember { mutableStateOf<Personaje?>(null) }
-    var vinculando by remember { mutableStateOf(false) }
     var moviendo by remember { mutableStateOf<Personaje?>(null) }
-    var renombrando by remember { mutableStateOf<Campana?>(null) }
-    var disolviendo by remember { mutableStateOf<Campana?>(null) }
+    var olvidando by remember { mutableStateOf<Campana?>(null) }
 
     val exportar = rememberGuardarArchivo("application/json") { archivo ->
         val p = exportando ?: return@rememberGuardarArchivo
@@ -112,91 +103,64 @@ fun HomeScreen(
         }
     }
 
+    val amplia = esAmplia()
     Column(Modifier.fillMaxSize()) {
-        // Con los tres botones, el título entero no cabe en un móvil
-        BoxWithConstraints {
-            val estrecha = vm.syncDisponible && maxWidth < 440.dp
-            Cabecera(
-                acciones = {
-                    if (vm.syncDisponible) BotonIcono(onMesas, "Mesas de juego: enviar imágenes a los jugadores") { Icon(Icons.Sharp.Groups, null, Modifier.size(24.dp)) }
-                    BotonIcono(importar, "Importar personaje") { Icon(Icons.Sharp.FileOpen, null, Modifier.size(24.dp)) }
-                    BotonIcono(onAjustes, "Ajustes") { Icon(Icons.Sharp.Settings, null, Modifier.size(24.dp)) }
-                }
-            ) { TituloPantalla(if (estrecha) "Crónicas" else "Crónicas de la Marca") }
-        }
-        NovedadesTrasActualizar(novedades, onVisto = { vm.novedadesVistas() })
-        AvisoActualizacion(
-            actualizacion, actualizacionDescartada, vm.accionesActualizacion,
-            Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).widthIn(max = 560.dp).align(Alignment.CenterHorizontally)
-        )
+        Cabecera(
+            navegacion = { BotonIcono(onVolver, "Volver al inicio") { Icon(Icons.AutoMirrored.Sharp.ArrowBack, null, Modifier.size(24.dp)) } },
+            acciones = {
+                if (amplia && !personajes.isNullOrEmpty()) Boton("Nuevo personaje", onNuevo, variante = Variante.DORADO, icono = Glifo.MAS)
+                BotonIcono(importar, "Importar personaje") { Icon(Icons.Sharp.FileOpen, null, Modifier.size(24.dp)) }
+            }
+        ) { TituloPantalla("Mis personajes") }
         val lista = personajes
-        val datos = campanas
+        val datos = grupos
         when {
             lista == null || datos == null -> Cargando()
-            lista.isEmpty() -> SinPersonajes(onNuevo, importar, if (vm.syncDisponible) ({ vinculando = true }) else null)
+            lista.isEmpty() -> SinPersonajes(onNuevo, importar)
             else -> {
-                // Crear un personaje o traer uno que otro dispositivo comparte con su código. Uno al lado del otro;
-                // en pantallas muy estrechas, uno debajo del otro para que no se corte el texto
-                BoxWithConstraints(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).widthIn(max = 560.dp).align(Alignment.CenterHorizontally)) {
-                    val nuevo = @Composable { m: Modifier, margen: Dp ->
-                        Boton("Nuevo personaje", onNuevo, m, variante = Variante.DORADO, icono = Glifo.MAS, bloque = true, margen = margen)
-                    }
-                    val vincular = @Composable { m: Modifier, margen: Dp ->
-                        Boton("Vincular", { vinculando = true }, m, descripcion = "Vincular un personaje con su código", margen = margen)
-                    }
-                    when {
-                        !vm.syncDisponible -> nuevo(Modifier, 36.dp)
-                        maxWidth >= 368.dp -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            nuevo(Modifier.weight(1f), 24.dp)
-                            vincular(Modifier, 24.dp)
-                        }
-                        else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            nuevo(Modifier, 36.dp)
-                            vincular(Modifier.fillMaxWidth(), 36.dp)
-                        }
-                    }
+                if (!amplia) Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).widthIn(max = 560.dp).align(Alignment.CenterHorizontally)) {
+                    Boton("Nuevo personaje", onNuevo, variante = Variante.DORADO, icono = Glifo.MAS, bloque = true)
                 }
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(340.dp),
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    val grupos = agrupar(lista, datos)
-                    val conCabeceras = grupos.any { it.campana != null }
-                    for (g in grupos) {
-                        val plegada = g.campana != null && g.campana.id in datos.plegadas
+                val secciones = agrupar(lista, estado, datos)
+                RejillaPersonajes(amplia, secciones.filter { !it.plegada }.maxOfOrNull { it.personajes.size } ?: 1) {
+                    val conCabeceras = secciones.any { it.campana != null || it.grupo != null }
+                    for (g in secciones) {
                         if (conCabeceras) {
-                            item(key = "campana_${g.campana?.id ?: 0}", span = { GridItemSpan(maxLineSpan) }) {
-                                CabeceraCampana(
-                                    titulo = g.campana?.nombre ?: "Sin campaña",
-                                    cuantos = g.personajes.size,
-                                    plegada = plegada,
-                                    onPlegar = g.campana?.let { c -> { vm.plegarCampana(c.id, !plegada) } },
-                                    onRenombrar = g.campana?.let { c -> { renombrando = c } },
-                                    onDisolver = g.campana?.let { c -> { disolviendo = c } }
+                            item(key = "seccion_${g.clave}", span = { GridItemSpan(maxLineSpan) }) {
+                                CabeceraSeccion(
+                                    g,
+                                    onPlegar = when {
+                                        g.campana != null -> ({ vm.plegarCampana(g.campana.codigo, !g.plegada) })
+                                        g.grupo != null -> ({ vm.plegarGrupo(g.grupo.id, !g.plegada) })
+                                        else -> null
+                                    },
+                                    // Mientras tenga personajes, la campaña hace falta
+                                    onOlvidar = g.campana?.takeIf { g.personajes.isEmpty() }?.let { k -> { olvidando = k } }
                                 )
                             }
                         }
-                        if (!plegada) items(g.personajes, key = { it.personaje.id }) { r ->
+                        if (!g.plegada) items(g.personajes, key = { it.personaje.id }) { r ->
                             // Cada tarjeta con el tema de su ficha
                             CronicasMarcaTheme(ajustes.paraPersonaje(r.personaje)) {
-                                FilaPersonaje(
-                                    r,
+                                TarjetaPersonaje(
+                                    r, grande = amplia,
                                     onClick = {
                                         VistaPrevia.poner(r.personaje)
                                         onAbrir(r.personaje.id)
-                                    },
-                                    onExportar = {
+                                    }
+                                ) { cerrar ->
+                                    @Composable
+                                    fun Accion(texto: String, peligro: Boolean = false, accion: () -> Unit) = DropdownMenuItem(
+                                        text = { Text(texto, style = Tipos.ui, color = if (peligro) Marca.colores.sangre else Marca.colores.tinta) },
+                                        onClick = { cerrar(); accion() }
+                                    )
+                                    if (vm.conCuenta) Accion("Campaña…") { moviendo = r.personaje }
+                                    Accion("Exportar") {
                                         exportando = r.personaje
                                         exportar("${r.personaje.nombre.ifBlank { "personaje" }}.cronicas.json")
-                                    },
-                                    onEliminar = { borrando = r.personaje },
-                                    onSincronizar = if (vm.syncDisponible) ({ sincronizando = r.personaje }) else null,
-                                    onMesa = if (vm.syncDisponible) ({ enMesa = r.personaje }) else null,
-                                    onMover = { moviendo = r.personaje }
-                                )
+                                    }
+                                    Accion("Eliminar", peligro = true) { borrando = r.personaje }
+                                }
                             }
                         }
                     }
@@ -209,123 +173,98 @@ fun HomeScreen(
     borrando?.let { p ->
         ConfirmarDialog(
             titulo = "Eliminar personaje",
-            texto = if (p.id in vinculos) {
-                "¿Eliminar a ${p.nombre} de este dispositivo? Se borrará su ficha aquí y dejará de sincronizarse. " +
-                    "En los demás dispositivos vinculados seguirá estando."
-            } else {
-                "¿Eliminar a ${p.nombre}? Se borrará toda su ficha. Esta acción no se puede deshacer."
-            },
+            texto = textoEliminar(p.nombre, vm.conCuenta),
             onDismiss = { borrando = null },
             onConfirm = { vm.eliminar(p) }
         )
     }
 
     moviendo?.let { p ->
-        val actuales = personajes.orEmpty()
-        val datos = campanas ?: DatosCampanas()
-        MoverCampanaDialog(
-            personaje = p,
-            actual = datos.campanaDe(p.id),
-            campanas = agrupar(actuales, datos).mapNotNull { it.campana },
-            onElegir = { vm.moverACampana(p.id, it) },
-            onCrear = { vm.crearCampana(p.id, it) },
+        ElegirCampanaDialog(
+            titulo = "Campaña de ${p.nombre}",
+            texto = null,
+            campanas = vm.campanas,
+            conocidas = estado.campanas,
+            actual = p.mesa,
+            onElegir = { vm.asignarCampana(p.id, it.codigo); moviendo = null },
             onDismiss = { moviendo = null }
         )
     }
 
-    renombrando?.let { c ->
-        RenombrarCampanaDialog(c, onGuardar = { vm.renombrarCampana(c.id, it) }, onDismiss = { renombrando = null })
-    }
-
-    disolviendo?.let { c ->
+    olvidando?.let { k ->
         ConfirmarDialog(
-            titulo = "Disolver campaña",
-            texto = "Los personajes de «${c.nombre}» quedarán sin campaña. No se borra ningún personaje.",
-            confirmar = "Disolver",
-            onDismiss = { disolviendo = null },
-            onConfirm = { vm.disolverCampana(c.id) }
-        )
-    }
-
-    sincronizando?.let { p ->
-        SincronizarDialog(
-            personaje = p,
-            codigo = vinculos[p.id],
-            onActivar = { onFin ->
-                vm.activarSync(p.id) { codigo ->
-                    onFin()
-                    if (codigo == null) {
-                        aviso("No se pudo activar. ¿Hay conexión a internet?", largo = true)
-                    }
-                }
-            },
-            onDesvincular = { vm.desvincular(p.id) },
-            onDismiss = { sincronizando = null }
-        )
-    }
-
-    enMesa?.let { p ->
-        MesaDialog(
-            personaje = p,
-            onUnir = { codigo, onError ->
-                vm.unirAMesa(p.id, codigo) { r ->
-                    r.onSuccess { nombre ->
-                        enMesa = null
-                        aviso("${p.nombre} se une a «$nombre»", largo = true)
-                    }.onFailure { e -> onError((e as? IllegalArgumentException)?.message ?: "No se pudo unir. ¿Hay conexión a internet?") }
-                }
-            },
-            onSalir = { vm.salirDeMesa(p.id); enMesa = null },
-            onDismiss = { enMesa = null }
-        )
-    }
-
-    if (vinculando) {
-        VincularDialog(
-            onVincular = { codigo, onError ->
-                vm.vincular(codigo) { r ->
-                    r.onSuccess { id ->
-                        vinculando = false
-                        onAbrir(id)
-                    }.onFailure { e ->
-                        onError(
-                            when (e) {
-                                is IllegalArgumentException, is IllegalStateException -> e.message ?: "No se pudo vincular"
-                                else -> "No se pudo vincular. ¿Hay conexión a internet?"
-                            }
-                        )
-                    }
-                }
-            },
-            onDismiss = { vinculando = false }
+            titulo = "Quitar campaña",
+            texto = "«${k.nombre}» deja de aparecer en este dispositivo. Con su código puedes volver a unirte.",
+            confirmar = "Quitar",
+            onDismiss = { olvidando = null },
+            onConfirm = { vm.olvidarCampana(k.codigo) }
         )
     }
 }
 
-/** Personajes de una campaña, o los que no tienen ([campana] null). */
-private data class Grupo(val campana: Campana?, val personajes: List<ResumenPersonaje>)
-
-/** Una sección por campaña con personajes, en orden de creación, y al final los que no tienen campaña. */
-private fun agrupar(lista: List<ResumenPersonaje>, datos: DatosCampanas): List<Grupo> {
-    val porCampana = lista.groupBy { datos.campanaDe(it.personaje.id) }
-    val conCampana = datos.campanas.mapNotNull { c -> porCampana[c]?.let { Grupo(c, it) } }
-    val sinCampana = porCampana[null].orEmpty()
-    return if (conCampana.isEmpty()) listOf(Grupo(null, lista))
-    else conCampana + listOfNotNull(sinCampana.takeIf { it.isNotEmpty() }?.let { Grupo(null, it) })
-}
-
-/** Cabecera de sección: nombre y número de personajes; se pliega al tocarla. «Sin campaña» no se pliega ni tiene menú. */
+/**
+ * Rejilla de tarjetas a pantalla completa. En una ventana [amplia] son grandes y van centradas, tantas por fila como
+ * pida la sección más llena ([cuantas]); si sobra alto, quedan hacia el centro.
+ */
 @Composable
-private fun CabeceraCampana(
-    titulo: String,
-    cuantos: Int,
-    plegada: Boolean,
-    onPlegar: (() -> Unit)?,
-    onRenombrar: (() -> Unit)?,
-    onDisolver: (() -> Unit)?
+internal fun RejillaPersonajes(amplia: Boolean, cuantas: Int, modifier: Modifier = Modifier, contenido: LazyGridScope.() -> Unit) {
+    if (!amplia) {
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(340.dp),
+            modifier = modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = contenido
+        )
+        return
+    }
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val r = rejillaGrande(maxWidth, cuantas)
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(r.columnas),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = r.lado, end = r.lado, top = 16.dp, bottom = 40.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp, BiasAlignment.Vertical(-0.35f)),
+            content = contenido
+        )
+    }
+}
+
+/** Una sección de la lista: una campaña, un grupo de antes de las campañas, o los personajes sin ninguno. */
+private class Seccion(
+    val campana: Campana?,
+    val grupo: GrupoLocal?,
+    val personajes: List<ResumenPersonaje>,
+    val plegada: Boolean
 ) {
+    val clave: String get() = campana?.codigo ?: grupo?.let { "grupo_${it.id}" } ?: "sin"
+    val titulo: String get() = campana?.nombre ?: grupo?.nombre ?: "Sin campaña"
+}
+
+/**
+ * Primero las campañas, en el orden en que se conocieron; luego los personajes que aún no tienen, en los grupos que
+ * tuvieran. Las campañas que se dirigen sin jugar en ellas solo salen en la vista de DM.
+ */
+private fun agrupar(lista: List<ResumenPersonaje>, estado: EstadoCampanas, grupos: DatosGrupos): List<Seccion> {
+    val porCampana = lista.groupBy { it.personaje.mesa }
+    // De una campaña que aún no se ha podido leer solo se sabe el código
+    val desconocidas = porCampana.keys.filterNotNull().filter { estado.campana(it) == null }.map { Campana(it, "Campaña ${Codigos.formatear(it)}") }
+    val campanas = (estado.campanas + desconocidas).mapNotNull { k ->
+        val suyos = porCampana[k.codigo].orEmpty()
+        if (suyos.isEmpty() && k.dirigida) null else Seccion(k, null, suyos, k.codigo in estado.plegadas)
+    }
+    val porGrupo = porCampana[null].orEmpty().groupBy { grupos.grupoDe(it.personaje.id) }
+    val sueltos = grupos.campanas.mapNotNull { g -> porGrupo[g]?.let { Seccion(null, g, it, g.id in grupos.plegadas) } } +
+        listOfNotNull(porGrupo[null]?.let { Seccion(null, null, it, false) })
+    return campanas + sueltos
+}
+
+/** Cabecera de sección: icono, nombre y número de personajes; se pliega al tocarla. */
+@Composable
+private fun CabeceraSeccion(s: Seccion, onPlegar: (() -> Unit)?, onOlvidar: (() -> Unit)?) {
     val c = Marca.colores
-    var menu by remember { mutableStateOf(false) }
     Row(
         Modifier
             .fillMaxWidth()
@@ -334,191 +273,31 @@ private fun CabeceraCampana(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        if (s.campana != null) EscudoCampana(s.campana, 40.dp)
         // El título se lleva todo el espacio libre que necesite; los botones quedan a la derecha
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PlacaTitulo(titulo, Modifier.weight(1f, fill = false))
-            Text("$cuantos", style = Tipos.uiSm, color = c.tintaSuave)
+            PlacaTitulo(s.titulo, Modifier.weight(1f, fill = false))
+            Text("${s.personajes.size}", style = Tipos.uiSm, color = c.tintaSuave)
         }
-        if (onPlegar != null) {
+        if (onOlvidar != null) {
+            BotonIcono(onOlvidar, "Quitar la campaña ${s.titulo}") { IconoGlifo(Glifo.CERRAR, tamano = 14.dp, color = c.tintaSuave) }
+        } else if (onPlegar != null) {
             Icon(
-                if (plegada) Icons.Sharp.ExpandMore else Icons.Sharp.ExpandLess,
-                contentDescription = if (plegada) "Desplegar" else "Plegar",
+                if (s.plegada) Icons.Sharp.ExpandMore else Icons.Sharp.ExpandLess,
+                contentDescription = if (s.plegada) "Desplegar" else "Plegar",
                 tint = c.oro
             )
         }
-        if (onRenombrar != null && onDisolver != null) {
-            Box {
-                BotonIcono({ menu = true }, "Opciones de la campaña") { Icon(Icons.Sharp.MoreVert, null, Modifier.size(22.dp)) }
-                MenuHud(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("Renombrar", style = Tipos.ui, color = c.tinta) }, onClick = { menu = false; onRenombrar() })
-                    DropdownMenuItem(text = { Text("Disolver", style = Tipos.ui, color = c.sangre) }, onClick = { menu = false; onDisolver() })
-                }
-            }
-        }
     }
 }
 
-/** Elige la campaña de un personaje, o crea una nueva para él. */
-@Composable
-private fun MoverCampanaDialog(
-    personaje: Personaje,
-    actual: Campana?,
-    campanas: List<Campana>,
-    onElegir: (Long?) -> Unit,
-    onCrear: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var nueva by remember { mutableStateOf("") }
-    FormularioDialog(
-        titulo = "Campaña de ${personaje.nombre}",
-        onDismiss = onDismiss,
-        guardar = "Crear",
-        guardarActivo = nueva.isNotBlank(),
-        onGuardar = { onCrear(nueva); onDismiss() }
-    ) {
-        for (c in campanas) {
-            Opcion(actual?.id == c.id, { onElegir(c.id); onDismiss() }) { Text(c.nombre, style = Tipos.ui) }
-        }
-        Opcion(actual == null, { onElegir(null); onDismiss() }) { Text("Sin campaña", style = Tipos.ui) }
-        Campo(nueva, { nueva = it }, "Nueva campaña", marcador = "Nombre de la campaña")
-    }
-}
+/** Lo que se avisa antes de eliminar un personaje. */
+internal fun textoEliminar(nombre: String, conCuenta: Boolean): String =
+    if (conCuenta) "¿Eliminar a $nombre? Se borrará su ficha de tu cuenta y de todos tus dispositivos. Esta acción no se puede deshacer."
+    else "¿Eliminar a $nombre? Se borrará toda su ficha. Esta acción no se puede deshacer."
 
 @Composable
-private fun RenombrarCampanaDialog(campana: Campana, onGuardar: (String) -> Unit, onDismiss: () -> Unit) {
-    var nombre by remember { mutableStateOf(campana.nombre) }
-    FormularioDialog(
-        titulo = "Renombrar campaña",
-        onDismiss = onDismiss,
-        guardarActivo = nombre.isNotBlank(),
-        onGuardar = { onGuardar(nombre); onDismiss() }
-    ) {
-        Campo(nombre, { nombre = it }, "Nombre", enfocarAlAbrir = true)
-    }
-}
-
-/** Activa la sincronización de un personaje o muestra su código para vincularlo en otro dispositivo. */
-@Composable
-private fun SincronizarDialog(
-    personaje: Personaje,
-    codigo: String?,
-    onActivar: (onFin: () -> Unit) -> Unit,
-    onDesvincular: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    var activando by remember { mutableStateOf(false) }
-    val portapapeles = LocalClipboardManager.current
-    val aviso = rememberAviso()
-    val c = Marca.colores
-    if (codigo == null) {
-        Dialogo(
-            "Sincronizar",
-            onDismiss = onDismiss,
-            acciones = {
-                Boton("Cancelar", onDismiss, variante = Variante.DISCRETO)
-                Boton(if (activando) "Activando…" else "Activar", {
-                    activando = true
-                    onActivar { activando = false }
-                }, variante = Variante.DORADO, activo = !activando)
-            }
-        ) {
-            Text("Sincroniza la ficha de ${personaje.nombre} con tus otros dispositivos: lo que cambies en uno aparecerá en los demás.")
-            Text("Al activarla tendrás un código para vincular el personaje en el otro dispositivo.", style = Tipos.uiSm, color = c.tintaSuave)
-        }
-    } else {
-        val visible = Codigos.formatear(codigo)
-        Dialogo(
-            "Sincronizado",
-            onDismiss = onDismiss,
-            extra = {
-                Boton("Dejar de sincronizar", { onDesvincular(); onDismiss() }, variante = Variante.PELIGRO_DISCRETO)
-            },
-            acciones = {
-                Boton("Copiar", {
-                    portapapeles.setText(AnnotatedString(visible))
-                    aviso("Código copiado")
-                })
-                Boton("Cerrar", onDismiss, variante = Variante.DORADO)
-            }
-        ) {
-            Text("Para tener a ${personaje.nombre} en otro dispositivo, pulsa allí «Vincular personaje» y escribe este código:")
-            Text(visible, style = Tipos.tituloLg, color = c.oro, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 8.dp).align(Alignment.CenterHorizontally))
-            Text("Comparte el código solo con quien quieras que pueda ver y cambiar la ficha.", style = Tipos.uiSm, color = c.tintaSuave)
-        }
-    }
-}
-
-/** Une un personaje a la mesa de quien dirige, o lo saca de ella. */
-@Composable
-private fun MesaDialog(personaje: Personaje, onUnir: (codigo: String, onError: (String) -> Unit) -> Unit, onSalir: () -> Unit, onDismiss: () -> Unit) {
-    val mesa = personaje.mesa
-    if (mesa != null) {
-        Dialogo(
-            "Mesa de juego",
-            onDismiss = onDismiss,
-            extra = { Boton("Dejar la mesa", onSalir, variante = Variante.PELIGRO_DISCRETO) },
-            acciones = { Boton("Cerrar", onDismiss, variante = Variante.DORADO) }
-        ) {
-            Text("${personaje.nombre} está en la mesa ${Codigos.formatear(mesa)}. Las imágenes que envíe quien dirige se guardan en sus notas.")
-        }
-        return
-    }
-    var codigo by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
-    var uniendo by remember { mutableStateOf(false) }
-    FormularioDialog(
-        titulo = "Unirse a una mesa",
-        onDismiss = onDismiss,
-        guardar = if (uniendo) "Uniendo…" else "Unirse",
-        guardarActivo = Codigos.normalizar(codigo).length == Codigos.LARGO && !uniendo,
-        onGuardar = {
-            uniendo = true
-            onUnir(codigo) { mensaje ->
-                uniendo = false
-                error = mensaje
-            }
-        }
-    ) {
-        Text("Escribe el código que te dé quien dirige la partida. Las imágenes que envíe aparecerán en tu pantalla y en las notas de ${personaje.nombre}.")
-        Campo(codigo, { codigo = it; error = null }, "Código de la mesa", marcador = "XXXX-XXXX-XXXX", error = error, enfocarAlAbrir = true)
-    }
-}
-
-/** Pide un código de sincronización y descarga ese personaje. */
-@Composable
-private fun VincularDialog(onVincular: (codigo: String, onError: (String) -> Unit) -> Unit, onDismiss: () -> Unit) {
-    var codigo by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
-    var vinculando by remember { mutableStateOf(false) }
-    val completo = Codigos.normalizar(codigo).length == Codigos.LARGO
-    FormularioDialog(
-        titulo = "Vincular personaje",
-        onDismiss = onDismiss,
-        guardar = if (vinculando) "Vinculando…" else "Vincular",
-        guardarActivo = completo && !vinculando,
-        onGuardar = {
-            vinculando = true
-            error = null
-            onVincular(codigo) { mensaje ->
-                vinculando = false
-                error = mensaje
-            }
-        }
-    ) {
-        Text("Escribe el código que aparece en el otro dispositivo, en «Sincronizar» del personaje.")
-        Campo(
-            codigo,
-            { codigo = it; error = null },
-            "Código",
-            marcador = "XXXX-XXXX-XXXX",
-            error = error,
-            enfocarAlAbrir = true
-        )
-    }
-}
-
-@Composable
-private fun SinPersonajes(onNuevo: () -> Unit, onImportar: () -> Unit, onVincular: (() -> Unit)?) {
+private fun SinPersonajes(onNuevo: () -> Unit, onImportar: () -> Unit) {
     Box(Modifier.fillMaxSize().navigationBarsPadding(), contentAlignment = Alignment.Center) {
         EstadoVacio(
             "Bienvenido a la Marca del Este",
@@ -527,31 +306,28 @@ private fun SinPersonajes(onNuevo: () -> Unit, onImportar: () -> Unit, onVincula
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Boton("Crear personaje", onNuevo, variante = Variante.DORADO)
                 Boton("Importar personaje", onImportar)
-                if (onVincular != null) Boton("Vincular personaje", onVincular)
             }
         }
     }
 }
 
+/** La tarjeta de un personaje, con su menú: [menu] recibe la función que lo cierra. [grande]: para ventanas anchas. */
 @Composable
-private fun FilaPersonaje(
+fun TarjetaPersonaje(
     r: ResumenPersonaje,
     onClick: () -> Unit,
-    onExportar: () -> Unit,
-    onEliminar: () -> Unit,
-    onSincronizar: (() -> Unit)?,
-    onMesa: (() -> Unit)?,
-    onMover: () -> Unit
+    conJugador: Boolean = false,
+    grande: Boolean = false,
+    menu: @Composable (cerrar: () -> Unit) -> Unit
 ) {
     val p = r.personaje
-    var menu by remember { mutableStateOf(false) }
-    val c = Marca.colores
+    var abierto by remember { mutableStateOf(false) }
     val clase = Clases.porId(p.claseId)?.nombre ?: p.claseNombre.ifBlank { null }
     val especie = Especies.porId(p.especieId)?.nombre ?: p.especieNombre
     // Igual que en la cabecera de la ficha: «Druida · Semiorco · NV 1»
-    val linea = listOfNotNull(clase ?: "Sin clase", especie.ifBlank { null }, "NV ${p.nivel}").joinToString(" · ")
+    val linea = listOfNotNull(p.jugador.takeIf { conJugador && it.isNotBlank() }, clase ?: "Sin clase", especie.ifBlank { null }, "NV ${p.nivel}").joinToString(" · ")
     Box {
-        EntradaLista(
+        if (grande) EntradaGrande(
             nombre = p.nombre,
             retrato = remember(p.fotoPath) { modeloRetrato(p.fotoPath) },
             linea = linea,
@@ -559,23 +335,23 @@ private fun FilaPersonaje(
             pgMax = r.estado?.pgMaximos,
             llama = llamaDe(p.claseId),
             onClick = onClick,
-            onClickLargo = { menu = true },
-            onMenu = { menu = true },
+            onMenu = { abierto = true },
+            clave = p.id.toString()
+        ) else EntradaLista(
+            nombre = p.nombre,
+            retrato = remember(p.fotoPath) { modeloRetrato(p.fotoPath) },
+            linea = linea,
+            pg = r.estado?.pgActuales,
+            pgMax = r.estado?.pgMaximos,
+            llama = llamaDe(p.claseId),
+            onClick = onClick,
+            onClickLargo = { abierto = true },
+            onMenu = { abierto = true },
             clave = p.id.toString()
         )
         // El menú sale junto a los tres puntos, en la esquina de la tarjeta
         Box(Modifier.align(Alignment.TopEnd).padding(top = 48.dp, end = 16.dp)) {
-            MenuHud(expanded = menu, onDismissRequest = { menu = false }) {
-                if (onSincronizar != null) {
-                    DropdownMenuItem(text = { Text("Sincronizar", style = Tipos.ui, color = c.tinta) }, onClick = { menu = false; onSincronizar() })
-                }
-                if (onMesa != null) {
-                    DropdownMenuItem(text = { Text("Mesa de juego…", style = Tipos.ui, color = c.tinta) }, onClick = { menu = false; onMesa() })
-                }
-                DropdownMenuItem(text = { Text("Mover a campaña…", style = Tipos.ui, color = c.tinta) }, onClick = { menu = false; onMover() })
-                DropdownMenuItem(text = { Text("Exportar", style = Tipos.ui, color = c.tinta) }, onClick = { menu = false; onExportar() })
-                DropdownMenuItem(text = { Text("Eliminar", style = Tipos.ui, color = c.sangre) }, onClick = { menu = false; onEliminar() })
-            }
+            MenuHud(expanded = abierto, onDismissRequest = { abierto = false }) { menu { abierto = false } }
         }
     }
 }

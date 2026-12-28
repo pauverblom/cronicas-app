@@ -137,6 +137,58 @@ fun <T> Carrusel(
     }
 }
 
+/**
+ * Las mismas tarjetas, todas a la vista en filas centradas: para ventanas anchas, donde deslizar de una en una deja
+ * la mayor parte vacía. Las de una fila miden lo que la más alta.
+ */
+@Composable
+fun <T> RejillaTarjetas(
+    elementos: List<T>,
+    seleccionada: (T) -> Boolean,
+    onElegir: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    llama: ((T) -> Llama)? = null,
+    contenido: @Composable ColumnScope.(T) -> Unit
+) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val r = rejillaTarjetas(maxWidth, elementos.size)
+        Column {
+            elementos.chunked(r.columnas).forEach { FilaTarjetas(it, r, seleccionada, onElegir, llama, contenido) }
+        }
+    }
+}
+
+fun rejillaTarjetas(ancho: Dp, cuantas: Int) = rejillaGrande(ancho, cuantas, minimo = 280.dp, maximo = 400.dp, borde = 0.dp)
+
+/** Una fila de [RejillaTarjetas]. La última, si no está llena, también va centrada. */
+@Composable
+fun <T> FilaTarjetas(
+    fila: List<T>,
+    r: RejillaGrande,
+    seleccionada: (T) -> Boolean,
+    onElegir: (T) -> Unit,
+    llama: ((T) -> Llama)? = null,
+    contenido: @Composable ColumnScope.(T) -> Unit
+) {
+    SubcomposeLayout(Modifier.fillMaxWidth()) { limites ->
+        val hueco = 16.dp.roundToPx()
+        val celda = (limites.maxWidth - r.lado.roundToPx() * 2 - hueco * (r.columnas - 1)) / r.columnas
+        val deCelda = Constraints(minWidth = celda, maxWidth = celda)
+        val alto = subcompose("medicion") {
+            CompositionLocalProvider(LocalMidiendo provides true) {
+                fila.forEach { Tarjeta(it, elegida = false, onElegir = {}, Modifier, contenido) }
+            }
+        }.maxOf { it.measure(deCelda).height }
+        val tarjetas = subcompose("tarjetas") {
+            fila.forEach { Tarjeta(it, seleccionada(it), onElegir, Modifier.fillMaxHeight(), contenido, llama?.invoke(it)) }
+        }.map { it.measure(Constraints.fixed(celda, alto)) }
+        val inicio = (limites.maxWidth - celda * fila.size - hueco * (fila.size - 1)) / 2
+        layout(limites.maxWidth, alto) {
+            tarjetas.forEachIndexed { i, t -> t.place(inicio + i * (celda + hueco), 0) }
+        }
+    }
+}
+
 @Composable
 private fun <T> Tarjeta(
     elemento: T,

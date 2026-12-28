@@ -1,5 +1,17 @@
 package io.github.pauverblom.cronicas.ui.hoja
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
+import io.github.pauverblom.cronicas.ui.common.esAmplia
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
+import io.github.pauverblom.cronicas.ui.common.dosColumnas
+import io.github.pauverblom.cronicas.ui.common.RejillaCampos
+import io.github.pauverblom.cronicas.ui.hud.FilaAdaptable
+import androidx.compose.foundation.layout.FlowRow
 import io.github.pauverblom.cronicas.ui.plataforma.anchoVentanaDp
 import io.github.pauverblom.cronicas.ui.plataforma.rememberAviso
 import io.github.pauverblom.cronicas.ui.plataforma.rememberAbrirArchivo
@@ -13,9 +25,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -58,6 +70,7 @@ private const val LISTA_PROPIA = "propio"
 
 private enum class Vista(val titulo: String) { PREPARADOS("Preparados"), GRIMORIO("Conocidos"), CATALOGO("Catálogo") }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun MagiaTab(ui: HojaUi, vm: HojaViewModel) {
     var vista by rememberSaveable { mutableStateOf(Vista.PREPARADOS) }
@@ -66,32 +79,59 @@ fun MagiaTab(ui: HojaUi, vm: HojaViewModel) {
     val catalogo by vm.catalogoConjuros.collectAsState()
     val buscador = rememberBuscador(ui, vm)
 
-    // En pantallas anchas la lista no pasa de 820 dp, centrada (se puede desplazar desde cualquier parte)
-    val lado = ((anchoVentanaDp() - 820) / 2).coerceAtLeast(16).dp
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = lado, end = lado, top = 22.dp, bottom = 48.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        item(key = "espacios") {
-            Ventana("Espacios de conjuro") {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    ui.hoja.magia.forEach { m -> FilaEspacios(m, ui.conjuros, onForzar = { nivel -> forzar = m to nivel }) }
-                }
-                Boton("Descansar", { descanso = true }, Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp), variante = Variante.DORADO)
+    val espacios = @Composable {
+        Ventana("Espacios de conjuro") {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                ui.hoja.magia.forEach { m -> FilaEspacios(m, ui.conjuros, onForzar = { nivel -> forzar = m to nivel }) }
             }
+            Boton("Descansar", { descanso = true }, Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp), variante = Variante.DORADO)
         }
-        item(key = "vistas") {
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
-                Vista.entries.forEach { v -> Etiqueta(v.titulo, tono = if (vista == v) Tono.ORO else Tono.LISO, onClick = { vista = v }) }
-            }
+    }
+    val vistas = @Composable {
+        FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
+            Vista.entries.forEach { v -> Etiqueta(v.titulo, tono = if (vista == v) Tono.ORO else Tono.LISO, onClick = { vista = v }) }
         }
+    }
+    val lista: LazyStaggeredGridScope.() -> Unit = {
         when (vista) {
             Vista.PREPARADOS -> listaPreparados(ui, vm)
             Vista.GRIMORIO -> listaGrimorio(ui, vm)
             Vista.CATALOGO -> listaCatalogo(ui, vm, catalogo, buscador)
         }
-        item(key = "fin") { Spacer(Modifier.navigationBarsPadding()) }
+        item(key = "fin", span = StaggeredGridItemSpan.FullLine) { Spacer(Modifier.navigationBarsPadding()) }
+    }
+    if (esAmplia()) {
+        // Los espacios, siempre a la vista a la izquierda; los conjuros, en las columnas que quepan
+        Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            Column(
+                Modifier.weight(1f).widthIn(max = 620.dp).verticalScroll(rememberScrollState()).padding(top = 22.dp, bottom = 48.dp).navigationBarsPadding(),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) { espacios() }
+            Column(Modifier.weight(2f).padding(top = 14.dp)) {
+                vistas()
+                LazyVerticalStaggeredGrid(
+                    StaggeredGridCells.Adaptive(400.dp),
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 48.dp),
+                    verticalItemSpacing = 16.dp,
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    content = lista
+                )
+            }
+        }
+    } else {
+        // Sin llegar a tanto, una sola lista que no pasa de 820 dp, centrada (se puede desplazar desde cualquier parte)
+        val lado = ((anchoVentanaDp() - 820) / 2).coerceAtLeast(16).dp
+        LazyVerticalStaggeredGrid(
+            StaggeredGridCells.Fixed(1),
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = lado, end = lado, top = 22.dp, bottom = 48.dp),
+            verticalItemSpacing = 16.dp
+        ) {
+            item(key = "espacios") { espacios() }
+            item(key = "vistas") { vistas() }
+            lista()
+        }
     }
 
     if (descanso) {
@@ -151,10 +191,10 @@ private fun Vacio(texto: String) {
 }
 
 /** Conjuros preparados agrupados por nivel, una ventana por nivel con una casilla de llama por copia. */
-private fun androidx.compose.foundation.lazy.LazyListScope.listaPreparados(ui: HojaUi, vm: HojaViewModel) {
+private fun LazyStaggeredGridScope.listaPreparados(ui: HojaUi, vm: HojaViewModel) {
     val preparados = ui.conjuros.filter { it.cp.preparadoVeces > 0 }
     if (preparados.isEmpty()) {
-        item(key = "vacio") { Vacio("No hay conjuros preparados. Prepáralos desde «Conocidos».") }
+        item(key = "vacio", span = StaggeredGridItemSpan.FullLine) { Vacio("No hay conjuros preparados. Prepáralos desde «Conocidos».") }
         return
     }
     preparados.groupBy { it.cp.nivel }.toList().sortedBy { it.first }.forEach { (nivel, lista) ->
@@ -181,11 +221,12 @@ private fun FilaConjuro(nombre: String, sub: String?, acciones: @Composable () -
     var abierto by remember { mutableStateOf(false) }
     val c = Marca.colores
     Column(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).clickable(onClickLabel = if (abierto) "Plegar" else "Ver detalles") { abierto = !abierto }.padding(vertical = 6.dp)) {
+        FilaAdaptable({
+            Column(Modifier.fillMaxWidth().clickable(onClickLabel = if (abierto) "Plegar" else "Ver detalles") { abierto = !abierto }.padding(vertical = 6.dp)) {
                 Text(nombre, style = Tipos.ui, color = c.tinta)
                 sub?.let { Text(it, style = Tipos.caption, color = c.azulArcano) }
             }
+        }, espacio = 0.dp) {
             acciones()
         }
         if (abierto) Column(Modifier.padding(bottom = 12.dp)) { detalle() }
@@ -193,9 +234,9 @@ private fun FilaConjuro(nombre: String, sub: String?, acciones: @Composable () -
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.listaGrimorio(ui: HojaUi, vm: HojaViewModel) {
+private fun LazyStaggeredGridScope.listaGrimorio(ui: HojaUi, vm: HojaViewModel) {
     if (ui.conjuros.isEmpty()) {
-        item(key = "vacio") { Vacio("Aún no conoces conjuros. Añádelos desde el «Catálogo».") }
+        item(key = "vacio", span = StaggeredGridItemSpan.FullLine) { Vacio("Aún no conoces conjuros. Añádelos desde el «Catálogo».") }
         return
     }
     ui.conjuros.groupBy { it.cp.nivel }.toList().sortedBy { it.first }.forEach { (nivel, lista) ->
@@ -256,10 +297,10 @@ private fun rememberBuscador(ui: HojaUi, vm: HojaViewModel): Buscador {
     return b
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.listaCatalogo(ui: HojaUi, vm: HojaViewModel, catalogo: List<Conjuro>, b: Buscador) {
+private fun LazyStaggeredGridScope.listaCatalogo(ui: HojaUi, vm: HojaViewModel, catalogo: List<Conjuro>, b: Buscador) {
     val conocidos = ui.conjuros.map { it.cp.conjuroId }.toSet()
     val filtrados = b.filtrar(catalogo)
-    item(key = "buscador") {
+    item(key = "buscador", span = StaggeredGridItemSpan.FullLine) {
         Ventana("Catálogo", Modifier.padding(top = 14.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Campo(b.busqueda, { b.busqueda = it }, null, marcador = "Buscar conjuro")
@@ -267,10 +308,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.listaCatalogo(ui: Hoj
                     item { Etiqueta("Todos", tono = if (b.nivel == null) Tono.ORO else Tono.LISO, onClick = { b.nivel = null }) }
                     items((0..9).toList()) { n -> Etiqueta("$n", tono = if (b.nivel == n) Tono.ORO else Tono.LISO, onClick = { b.nivel = if (b.nivel == n) null else n }) }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (b.listas.isNotEmpty()) {
-                        Casilla(b.todas, { b.todas = it }, Modifier.weight(1f), etiqueta = "Incluir otras clases")
-                    } else Spacer(Modifier.weight(1f))
+                FilaAdaptable({
+                    if (b.listas.isNotEmpty()) Casilla(b.todas, { b.todas = it }, etiqueta = "Incluir otras clases")
+                }, espacio = 0.dp) {
                     Boton("Nuevo", { b.nuevo = true }, variante = Variante.DISCRETO)
                     Boton("CSV", { b.importarCsv() }, variante = Variante.DISCRETO, descripcion = "Importar conjuros de un CSV")
                 }
@@ -278,7 +318,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.listaCatalogo(ui: Hoj
         }
         if (b.nuevo) NuevoConjuroDialog(b.listas.firstOrNull(), onDismiss = { b.nuevo = false }) { c, n -> vm.crearConjuro(c, n); b.nuevo = false }
     }
-    if (filtrados.isEmpty()) item(key = "ninguno") { Vacio("Ningún conjuro coincide.") }
+    if (filtrados.isEmpty()) item(key = "ninguno", span = StaggeredGridItemSpan.FullLine) { Vacio("Ningún conjuro coincide.") }
     items(filtrados, key = { "c${it.id}" }) { c ->
         val n = b.nivelPara(c) ?: 0
         FilaConjuro(
@@ -301,22 +341,24 @@ private fun androidx.compose.foundation.lazy.LazyListScope.listaCatalogo(ui: Hoj
 fun NuevoConjuroDialog(lista: String?, onDismiss: () -> Unit, nombre: String = "", onGuardar: (Conjuro, Int) -> Unit) {
     var c by remember { mutableStateOf(Conjuro(nombre = nombre)) }
     var nivel by remember { mutableStateOf("1") }
-    FormularioDialog("Nuevo conjuro", onDismiss = onDismiss, guardarActivo = c.nombre.isNotBlank(), onGuardar = {
+    FormularioDialog("Nuevo conjuro", ancho = 760.dp, onDismiss = onDismiss, guardarActivo = c.nombre.isNotBlank(), onGuardar = {
         val n = (nivel.toIntOrNull() ?: 0).coerceIn(0, 9)
         onGuardar(c.copy(nombre = c.nombre.trim(), niveles = Conjuro.formatNiveles(mapOf((lista ?: LISTA_PROPIA) to n))), n)
     }) {
-        Campo(c.nombre, { c = c.copy(nombre = it) }, "Nombre")
-        CampoNumero(nivel, { nivel = it }, "Nivel (0-9)")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Campo(c.tl, { c = c.copy(tl = it) }, "TL", Modifier.weight(1f))
-            Campo(c.componentes, { c = c.copy(componentes = it) }, "Comp.", Modifier.weight(1f))
+        RejillaCampos {
+            Campo(c.nombre, { c = c.copy(nombre = it) }, "Nombre")
+            CampoNumero(nivel, { nivel = it }, "Nivel (0-9)")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Campo(c.tl, { c = c.copy(tl = it) }, "TL", Modifier.weight(1f))
+                Campo(c.componentes, { c = c.copy(componentes = it) }, "Comp.", Modifier.weight(1f))
+            }
+            Campo(c.alcance, { c = c.copy(alcance = it) }, "Alcance")
+            Campo(c.duracion, { c = c.copy(duracion = it) }, "Duración")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Campo(c.ts, { c = c.copy(ts = it) }, "TS", Modifier.weight(1f))
+                Campo(c.rc, { c = c.copy(rc = it) }, "RC", Modifier.weight(1f))
+            }
+            Campo(c.descripcion, { c = c.copy(descripcion = it) }, "Descripción", Modifier.dosColumnas(), unaLinea = false, minLineas = 3)
         }
-        Campo(c.alcance, { c = c.copy(alcance = it) }, "Alcance")
-        Campo(c.duracion, { c = c.copy(duracion = it) }, "Duración")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Campo(c.ts, { c = c.copy(ts = it) }, "TS", Modifier.weight(1f))
-            Campo(c.rc, { c = c.copy(rc = it) }, "RC", Modifier.weight(1f))
-        }
-        Campo(c.descripcion, { c = c.copy(descripcion = it) }, "Descripción", unaLinea = false, minLineas = 3)
     }
 }

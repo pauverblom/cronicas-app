@@ -1,5 +1,8 @@
 package io.github.pauverblom.cronicas.ui.hud
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.sharp.MoreVert
 import androidx.compose.material.icons.Icons
@@ -82,7 +85,8 @@ fun Retrato(modelo: Any?, nombre: String, llama: Llama, tamano: Dp, modifier: Mo
     val fase = if (anillo) rememberFaseFuego() else null
     // El aro que arde va en su propia capa (con sitio para el halo): su animación solo repinta el retrato,
     // no la ventana que lo contiene
-    val conCapa = if (anillo) Modifier.capa(lado = 14.dp, arriba = 14.dp, abajo = 14.dp, siempre = true) else Modifier
+    val margen = tamano * 0.04f + 14.dp
+    val conCapa = if (anillo) Modifier.capa(lado = margen, arriba = margen, abajo = margen, siempre = true) else Modifier
     Box(
         modifier
             .then(conCapa)
@@ -148,19 +152,64 @@ fun EntradaLista(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     nombre, style = TextStyle(fontFamily = Cinzel, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.03.em),
-                    color = c.tinta, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = if (clave != null) Modifier.textoCompartido("nombre-$clave") else Modifier
+                    color = c.tinta,
+                    modifier = (if (clave != null) Modifier.textoCompartido("nombre-$clave") else Modifier).encogido()
                 )
-                Text(linea, style = Tipos.uiSm, color = c.tintaSuave, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(linea, style = Tipos.uiSm, color = c.tintaSuave)
                 if (pg != null && pgMax != null) {
                     val color = colorEstadoPg(c, pg, pgMax)
-                    Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Medidor(if (pgMax > 0) pg.toFloat() / pgMax else 0f, SolidColor(color), Modifier.weight(1f), pequeno = true)
-                        Text("PG $pg/$pgMax", style = TextStyle(fontFamily = Cinzel, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em), color = color, maxLines = 1)
+                    BoxWithConstraints {
+                        // Sin sitio para una barra que diga algo, solo la cifra
+                        val cabeMedidor = maxWidth > 120.dp * LocalDensity.current.fontScale
+                        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (cabeMedidor) Medidor(if (pgMax > 0) pg.toFloat() / pgMax else 0f, SolidColor(color), Modifier.weight(1f), pequeno = true)
+                            Text("PG $pg/$pgMax", style = TextStyle(fontFamily = Cinzel, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em), color = color, maxLines = 1)
+                        }
                     }
                 }
             }
             if (onMenu != null) {
+                BotonIcono(onMenu, "Más acciones") { Icon(Icons.Sharp.MoreVert, null, Modifier.size(24.dp)) }
+            }
+        }
+    }
+}
+
+/** El personaje en una ventana ancha: la misma entrada, en vertical y con el retrato grande. */
+@Composable
+fun EntradaGrande(
+    nombre: String,
+    retrato: Any?,
+    linea: String,
+    pg: Int?,
+    pgMax: Int?,
+    llama: Llama,
+    onClick: () -> Unit,
+    onMenu: () -> Unit,
+    clave: String
+) {
+    val c = Marca.colores
+    Placa(Modifier.fillMaxWidth(), pintura = Pintura.Metal, onClick = onClick, onClickLargo = onMenu) {
+        Box {
+            Column(
+                Modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, top = 32.dp, bottom = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Retrato(retrato, nombre, llama, 168.dp, Modifier.compartido("retrato-$clave"))
+                Text(
+                    nombre, style = Tipos.tituloLg.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.03.em), color = c.tinta, textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 16.dp).textoCompartido("nombre-$clave").encogido(0.7f)
+                )
+                Text(linea, style = Tipos.ui, color = c.tintaSuave, textAlign = TextAlign.Center)
+                if (pg != null && pgMax != null) {
+                    val color = colorEstadoPg(c, pg, pgMax)
+                    Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Medidor(if (pgMax > 0) pg.toFloat() / pgMax else 0f, SolidColor(color), Modifier.weight(1f), pequeno = true)
+                        Text("PG $pg/$pgMax", style = TextStyle(fontFamily = Cinzel, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em), color = color, maxLines = 1)
+                    }
+                }
+            }
+            Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) {
                 BotonIcono(onMenu, "Más acciones") { Icon(Icons.Sharp.MoreVert, null, Modifier.size(24.dp)) }
             }
         }
@@ -272,24 +321,45 @@ fun DescripcionTarjeta(texto: String) {
     Text(texto, style = Tipos.lore.copy(fontSize = 15.sp, lineHeight = 22.sp), color = Marca.colores.tintaSuave, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
 }
 
-/** Lista de datos de una tarjeta: etiqueta en versalitas de oro y valor. */
+/** Lista de datos de una tarjeta: etiqueta en versalitas de oro y valor, debajo de ella si no hay ancho para los dos. */
 @Composable
 fun DatosTarjeta(datos: List<Pair<String, String>>) {
-    val c = Marca.colores
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        datos.forEach { (k, v) ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Las etiquetas largas («Característica principal») bajan de línea antes que estrujar el valor
-                Text(k.uppercase(), style = TextStyle(fontFamily = Cinzel, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.1.em), color = c.oro, modifier = Modifier.padding(top = 1.dp).widthIn(max = 120.dp))
-                Text(v, style = Tipos.uiSm.copy(fontSize = 13.sp, lineHeight = 18.sp), color = c.tinta, modifier = Modifier.weight(1f))
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        val apilados = maxWidth < 230.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+        Column(verticalArrangement = Arrangement.spacedBy(if (apilados) 8.dp else 4.dp)) {
+            datos.forEach { (k, v) ->
+                if (apilados) Column {
+                    EtiquetaDato(k)
+                    ValorDato(v)
+                } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Las etiquetas largas («Característica principal») bajan de línea antes que estrujar el valor
+                    EtiquetaDato(k, Modifier.padding(top = 1.dp).widthIn(max = 120.dp))
+                    ValorDato(v, Modifier.weight(1f))
+                }
             }
         }
     }
 }
 
+@Composable
+private fun EtiquetaDato(texto: String, modifier: Modifier = Modifier) {
+    Text(
+        texto.uppercase(),
+        style = TextStyle(fontFamily = Cinzel, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.1.em),
+        color = Marca.colores.oro,
+        modifier = modifier.encogido()
+    )
+}
+
+@Composable
+private fun ValorDato(texto: String, modifier: Modifier = Modifier) {
+    Text(texto, style = Tipos.uiSm.copy(fontSize = 13.sp, lineHeight = 18.sp), color = Marca.colores.tinta, modifier = modifier)
+}
+
 // ── Mecha del asistente (WizardFuse) ──
 
 /** El progreso del asistente como una mecha que arde: lo quemado brilla con el fuego de la clase y la chispa parpadea. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun MechaPasos(paso: Int, total: Int, titulo: String, llama: Llama, modifier: Modifier = Modifier) {
     val c = Marca.colores
@@ -299,9 +369,9 @@ fun MechaPasos(paso: Int, total: Int, titulo: String, llama: Llama, modifier: Mo
         rememberInfiniteTransition(label = "chispa").animateFloat(0.75f, 1.1f, infiniteRepeatable(tween(350), RepeatMode.Reverse), label = "parpadeo")
     } else null
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.Bottom) {
+        FlowRow {
             Text("Paso $paso de $total: ", style = Tipos.uiSm, color = c.tintaSuave)
-            Text(titulo, style = TextStyle(fontFamily = Cinzel, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em), color = c.tinta)
+            Text(titulo, style = TextStyle(fontFamily = Cinzel, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em), color = c.tinta, modifier = Modifier.encogido())
         }
         Canvas(Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(16.dp).semantics { contentDescription = "Paso $paso de $total" }) {
             val d = density

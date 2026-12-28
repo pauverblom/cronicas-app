@@ -324,3 +324,7 @@ private fun cssColor(c: Color): String {
     val argb = c.toArgb()
     return "rgba(${argb shr 16 and 0xFF}, ${argb shr 8 and 0xFF}, ${argb and 0xFF}, ${(argb ushr 24) / 255f})"
 }
+
+/** Lee un archivo elegido desde un componente, sin pasar por un ViewModel. */
+@Composable
+fun rememberLeerArchivo(): suspend (Archivo) -> ByteArray = remember { { archivo -> archivo.bytes } }

@@ -31,25 +31,22 @@ class SincronizadorImagenes(
     private val enCurso = mutableSetOf<String>()
     private val mutex = Mutex()
 
+    private fun hashes(notas: List<Nota>) = notas.flatMap { it.listaImagenes }.map { it.hash }.distinct()
+
     /** Sube las imágenes de [notas] que falten en la nube y baja las que falten aquí. No espera a que acabe. */
     fun revisar(codigo: String, notas: List<Nota>) {
-        for (hash in notas.flatMap { it.listaImagenes }.map { it.hash }.distinct()) {
+        for (hash in hashes(notas)) {
             val clave = "$codigo/$hash"
             scope.launch {
                 mutex.withLock { if (!enCurso.add(clave)) return@launch }
                 try {
                     val local = almacen.leer(hash)
-                    val subida = mutex.withLock { clave in subidas }
-                    if (local == null) {
+                    if (local != null) {
+                        subirSiFalta(codigo, hash, local)
+                    } else {
                         // Se comprueba al guardarla: si lo que llega no es lo que dice su hash, no se marca
                         val bytes = nube.bajar(codigo, hash) ?: return@launch
-                        if (almacen.guardar(bytes) != hash) return@launch
-                    } else if (!subida) {
-                        nube.subir(codigo, hash, local)
-                    }
-                    if (!subida) mutex.withLock {
-                        subidas.add(clave)
-                        guardarSubidas(subidas.toSet())
+                        if (almacen.guardar(bytes) == hash) marcarSubida(clave)
                     }
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     // Un tiempo de espera agotado también llega aquí: se reintenta con el siguiente cambio
@@ -60,5 +57,21 @@ class SincronizadorImagenes(
                 }
             }
         }
+    }
+
+    /** Sube las imágenes de [notas] que falten en la nube y espera a que estén. Falla si alguna no se puede subir. */
+    suspend fun subirTodas(codigo: String, notas: List<Nota>) {
+        for (hash in hashes(notas)) almacen.leer(hash)?.let { subirSiFalta(codigo, hash, it) }
+    }
+
+    private suspend fun subirSiFalta(codigo: String, hash: String, bytes: ByteArray) {
+        val clave = "$codigo/$hash"
+        if (mutex.withLock { clave in subidas }) return
+        nube.subir(codigo, hash, bytes)
+        marcarSubida(clave)
+    }
+
+    private suspend fun marcarSubida(clave: String) = mutex.withLock {
+        if (subidas.add(clave)) guardarSubidas(subidas.toSet())
     }
 }

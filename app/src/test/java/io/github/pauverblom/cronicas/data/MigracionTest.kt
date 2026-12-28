@@ -90,6 +90,21 @@ class MigracionTest {
         }
     }
 
+    @Test
+    fun deLaDiezLasNotasQuedanFueraDeLasCarpetas() = runBlocking {
+        crearVersion(10) { db, esquema ->
+            db.execSQL(esquema.insertMinimo("personaje", mapOf("id" to "1", "nombre" to "'Ghitano'")))
+            db.execSQL(esquema.insertMinimo("nota", mapOf("id" to "3", "personajeId" to "1", "titulo" to "'Pista'", "timestamp" to "7", "uid" to "'a1'", "orden" to "2")))
+        }
+
+        val db = AppDatabase.getInstance(ctx)
+        try {
+            assertEquals(listOf(Nota(id = 3, personajeId = 1, titulo = "Pista", timestamp = 7, uid = "a1", orden = 2)), db.notaDao().getAll(1))
+        } finally {
+            db.close()
+        }
+    }
+
     /** Las sentencias de un esquema exportado por Room (app/schemas). */
     private class Esquema(archivo: File) {
         private val bd = Json.parseToJsonElement(archivo.readText()).jsonObject.getValue("database").jsonObject

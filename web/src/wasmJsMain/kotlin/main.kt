@@ -1,3 +1,8 @@
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
@@ -17,21 +22,25 @@ import io.github.pauverblom.cronicas.CronicasApp
 import io.github.pauverblom.cronicas.data.AjustesRepository
 import io.github.pauverblom.cronicas.data.Almacen
 import io.github.pauverblom.cronicas.data.AlmacenImagenes
-import io.github.pauverblom.cronicas.data.CampanasRepository
+import io.github.pauverblom.cronicas.data.GruposRepository
 import io.github.pauverblom.cronicas.data.Repository
 import io.github.pauverblom.cronicas.data.catalogoConjurosDesdeJson
-import io.github.pauverblom.cronicas.data.mesa.GuardadoMesas
-import io.github.pauverblom.cronicas.data.mesa.Mesas
-import io.github.pauverblom.cronicas.data.mesa.NubeMesasWeb
+import io.github.pauverblom.cronicas.data.campana.Campanas
+import io.github.pauverblom.cronicas.data.campana.CampanasGuardadas
+import io.github.pauverblom.cronicas.data.campana.NubeCampanasWeb
+import io.github.pauverblom.cronicas.data.cuenta.Cuenta
+import io.github.pauverblom.cronicas.data.cuenta.NubeCuentaWeb
 import io.github.pauverblom.cronicas.data.sync.Sincronizador
 import io.github.pauverblom.cronicas.ui.AppNavigation
 import io.github.pauverblom.cronicas.ui.hud.Noche
-import io.github.pauverblom.cronicas.ui.mesa.ImagenRecibidaHost
+import io.github.pauverblom.cronicas.ui.campana.ImagenRecibidaHost
+import io.github.pauverblom.cronicas.ui.cuenta.ConCuenta
 import io.github.pauverblom.cronicas.ui.plataforma.AvisoHost
 import io.github.pauverblom.cronicas.ui.theme.CronicasMarcaTheme
 import io.github.pauverblom.cronicas.ui.theme.FuentesWeb
 import io.github.pauverblom.cronicas.web.Nube
 import io.github.pauverblom.cronicas.web.jsListo
+import io.github.pauverblom.cronicas.web.jsTactil
 import io.github.pauverblom.cronicas.web.recursos.Res
 import kotlinx.browser.document
 import kotlinx.coroutines.MainScope
@@ -50,39 +59,58 @@ fun main() {
         val imagenes = AlmacenImagenes()
         val nube = Nube.disponible()
         val sincronizador = Sincronizador(almacen, nube, scope, imagenes)
+        val campanas = Campanas(repository, imagenes, NubeCampanasWeb(nube), sincronizador, CampanasGuardadas(), scope)
         val app = CronicasApp(
             repository = repository,
             ajustes = AjustesRepository(),
             sincronizador = sincronizador,
-            campanas = CampanasRepository(),
+            grupos = GruposRepository(),
             imagenes = imagenes,
-            mesas = Mesas(repository, imagenes, NubeMesasWeb(nube), GuardadoMesas(), sincronizador::ponerAlDia, scope)
+            campanas = campanas,
+            cuenta = Cuenta(repository, NubeCuentaWeb(nube), sincronizador, campanas, scope)
         )
         app.sincronizador.iniciar()
-        app.mesas.iniciar()
+        app.campanas.iniciar()
+        app.cuenta.iniciar()
         jsListo()
         // En #app, que deja libre la barra de estado y el indicador de inicio (ver index.html)
         ComposeViewport(document.getElementById("app")!!) {
             setSingletonImageLoaderFactory { contexto ->
                 ImageLoader.Builder(contexto).components { add(KtorNetworkFetcherFactory()) }.build()
             }
-            val ajustes by app.ajustes.ajustes.collectAsState(initial = app.ajustes.actuales)
-            CronicasMarcaTheme(ajustes) {
-                // La app aparece fundiéndose y creciendo un poco. Además deja preparado en la GPU lo que necesitan las
-                // capas translúcidas y escaladas, que si no se prepararía al abrir la primera ficha, en plena transición
-                val aparicion = remember { Animatable(0f) }
-                LaunchedEffect(Unit) { aparicion.animateTo(1f, tween(350)) }
-                Box(Modifier.fillMaxSize().graphicsLayer {
-                    alpha = aparicion.value
-                    val e = 0.97f + 0.03f * aparicion.value
-                    scaleX = e
-                    scaleY = e
-                }) {
-                    Noche { AppNavigation(app, ajustes) }
+            EscalaVentana {
+                val ajustes by app.ajustes.ajustes.collectAsState(initial = app.ajustes.actuales)
+                CronicasMarcaTheme(ajustes) {
+                    // La app aparece fundiéndose y creciendo un poco. Además deja preparado en la GPU lo que necesitan las
+                    // capas translúcidas y escaladas, que si no se prepararía al abrir la primera ficha, en plena transición
+                    val aparicion = remember { Animatable(0f) }
+                    LaunchedEffect(Unit) { aparicion.animateTo(1f, tween(350)) }
+                    Box(Modifier.fillMaxSize().graphicsLayer {
+                        alpha = aparicion.value
+                        val e = 0.97f + 0.03f * aparicion.value
+                        scaleX = e
+                        scaleY = e
+                    }) {
+                        Noche { ConCuenta(app.cuenta) { AppNavigation(app, ajustes) } }
+                    }
+                    ImagenRecibidaHost(app.campanas)
                 }
-                ImagenRecibidaHost(app.mesas)
+                AvisoHost()
             }
-            AvisoHost()
         }
     }
+}
+
+/**
+ * En ventanas mayores que un monitor corriente, todo crece con ellas: si no, el contenido se queda pequeño en medio de
+ * la pantalla. En las táctiles no: el editor nativo de los campos se coloca encima con las medidas de la página.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun EscalaVentana(contenido: @Composable () -> Unit) {
+    if (jsTactil()) return contenido()
+    val ventana = LocalWindowInfo.current.containerSize
+    val base = LocalDensity.current
+    val escala = minOf(ventana.width / base.density / 1760f, ventana.height / base.density / 1000f).coerceIn(1f, 1.6f)
+    CompositionLocalProvider(LocalDensity provides Density(base.density * escala, base.fontScale), content = contenido)
 }

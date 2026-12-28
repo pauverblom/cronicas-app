@@ -6,12 +6,14 @@ import io.github.pauverblom.cronicas.data.AjustesRepository
 import io.github.pauverblom.cronicas.data.AlmacenImagenes
 import io.github.pauverblom.cronicas.data.AppDatabase
 import io.github.pauverblom.cronicas.data.AvisoActualizaciones
-import io.github.pauverblom.cronicas.data.CampanasRepository
+import io.github.pauverblom.cronicas.data.GruposRepository
 import io.github.pauverblom.cronicas.data.Repository
 import io.github.pauverblom.cronicas.data.SeedData
-import io.github.pauverblom.cronicas.data.mesa.GuardadoMesas
-import io.github.pauverblom.cronicas.data.mesa.Mesas
-import io.github.pauverblom.cronicas.data.mesa.NubeMesasFirestore
+import io.github.pauverblom.cronicas.data.campana.Campanas
+import io.github.pauverblom.cronicas.data.campana.CampanasGuardadas
+import io.github.pauverblom.cronicas.data.campana.NubeCampanasFirestore
+import io.github.pauverblom.cronicas.data.cuenta.Cuenta
+import io.github.pauverblom.cronicas.data.cuenta.NubeCuentaFirebase
 import io.github.pauverblom.cronicas.data.sync.Sincronizador
 import io.github.pauverblom.cronicas.ui.foto.Retratos
 import io.github.pauverblom.cronicas.ui.common.Ilustraciones
@@ -38,10 +40,13 @@ class CronicasApp : Application() {
     lateinit var imagenes: AlmacenImagenes
         private set
 
-    lateinit var mesas: Mesas
+    lateinit var campanas: Campanas
         private set
 
-    lateinit var campanas: CampanasRepository
+    lateinit var cuenta: Cuenta
+        private set
+
+    lateinit var grupos: GruposRepository
         private set
 
     lateinit var actualizador: Actualizador
@@ -54,13 +59,15 @@ class CronicasApp : Application() {
         database = AppDatabase.getInstance(this)
         repository = Repository(database)
         ajustes = AjustesRepository(this)
-        campanas = CampanasRepository(this)
+        grupos = GruposRepository(this)
         Ilustraciones.cargar(assets)
         imagenes = AlmacenImagenes(File(filesDir, "imagenes"))
         sincronizador = Sincronizador(this, repository, Retratos.directorio(this), imagenes)
         sincronizador.iniciar()
-        mesas = Mesas(repository, imagenes, NubeMesasFirestore(this), GuardadoMesas(this), sincronizador::ponerAlDia, appScope)
-        mesas.iniciar()
+        campanas = Campanas(repository, imagenes, NubeCampanasFirestore(this), sincronizador, CampanasGuardadas(this), appScope)
+        campanas.iniciar()
+        cuenta = Cuenta(repository, NubeCuentaFirebase(this), sincronizador, campanas, appScope)
+        cuenta.iniciar()
         actualizador = Actualizador(this)
         appScope.launch {
             SeedData.seedIfEmpty(repository, assets)

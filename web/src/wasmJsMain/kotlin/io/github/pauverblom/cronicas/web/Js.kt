@@ -113,14 +113,43 @@ object ImagenesDb {
 @JsFun("() => window.cronicasNubeLista")
 private external fun jsNubeLista(): Promise<JsAny?>
 
-@JsFun("() => window.cronicasNube.sesion()")
-private external fun jsNubeSesion(): Promise<JsAny?>
+@JsFun("() => window.cronicasNube.conSesion()")
+private external fun jsNubeConSesion(): Boolean
+
+@JsFun("(cb) => window.cronicasNube.escucharSesion(cb)")
+private external fun jsNubeEscucharSesion(cb: (String) -> Unit)
+
+@JsFun("() => window.cronicasNube.entrar()")
+private external fun jsNubeEntrar(): Promise<JsString?>
+
+@JsFun("() => window.cronicasNube.salir()")
+private external fun jsNubeSalir(): Promise<JsAny?>
+
+@JsFun("() => window.cronicasNube.olvidar()")
+private external fun jsNubeOlvidar(): Promise<JsAny?>
+
+@JsFun("(cb, f) => window.cronicasNube.escucharMisPersonajes(cb, f)")
+private external fun jsNubeEscucharMisPersonajes(cb: (String) -> Unit, alFallar: (String) -> Unit): Int
+
+@JsFun("(c, k) => window.cronicasNube.reclamar(c, k)")
+private external fun jsNubeReclamar(codigo: String, campana: String?): Promise<JsAny?>
+
+@JsFun("(c, i) => window.cronicasNube.borrarPersonaje(c, i)")
+private external fun jsNubeBorrarPersonaje(codigo: String, imagenes: String)
+
+@JsFun("() => window.cronicasNube.esperarEnvios()")
+private external fun jsNubeEsperarEnvios(): Promise<JsAny?>
+
+@JsFun("(cb, f) => window.cronicasNube.escucharDirigidas(cb, f)")
+private external fun jsNubeEscucharDirigidas(cb: (String) -> Unit, alFallar: (String) -> Unit): Int
 
 @JsFun("(c) => window.cronicasNube.leer(c)")
 private external fun jsNubeLeer(codigo: String): Promise<JsString?>
 
-@JsFun("(c, f, d, h) => window.cronicasNube.escribir(c, f, d, h)")
-private external fun jsNubeEscribir(codigo: String, formato: Int, datos: String, retratoHash: String)
+@JsFun("(c, f, d, h, k, n, r) => window.cronicasNube.escribir(c, f, d, h, k, n, r)")
+private external fun jsNubeEscribir(
+    codigo: String, formato: Int, datos: String, retratoHash: String, campana: String?, nueva: Boolean, retrato: String?
+)
 
 @JsFun("(c, cb) => window.cronicasNube.escuchar(c, cb)")
 private external fun jsNubeEscuchar(codigo: String, cb: (String) -> Unit): Int
@@ -131,20 +160,35 @@ private external fun jsNubeDejar(id: Int)
 @JsFun("(c) => window.cronicasNube.leerRetrato(c)")
 private external fun jsNubeLeerRetrato(codigo: String): Promise<JsString?>
 
-@JsFun("(c, h, i) => window.cronicasNube.escribirRetrato(c, h, i)")
-private external fun jsNubeEscribirRetrato(codigo: String, hash: String, imagen: String?)
-
 @JsFun("(c, h, i) => window.cronicasNube.subirImagen(c, h, i)")
 private external fun jsNubeSubirImagen(codigo: String, hash: String, imagen: String): Promise<JsAny?>
 
 @JsFun("(c, h) => window.cronicasNube.bajarImagen(c, h)")
 private external fun jsNubeBajarImagen(codigo: String, hash: String): Promise<JsString?>
 
-@JsFun("(c, n) => window.cronicasNube.crearMesa(c, n)")
-private external fun jsNubeCrearMesa(codigo: String, nombre: String): Promise<JsAny?>
+@JsFun("(c, d) => window.cronicasNube.crearCampana(c, d)")
+private external fun jsNubeCrearCampana(codigo: String, datos: String): Promise<JsAny?>
 
-@JsFun("(c) => window.cronicasNube.nombreMesa(c)")
-private external fun jsNubeNombreMesa(codigo: String): Promise<JsString?>
+@JsFun("(c, d) => window.cronicasNube.actualizarCampana(c, d)")
+private external fun jsNubeActualizarCampana(codigo: String, datos: String): Promise<JsAny?>
+
+@JsFun("(c) => window.cronicasNube.borrarCampana(c)")
+private external fun jsNubeBorrarCampana(codigo: String): Promise<JsAny?>
+
+@JsFun("(c) => window.cronicasNube.leerCampana(c)")
+private external fun jsNubeLeerCampana(codigo: String): Promise<JsString?>
+
+@JsFun("(c, cb, f) => window.cronicasNube.escucharCampana(c, cb, f)")
+private external fun jsNubeEscucharCampana(codigo: String, cb: (String) -> Unit, alFallar: (String) -> Unit): Int
+
+@JsFun("(c, p, n, j) => window.cronicasNube.inscribir(c, p, n, j)")
+private external fun jsNubeInscribir(codigo: String, personaje: String, nombre: String, jugador: String): Promise<JsAny?>
+
+@JsFun("(c, p) => window.cronicasNube.darDeBaja(c, p)")
+private external fun jsNubeDarDeBaja(codigo: String, personaje: String): Promise<JsAny?>
+
+@JsFun("(c, cb, f) => window.cronicasNube.escucharPersonajes(c, cb, f)")
+private external fun jsNubeEscucharPersonajes(codigo: String, cb: (String) -> Unit, alFallar: (String) -> Unit): Int
 
 @JsFun("(c, t, i, w, h) => window.cronicasNube.enviarImagen(c, t, i, w, h)")
 private external fun jsNubeEnviarImagen(codigo: String, titulo: String, imagen: String, ancho: Int, alto: Int): Promise<JsAny?>
@@ -152,8 +196,8 @@ private external fun jsNubeEnviarImagen(codigo: String, titulo: String, imagen: 
 @JsFun("(c, i) => window.cronicasNube.borrarImagen(c, i)")
 private external fun jsNubeBorrarImagen(codigo: String, id: String): Promise<JsAny?>
 
-@JsFun("(c, d, cb, f) => window.cronicasNube.escucharMesa(c, d, cb, f)")
-private external fun jsNubeEscucharMesa(codigo: String, desde: Double, cb: (String) -> Unit, alFallar: (String) -> Unit): Int
+@JsFun("(c, d, cb, f) => window.cronicasNube.escucharImagenes(c, d, cb, f)")
+private external fun jsNubeEscucharImagenes(codigo: String, desde: Double, cb: (String) -> Unit, alFallar: (String) -> Unit): Int
 
 @JsFun("(c) => window.cronicasNube.leerConfirmada(c)")
 private external fun jsNubeLeerConfirmada(codigo: String): Promise<JsString?>
@@ -163,14 +207,36 @@ object Nube {
     /** Espera a nube.js (como mucho 15 s, por si el SDK no se puede descargar). */
     suspend fun disponible(): Boolean = withTimeoutOrNull(15_000) { jsNubeLista().await<JsAny?>() } != null
 
-    suspend fun sesion() {
-        jsNubeSesion().await<JsAny?>()
-    }
+    // Cuenta
+    fun exigirSesion() = check(jsNubeConSesion()) { "No se ha entrado con ninguna cuenta" }
 
-    /** JSON {"formato", "datos", "retratoHash"} del servidor, o null si no existe. */
+    /** [cb] recibe un JSON {"uid", "nombre", "correo"}, o un texto vacío si no se ha entrado. */
+    fun escucharSesion(cb: (String) -> Unit) = jsNubeEscucharSesion(cb)
+
+    /**
+     * Abre ya la ventana de Google (dentro del toque del usuario: si no, el navegador la bloquea) y devuelve una función
+     * que espera a que acabe. Da null si ha ido bien, o el código del error de Firebase.
+     */
+    fun entrar(): suspend () -> String? {
+        val promesa = jsNubeEntrar()
+        return { promesa.await<JsString?>()?.toString() }
+    }
+    suspend fun salir() { jsNubeSalir().await<JsAny?>() }
+    /** Borra lo que Firestore guarda en este navegador y recarga la página. */
+    suspend fun olvidar() { jsNubeOlvidar().await<JsAny?>() }
+    /** [cb] recibe un JSON con los personajes de la cuenta: código → si se ha borrado. */
+    fun escucharMisPersonajes(cb: (String) -> Unit, alFallar: (String) -> Unit): Int = jsNubeEscucharMisPersonajes(cb, alFallar)
+    suspend fun reclamar(codigo: String, campana: String?) { jsNubeReclamar(codigo, campana).await<JsAny?>() }
+    /** [imagenes]: JSON con los hashes de las imágenes de sus notas. */
+    fun borrarPersonaje(codigo: String, imagenes: String) = jsNubeBorrarPersonaje(codigo, imagenes)
+    suspend fun esperarEnvios() { jsNubeEsperarEnvios().await<JsAny?>() }
+
+    /** JSON {"formato", "datos", "retratoHash", "borrado", "dueno", "esMio"} del servidor, o null si no existe. */
     suspend fun leer(codigo: String): String? = jsNubeLeer(codigo).await<JsString?>()?.toString()
 
-    fun escribir(codigo: String, formato: Int, datos: String, retratoHash: String) = jsNubeEscribir(codigo, formato, datos, retratoHash)
+    /** [nueva]: la crea a nombre de la cuenta. [retrato]: JSON como el de [leerRetrato], o null si no ha cambiado. */
+    fun escribir(codigo: String, formato: Int, datos: String, retratoHash: String, campana: String?, nueva: Boolean, retrato: String?) =
+        jsNubeEscribir(codigo, formato, datos, retratoHash, campana, nueva, retrato)
 
     fun escuchar(codigo: String, cb: (String) -> Unit): Int = jsNubeEscuchar(codigo, cb)
 
@@ -179,8 +245,6 @@ object Nube {
     /** JSON {"hash", "imagen"}, o null si no hay retrato. */
     suspend fun leerRetrato(codigo: String): String? = jsNubeLeerRetrato(codigo).await<JsString?>()?.toString()
 
-    fun escribirRetrato(codigo: String, hash: String, imagen: String?) = jsNubeEscribirRetrato(codigo, hash, imagen)
-
     /** Como [leer], pero null también si hay cambios propios que el servidor aún no ha confirmado. */
     suspend fun leerConfirmada(codigo: String): String? = jsNubeLeerConfirmada(codigo).await<JsString?>()?.toString()
 
@@ -188,16 +252,32 @@ object Nube {
     suspend fun subirImagen(codigo: String, hash: String, imagen: String) { jsNubeSubirImagen(codigo, hash, imagen).await<JsAny?>() }
     suspend fun bajarImagen(codigo: String, hash: String): String? = jsNubeBajarImagen(codigo, hash).await<JsString?>()?.toString()
 
-    // Mesas
-    suspend fun crearMesa(codigo: String, nombre: String) { jsNubeCrearMesa(codigo, nombre).await<JsAny?>() }
-    suspend fun nombreMesa(codigo: String): String? = jsNubeNombreMesa(codigo).await<JsString?>()?.toString()
+    // Campañas. Los datos van en JSON {"nombre", "icono", "color", "imagen"}, y al leerlos también "codigo" y "dirigida";
+    // lo que se escucha se deja con [dejar]
+    suspend fun crearCampana(codigo: String, datos: String) { jsNubeCrearCampana(codigo, datos).await<JsAny?>() }
+    suspend fun actualizarCampana(codigo: String, datos: String) { jsNubeActualizarCampana(codigo, datos).await<JsAny?>() }
+    suspend fun borrarCampana(codigo: String) { jsNubeBorrarCampana(codigo).await<JsAny?>() }
+    suspend fun leerCampana(codigo: String): String? = jsNubeLeerCampana(codigo).await<JsString?>()?.toString()
+    /** [cb] recibe los datos, o un texto vacío si la campaña no existe. */
+    fun escucharCampana(codigo: String, cb: (String) -> Unit, alFallar: (String) -> Unit): Int = jsNubeEscucharCampana(codigo, cb, alFallar)
+
+    /** [cb] recibe un JSON con la lista de campañas que dirige la cuenta. */
+    fun escucharDirigidas(cb: (String) -> Unit, alFallar: (String) -> Unit): Int = jsNubeEscucharDirigidas(cb, alFallar)
+
+    suspend fun inscribir(codigo: String, personaje: String, nombre: String, jugador: String) {
+        jsNubeInscribir(codigo, personaje, nombre, jugador).await<JsAny?>()
+    }
+    suspend fun darDeBaja(codigo: String, personaje: String) { jsNubeDarDeBaja(codigo, personaje).await<JsAny?>() }
+    /** [cb] recibe un JSON con los códigos de los personajes de otras cuentas. */
+    fun escucharPersonajes(codigo: String, cb: (String) -> Unit, alFallar: (String) -> Unit): Int = jsNubeEscucharPersonajes(codigo, cb, alFallar)
+
     suspend fun enviarImagen(codigo: String, titulo: String, imagen: String, ancho: Int, alto: Int) {
         jsNubeEnviarImagen(codigo, titulo, imagen, ancho, alto).await<JsAny?>()
     }
     suspend fun borrarImagen(codigo: String, id: String) { jsNubeBorrarImagen(codigo, id).await<JsAny?>() }
-    /** [cb] recibe un JSON con la lista de imágenes. Se deja con [dejar]. */
-    fun escucharMesa(codigo: String, desde: Long, cb: (String) -> Unit, alFallar: (String) -> Unit): Int =
-        jsNubeEscucharMesa(codigo, desde.toDouble(), cb, alFallar)
+    /** [cb] recibe un JSON con la lista de imágenes. */
+    fun escucharImagenes(codigo: String, desde: Long, cb: (String) -> Unit, alFallar: (String) -> Unit): Int =
+        jsNubeEscucharImagenes(codigo, desde.toDouble(), cb, alFallar)
 }
 
 // ── Editor nativo de los campos (ayudas.js, cronicasEditor) ──

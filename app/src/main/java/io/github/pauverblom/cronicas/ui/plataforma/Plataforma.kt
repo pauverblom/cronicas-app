@@ -12,6 +12,7 @@ import android.app.Application
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -53,6 +54,13 @@ fun rememberAviso(): Aviso {
     return remember(context) {
         Aviso { texto, largo -> Toast.makeText(context, texto, if (largo) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show() }
     }
+}
+
+/** Lee un archivo elegido desde un componente, sin pasar por un ViewModel. */
+@Composable
+fun rememberLeerArchivo(): suspend (Archivo) -> ByteArray {
+    val app = LocalContext.current.applicationContext as Application
+    return remember(app) { { archivo -> leerArchivo(app, archivo) } }
 }
 
 /** Pide dónde guardar un archivo de tipo [mime]; la función devuelta recibe el nombre sugerido. */
@@ -150,14 +158,18 @@ fun leerPuntero(evento: PointerEvent, p: PointerInputChange): LecturaPuntero {
 fun propiedadesDialogo() = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
 
 /**
- * Dentro de un diálogo a pantalla completa: su ventana ocupa también el sitio de las barras del sistema. Compose le da
- * el tamaño de la pantalla, pero desde Android 11 el sistema la encaja entre las barras y el contenido se corta por abajo.
+ * Dentro de un diálogo a pantalla completa: su ventana ocupa también el sitio de las barras del sistema y el de la
+ * cámara. Compose le da el tamaño de la pantalla, pero el sistema la encaja entre las barras (desde Android 11) y debajo
+ * del agujero de la cámara, y el contenido se corta por abajo.
  */
 @Composable
 fun VentanaCompleta() {
     val ventana = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
     SideEffect {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) ventana.attributes = ventana.attributes.apply { fitInsetsTypes = 0 }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) ventana.attributes = ventana.attributes.apply {
+            fitInsetsTypes = 0
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        }
     }
 }
 

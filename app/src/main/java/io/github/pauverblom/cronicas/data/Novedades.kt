@@ -11,6 +11,19 @@ data class Novedad(val version: String, val fecha: String, val cambios: List<Str
 object Novedades {
     val lista: List<Novedad> = listOf(
         Novedad(
+            "0.8.0", "29/12/2026", listOf(
+                "Entra con tu cuenta de Google: tus personajes y tus campañas están en todos tus dispositivos, al día y sin códigos. Los que ya tenías pasan a tu cuenta al entrar.",
+                "Al abrir la app eliges entre la vista de jugador, con tus personajes, y la de DM, con las campañas que diriges.",
+                "Campañas: quien dirige crea una con su nombre, icono y color, y pasa su código a los jugadores. Cada personaje pertenece a una.",
+                "En cada campaña, el DM ve las fichas de los jugadores al momento, puede cambiarlas y les envía imágenes. Las notas del jugador no aparecen en la vista de DM.",
+                "Carpetas para las notas: créalas con el botón de la carpeta y arrastra las notas dentro o fuera (en el móvil, mantén pulsada la nota). También puedes moverlas desde su menú.",
+                "En el ordenador, todas las pantallas aprovechan el ancho: la ficha en tres columnas, y las especies, las clases y el catálogo a la vista de una vez.",
+                "Al eliminar un personaje se borra de tu cuenta y de todos tus dispositivos.",
+                "Los textos y los botones se ven enteros en móviles estrechos, con letra grande y en los que tienen la cámara dentro de la pantalla.",
+                "Actualizad todos los dispositivos: las versiones anteriores ya no reciben los cambios. Las mesas de juego pasan a ser campañas con el mismo código."
+            )
+        ),
+        Novedad(
             "0.7.0", "23/12/2026", listOf(
                 "Notas a mano: el botón del lápiz abre una página para escribir y dibujar con pluma, lápiz, subrayador y goma. Con un lápiz digital, el trazo sigue la presión.",
                 "Mesas de juego: quien dirige crea una mesa y envía imágenes; a los jugadores les aparecen en pantalla y se guardan en sus notas.",

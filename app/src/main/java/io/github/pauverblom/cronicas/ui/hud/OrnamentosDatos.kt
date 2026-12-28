@@ -293,5 +293,6 @@ internal val DATOS_GLIFOS: Map<String, String> = mapOf(
     "minus" to "M5 11h14v2H5z",
     "plus" to "M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z",
     "close" to "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+    "folder" to "M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z",
     "diamond" to "M12 2l10 10-10 10L2 12z",
 )

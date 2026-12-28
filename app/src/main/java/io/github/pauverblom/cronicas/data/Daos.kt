@@ -240,6 +240,12 @@ interface NotaDao {
     @Query("UPDATE nota SET orden = :orden WHERE id = :id")
     suspend fun setOrden(id: Long, orden: Int)
 
+    @Query("UPDATE nota SET carpeta = :carpeta, orden = :orden WHERE id = :id AND esCarpeta = 0")
+    suspend fun mover(id: Long, carpeta: String, orden: Int)
+
+    @Query("UPDATE nota SET carpeta = '' WHERE personajeId = :pid AND carpeta = :carpeta")
+    suspend fun vaciarCarpeta(pid: Long, carpeta: String)
+
     @Insert
     suspend fun insert(n: Nota): Long
 

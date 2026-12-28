@@ -62,28 +62,38 @@ import io.github.pauverblom.cronicas.ui.theme.Tipos
 /** Separación entre ventanas: deja sitio a la clave que cuelga de una y a la placa del título de la siguiente. */
 private val EntreVentanas = 30.dp
 
-/** Columna desplazable en móvil; dos columnas a partir de 700 dp. */
+/** Ancho a partir del cual caben las tres columnas de la ficha. */
+private val AnchoTresColumnas = 1250.dp
+
+/**
+ * Las ventanas de una pestaña: una columna en móvil, dos a partir de 700 dp ([centro] va debajo de [izquierda]) y tres
+ * en una ventana de ordenador. [centro] y [derecha] reciben cuántas hay, para repartir de otra forma lo que contienen.
+ */
 @Composable
-fun ColumnasHoja(izquierda: @Composable ColumnScope.() -> Unit, derecha: @Composable ColumnScope.() -> Unit) {
+fun ColumnasHoja(
+    izquierda: @Composable ColumnScope.() -> Unit,
+    centro: @Composable ColumnScope.(columnas: Int) -> Unit,
+    derecha: @Composable ColumnScope.(columnas: Int) -> Unit
+) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        if (maxWidth >= 700.dp) {
-            // En monitores muy anchos las columnas no se estiran más allá de 1400 dp entre las dos
-            Row(Modifier.widthIn(max = 1400.dp).fillMaxSize().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                Column(
-                    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 22.dp, bottom = 48.dp).navigationBarsPadding(),
-                    verticalArrangement = Arrangement.spacedBy(EntreVentanas)
-                ) { izquierda() }
-                Column(
-                    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 22.dp, bottom = 48.dp).navigationBarsPadding(),
-                    verticalArrangement = Arrangement.spacedBy(EntreVentanas)
-                ) { derecha() }
-            }
+        val columnas = when {
+            maxWidth >= AnchoTresColumnas -> 3
+            maxWidth >= 700.dp -> 2
+            else -> 1
+        }
+        @Composable
+        fun Columna(modifier: Modifier, contenido: @Composable ColumnScope.() -> Unit) = Column(
+            modifier.verticalScroll(rememberScrollState()).padding(top = 22.dp, bottom = 48.dp).navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(EntreVentanas), content = contenido
+        )
+        if (columnas == 1) {
+            Columna(Modifier.fillMaxSize().padding(horizontal = 16.dp)) { izquierda(); centro(1); derecha(1) }
         } else {
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 48.dp).navigationBarsPadding(),
-                verticalArrangement = Arrangement.spacedBy(EntreVentanas)
-            ) {
-                izquierda(); derecha()
+            // En monitores muy anchos cada columna se queda en unos 800 dp
+            Row(Modifier.widthIn(max = 2500.dp).fillMaxSize().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Columna(Modifier.weight(1f)) { izquierda(); if (columnas == 2) centro(2) }
+                if (columnas == 3) Columna(Modifier.weight(1f)) { centro(3) }
+                Columna(Modifier.weight(1f)) { derecha(columnas) }
             }
         }
     }
@@ -105,6 +115,7 @@ fun ResumenTab(ui: HojaUi, vm: HojaViewModel) {
 
     // Móvil: Avisos → PG → CA/BA/DG/MOV → Ataques → Salvaciones → Condiciones.
     // Tablet: PG, cifras y ataques a la izquierda; salvaciones, condiciones y avisos a la derecha.
+    // Ordenador: los ataques, en su propia columna en el centro.
     ColumnasHoja(
         izquierda = {
             if (!ancha) BloqueAvisos(h.avisos)
@@ -123,18 +134,14 @@ fun ResumenTab(ui: HojaUi, vm: HojaViewModel) {
                     onClick = { fijar = Fijar.MOV }
                 )
             }
+        },
+        centro = {
             BloqueAtaques(h.ataques, ui.estado.otrosAtaques) { texto -> vm.actualizarEstado { it.copy(otrosAtaques = texto) } }
-            if (!ancha) {
-                BloqueSalvaciones(h.caracteristicas)
-                BloqueCondiciones(ui.condiciones, onGuardar = vm::guardarCondicion, onEliminar = vm::eliminarCondicion)
-            }
         },
         derecha = {
-            if (ancha) {
-                BloqueSalvaciones(h.caracteristicas)
-                BloqueCondiciones(ui.condiciones, onGuardar = vm::guardarCondicion, onEliminar = vm::eliminarCondicion)
-                BloqueAvisos(h.avisos)
-            }
+            BloqueSalvaciones(h.caracteristicas)
+            BloqueCondiciones(ui.condiciones, onGuardar = vm::guardarCondicion, onEliminar = vm::eliminarCondicion)
+            if (ancha) BloqueAvisos(h.avisos)
         }
     )
 

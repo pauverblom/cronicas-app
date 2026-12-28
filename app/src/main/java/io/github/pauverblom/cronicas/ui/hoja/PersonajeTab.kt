@@ -1,5 +1,9 @@
 package io.github.pauverblom.cronicas.ui.hoja
 
+import io.github.pauverblom.cronicas.ui.common.RejillaCampos
+import io.github.pauverblom.cronicas.ui.common.dosColumnas
+import io.github.pauverblom.cronicas.ui.hud.encogido
+import io.github.pauverblom.cronicas.ui.hud.FilaAdaptable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,11 +78,14 @@ fun PersonajeTab(ui: HojaUi, vm: HojaViewModel) {
         izquierda = {
             BloqueIdentidad(ui, vm, onEditar = { editarIdentidad = true })
             BloqueExperiencia(ui, onAnadir = { anadirXp = true }, onSubir = { subir = true })
-            BloqueCaracteristicas(ui, onClick = { caract = it })
         },
-        derecha = {
+        centro = { columnas ->
+            BloqueCaracteristicas(ui, onClick = { caract = it })
+            if (columnas == 3) BloqueBio(ui.personaje, onEditar = { editarBio = true })
+        },
+        derecha = { columnas ->
             BloqueHabilidades(ui.habilidades, onEditar = { habilidad = it })
-            BloqueBio(ui.personaje, onEditar = { editarBio = true })
+            if (columnas < 3) BloqueBio(ui.personaje, onEditar = { editarBio = true })
         }
     )
 
@@ -105,7 +112,7 @@ private fun FilaDato(etiqueta: String, valor: String) {
     if (valor.isBlank()) return
     val c = Marca.colores
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-        Text(etiqueta, style = Tipos.uiSm, color = c.tintaSuave, modifier = Modifier.width(110.dp))
+        Text(etiqueta, style = Tipos.uiSm, color = c.tintaSuave, modifier = Modifier.width(110.dp).padding(end = 8.dp).encogido())
         Text(valor, style = Tipos.ui, color = c.tinta, modifier = Modifier.weight(1f))
     }
 }
@@ -238,11 +245,10 @@ private fun BloqueHabilidades(habilidades: List<Habilidad>, onEditar: (Habilidad
                 var abierta by remember(h.id) { mutableStateOf(false) }
                 Column(Modifier.fillMaxWidth().clickable(onClickLabel = if (abierta) "Plegar" else "Desplegar") { abierta = !abierta }.padding(vertical = 4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(h.nombre, style = Tipos.ui, color = c.tinta, modifier = Modifier.weight(1f).padding(end = 8.dp))
-                        h.atributo?.let { abrev ->
+                        FilaAdaptable({ Text(h.nombre, style = Tipos.ui, color = c.tinta) }, Modifier.weight(1f)) { h.atributo?.let { abrev ->
                             val a = Atributo.fromAbrev(abrev)
                             Text(a?.nombre?.uppercase() ?: abrev, style = Tipos.etiquetaCaps.copy(letterSpacing = 0.08.em), color = a?.let { colorAtributo(it) } ?: c.tintaSuave)
-                        }
+                        } }
                         BotonIcono({ onEditar(h) }, "Editar ${h.nombre}") { IconoGlifo(Glifo.LAPIZ, tamano = 16.dp) }
                     }
                     if (h.descripcion.isNotBlank()) {
@@ -289,57 +295,62 @@ private fun IdentidadDialog(p: Personaje, onDismiss: () -> Unit, onGuardar: (Per
         "Editar personaje",
         onDismiss = onDismiss,
         onGuardar = { onGuardar(e.copy(nombre = e.nombre.trim(), nivel = (nivelTxt.toIntOrNull() ?: e.nivel).coerceIn(1, Progresion.NIVEL_MAXIMO))) },
-        guardarActivo = e.nombre.isNotBlank()
+        guardarActivo = e.nombre.isNotBlank(),
+        ancho = 760.dp
     ) {
-        Campo(e.nombre, { e = e.copy(nombre = it) }, "Nombre")
-        Desplegable("Clase", clases, clases.firstOrNull { it.id == e.claseId }, { it.nombre }, { e = e.copy(claseId = it.id) })
-        if (e.claseId == PERSONALIZADA) {
-            Campo(e.claseNombre, { e = e.copy(claseNombre = it) }, "Nombre de la clase")
-        } else {
-            Casilla(e.claseSecundariaId != null, { on ->
-                e = e.copy(claseSecundariaId = if (on) Clases.todas.first { it.id != e.claseId }.id else null)
-            }, etiqueta = "Multiclase")
-            if (e.claseSecundariaId != null) {
-                val sec = clases.filter { it.id != e.claseId && it.id != PERSONALIZADA }
-                Desplegable("Clase secundaria", sec, sec.firstOrNull { it.id == e.claseSecundariaId }, { it.nombre }, { e = e.copy(claseSecundariaId = it.id) })
+        RejillaCampos {
+            Campo(e.nombre, { e = e.copy(nombre = it) }, "Nombre")
+            Desplegable("Clase", clases, clases.firstOrNull { it.id == e.claseId }, { it.nombre }, { e = e.copy(claseId = it.id) })
+            if (e.claseId == PERSONALIZADA) {
+                Campo(e.claseNombre, { e = e.copy(claseNombre = it) }, "Nombre de la clase")
+            } else {
+                Casilla(e.claseSecundariaId != null, { on ->
+                    e = e.copy(claseSecundariaId = if (on) Clases.todas.first { it.id != e.claseId }.id else null)
+                }, etiqueta = "Multiclase")
+                if (e.claseSecundariaId != null) {
+                    val sec = clases.filter { it.id != e.claseId && it.id != PERSONALIZADA }
+                    Desplegable("Clase secundaria", sec, sec.firstOrNull { it.id == e.claseSecundariaId }, { it.nombre }, { e = e.copy(claseSecundariaId = it.id) })
+                }
             }
+            Desplegable("Especie", especies, especies.firstOrNull { it.id == e.especieId }, { it.nombre }, { e = e.copy(especieId = it.id) })
+            if (e.especieId == PERSONALIZADA) {
+                Campo(e.especieNombre, { e = e.copy(especieNombre = it) }, "Nombre de la especie")
+            }
+            CampoNumero(nivelTxt, { nivelTxt = it }, "Nivel", soporte = "Cambiarlo aquí no suma PG; usa «Subir de nivel»")
+            Desplegable(
+                "Alineamiento", Alineamientos.todos, e.alineamiento.ifBlank { null }, { it }, { e = e.copy(alineamiento = it) },
+                soporte = Alineamientos.aviso(Clases.porId(e.claseId), e.alineamiento)
+            )
+            DesplegableEditable("Deidad", e.deidad, Alineamientos.deidades, { e = e.copy(deidad = it) })
+            Campo(e.idiomas, { e = e.copy(idiomas = it) }, "Idiomas", unaLinea = false)
+            Campo(e.jugador, { e = e.copy(jugador = it) }, "Jugador")
+            Campo(e.lugarOrigen, { e = e.copy(lugarOrigen = it) }, "Lugar de origen")
         }
-        Desplegable("Especie", especies, especies.firstOrNull { it.id == e.especieId }, { it.nombre }, { e = e.copy(especieId = it.id) })
-        if (e.especieId == PERSONALIZADA) {
-            Campo(e.especieNombre, { e = e.copy(especieNombre = it) }, "Nombre de la especie")
-        }
-        CampoNumero(nivelTxt, { nivelTxt = it }, "Nivel", soporte = "Cambiarlo aquí no suma PG; usa «Subir de nivel»")
-        Desplegable(
-            "Alineamiento", Alineamientos.todos, e.alineamiento.ifBlank { null }, { it }, { e = e.copy(alineamiento = it) },
-            soporte = Alineamientos.aviso(Clases.porId(e.claseId), e.alineamiento)
-        )
-        DesplegableEditable("Deidad", e.deidad, Alineamientos.deidades, { e = e.copy(deidad = it) })
-        Campo(e.idiomas, { e = e.copy(idiomas = it) }, "Idiomas", unaLinea = false)
-        Campo(e.jugador, { e = e.copy(jugador = it) }, "Jugador")
-        Campo(e.lugarOrigen, { e = e.copy(lugarOrigen = it) }, "Lugar de origen")
     }
 }
 
 @Composable
 private fun BioDialog(p: Personaje, onDismiss: () -> Unit, onGuardar: (Personaje) -> Unit) {
     var e by remember { mutableStateOf(p) }
-    FormularioDialog("Descripción", onDismiss = onDismiss, onGuardar = { onGuardar(e) }) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Campo(e.edad, { e = e.copy(edad = it) }, "Edad", Modifier.weight(1f))
-            Campo(e.genero, { e = e.copy(genero = it) }, "Género", Modifier.weight(1f))
+    FormularioDialog("Descripción", onDismiss = onDismiss, onGuardar = { onGuardar(e) }, ancho = 760.dp) {
+        RejillaCampos {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Campo(e.edad, { e = e.copy(edad = it) }, "Edad", Modifier.weight(1f))
+                Campo(e.genero, { e = e.copy(genero = it) }, "Género", Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Campo(e.altura, { e = e.copy(altura = it) }, "Altura", Modifier.weight(1f))
+                Campo(e.peso, { e = e.copy(peso = it) }, "Peso", Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Campo(e.ojos, { e = e.copy(ojos = it) }, "Ojos", Modifier.weight(1f))
+                Campo(e.cabello, { e = e.copy(cabello = it) }, "Cabello", Modifier.weight(1f))
+            }
+            Campo(e.descripcion, { e = e.copy(descripcion = it) }, "Descripción", unaLinea = false, minLineas = 2)
+            Campo(e.personalidad, { e = e.copy(personalidad = it) }, "Personalidad", unaLinea = false, minLineas = 2)
+            Campo(e.trasfondo, { e = e.copy(trasfondo = it) }, "Trasfondo", unaLinea = false, minLineas = 2)
+            Campo(e.cicatrices, { e = e.copy(cicatrices = it) }, "Cicatrices", Modifier.dosColumnas(), unaLinea = false)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Campo(e.altura, { e = e.copy(altura = it) }, "Altura", Modifier.weight(1f))
-            Campo(e.peso, { e = e.copy(peso = it) }, "Peso", Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Campo(e.ojos, { e = e.copy(ojos = it) }, "Ojos", Modifier.weight(1f))
-            Campo(e.cabello, { e = e.copy(cabello = it) }, "Cabello", Modifier.weight(1f))
-        }
-        Campo(e.descripcion, { e = e.copy(descripcion = it) }, "Descripción", unaLinea = false, minLineas = 2)
-        Campo(e.personalidad, { e = e.copy(personalidad = it) }, "Personalidad", unaLinea = false, minLineas = 2)
-        Campo(e.trasfondo, { e = e.copy(trasfondo = it) }, "Trasfondo", unaLinea = false, minLineas = 2)
-        Campo(e.cicatrices, { e = e.copy(cicatrices = it) }, "Cicatrices", unaLinea = false)
     }
 }
 

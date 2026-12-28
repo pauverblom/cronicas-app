@@ -6,19 +6,19 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
 
-/** Campañas de la versión web, en localStorage. */
-class CampanasRepository {
+/** Grupos antiguos de la versión web, en localStorage. */
+class GruposRepository {
     private val json = Json { ignoreUnknownKeys = true }
 
     private val estado = MutableStateFlow(
-        jsLeerLocal(CLAVE)?.let { runCatching { json.decodeFromString(DatosCampanas.serializer(), it) }.getOrNull() } ?: DatosCampanas()
+        jsLeerLocal(CLAVE)?.let { runCatching { json.decodeFromString(DatosGrupos.serializer(), it) }.getOrNull() } ?: DatosGrupos()
     )
 
-    val datos: Flow<DatosCampanas> = estado
+    val datos: Flow<DatosGrupos> = estado
 
-    suspend fun editar(cambio: (DatosCampanas) -> DatosCampanas) {
+    suspend fun editar(cambio: (DatosGrupos) -> DatosGrupos) {
         val nuevos = cambio(estado.value)
-        jsGuardarLocal(CLAVE, json.encodeToString(DatosCampanas.serializer(), nuevos))
+        jsGuardarLocal(CLAVE, json.encodeToString(DatosGrupos.serializer(), nuevos))
         estado.value = nuevos
     }
 

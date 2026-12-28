@@ -1,5 +1,10 @@
 package io.github.pauverblom.cronicas.ui.tinta
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -137,14 +142,14 @@ fun LienzoDialog(editor: EditorTinta, almacen: AlmacenImagenes, onGuardar: () ->
 private fun BarraArriba(editor: EditorTinta, onCerrar: () -> Unit, onTexto: () -> Unit) {
     val c = Marca.colores
     var menu by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().background(c.vitela100).statusBarsPadding().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().background(c.vitela100).statusBarsPadding().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
         BotonIcono(onCerrar, "Guardar y volver a las notas") { Icon(Icons.AutoMirrored.Sharp.ArrowBack, null, Modifier.size(24.dp)) }
         Column(
             Modifier.weight(1f).clickable(onClickLabel = "Cambiar título y texto", role = Role.Button, onClick = onTexto).padding(8.dp)
         ) {
             Text(
                 editor.nota.titulo.ifBlank { "Sin título" }, style = Tipos.encabezado,
-                color = if (editor.nota.titulo.isBlank()) c.tintaSuave else c.oro, maxLines = 1, overflow = TextOverflow.Ellipsis
+                color = if (editor.nota.titulo.isBlank()) c.tintaSuave else c.oro, maxLines = 2, overflow = TextOverflow.Ellipsis
             )
             if (editor.nota.contenido.isNotBlank()) {
                 Text(editor.nota.contenido, style = Tipos.caption, color = c.tintaSuave, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -184,7 +189,7 @@ private fun BarraAbajo() {
     val c = Marca.colores
     val h = Estuche.herramienta
     var eligiendo by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().background(c.vitela100).navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().background(c.vitela100).navigationBarsPadding().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), horizontalAlignment = Alignment.CenterHorizontally) {
         if (h != Herramienta.MANO) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             val color = Estuche.color(h)
             for (nivel in 0..2) {

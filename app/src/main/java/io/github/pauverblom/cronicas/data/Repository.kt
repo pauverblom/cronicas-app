@@ -159,18 +159,18 @@ class Repository(private val db: AppDatabase) {
     suspend fun updateNota(n: Nota) = db.notaDao().update(n)
 
     /**
-     * Guarda [n] por su [Nota.uid], sin cambiarla de sitio en la lista. Si ya no está (se borró en otro dispositivo
+     * Guarda [n] por su [Nota.uid], sin cambiarla de sitio en la lista ni de carpeta. Si ya no está (se borró en otro dispositivo
      * mientras se escribía), vuelve a añadirla: no se pierde lo escrito.
      */
     suspend fun guardarNota(n: Nota) = db.withTransaction {
         val previa = db.notaDao().porUid(n.personajeId, n.uid)
-        if (previa == null) insertNota(n.copy(id = 0)) else db.notaDao().update(n.copy(id = previa.id, orden = previa.orden))
+        if (previa == null) insertNota(n.copy(id = 0)) else db.notaDao().update(n.copy(id = previa.id, orden = previa.orden, carpeta = previa.carpeta))
     }
 
-    /** Une al personaje a una mesa (o lo saca, con null): recibirá todas las imágenes que tenga. */
+    /** Pone al personaje en una campaña (o lo saca, con null): recibirá todas las imágenes que tenga. */
     suspend fun setMesa(pid: Long, mesa: String?) = db.personajeDao().setMesa(pid, mesa, 0)
 
-    /** Guarda la nota de una imagen de la mesa, enviada en [creado]. False si ya se había recibido. */
+    /** Guarda la nota de una imagen de la campaña, enviada en [creado]. False si ya se había recibido. */
     suspend fun recibirDeMesa(n: Nota, mesa: String, creado: Long): Boolean = db.withTransaction {
         val p = db.personajeDao().getById(n.personajeId)
         if (p == null || p.mesa != mesa || creado <= p.mesaHasta) return@withTransaction false
@@ -187,6 +187,17 @@ class Repository(private val db: AppDatabase) {
     /** Deja las notas en el orden de [ids] (las de un personaje, de arriba abajo). */
     suspend fun ordenarNotas(ids: List<Long>) = db.withTransaction {
         ids.forEachIndexed { i, id -> db.notaDao().setOrden(id, i) }
+    }
+
+    /** Pasa la nota [n] a la carpeta de uid [carpeta] (vacío: fuera de las carpetas), arriba del todo. */
+    suspend fun moverNota(n: Nota, carpeta: String) = db.withTransaction {
+        db.notaDao().mover(n.id, carpeta, (db.notaDao().ordenMinimo(n.personajeId) ?: 0) - 1)
+    }
+
+    /** Elimina una carpeta; las notas que tuviera quedan fuera de las carpetas. */
+    suspend fun deleteCarpeta(c: Nota) = db.withTransaction {
+        db.notaDao().vaciarCarpeta(c.personajeId, c.uid)
+        db.notaDao().delete(c.id)
     }
 
     internal val database: AppDatabase get() = db

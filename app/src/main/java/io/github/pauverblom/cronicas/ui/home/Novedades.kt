@@ -48,6 +48,7 @@ fun NovedadesTrasActualizar(lista: List<Novedad>, onVisto: () -> Unit) {
     Dialogo(
         "Novedades",
         onDismiss = onVisto,
+        ancho = 640.dp,
         acciones = { Boton("Entendido", onVisto, variante = Variante.DORADO) }
     ) { ListaNovedades(lista) }
 }
@@ -66,6 +67,7 @@ fun VentanaNovedades(modifier: Modifier = Modifier) {
         Dialogo(
             "Historial de versiones",
             onDismiss = { todas = false },
+            ancho = 640.dp,
             acciones = { Boton("Cerrar", { todas = false }, variante = Variante.DORADO) }
         ) { ListaNovedades(Novedades.lista) }
     }

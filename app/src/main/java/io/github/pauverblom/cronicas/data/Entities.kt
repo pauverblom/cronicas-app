@@ -54,9 +54,9 @@ data class Personaje(
     val colorAcento: Int? = null,
     val colorMarco: Int? = null,
     val colorFondo: Int? = null,
-    /** Código de la mesa de juego de la que recibe imágenes, o null. */
+    /** Código de la campaña a la que pertenece (data/campana/Campanas.kt), o null. En la versión 0.7 era una «mesa». */
     val mesa: String? = null,
-    /** Hora del servidor (microsegundos) de la última imagen de la mesa ya guardada en las notas. */
+    /** Hora del servidor (microsegundos) de la última imagen de la campaña ya guardada en las notas. */
     @ColumnInfo(defaultValue = "0") val mesaHasta: Long = 0,
     val creado: Long = System.currentTimeMillis()
 )
@@ -389,5 +389,12 @@ data class Nota(
     /** Lo escrito a mano ([Tinta.codificar]). */
     @ColumnInfo(defaultValue = "") val trazos: String = "",
     /** Las imágenes, en lo alto de la página ([ImagenNota.escribir]). */
-    @ColumnInfo(defaultValue = "") val imagenes: String = ""
+    @ColumnInfo(defaultValue = "") val imagenes: String = "",
+    /** La carpeta en la que está: el [uid] de otra nota con [esCarpeta], o vacío si no está en ninguna. */
+    @ColumnInfo(defaultValue = "") val carpeta: String = "",
+    /**
+     * No es una nota sino una carpeta de notas, con su nombre en [titulo]. Es una fila más para que se ordene, se
+     * exporte y se sincronice como las notas, y para que siga ahí aunque se quede vacía. No hay carpetas dentro de otras.
+     */
+    @ColumnInfo(defaultValue = "0") val esCarpeta: Boolean = false
 )

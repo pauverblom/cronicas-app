@@ -19,7 +19,11 @@ import kotlinx.coroutines.launch
 
 class WizardViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = (app as CronicasApp).repository
-    private val _state = MutableStateFlow(WizardState())
+    val campanas = (app as CronicasApp).campanas
+    private val _state = MutableStateFlow(
+        // Todo personaje va en una campaña; sin la nube solo se puede elegir una que ya se conozca. Si solo hay una, es esa
+        WizardState(campanaObligatoria = campanas.disponible, campana = campanas.estado.value.campanas.singleOrNull()?.codigo)
+    )
     val state = _state.asStateFlow()
 
     fun editar(f: (WizardState) -> WizardState) = _state.update(f)
@@ -71,7 +75,8 @@ class WizardViewModel(app: Application) : AndroidViewModel(app) {
                 altura = s.altura.trim(),
                 peso = s.peso.trim(),
                 ojos = s.ojos.trim(),
-                cabello = s.cabello.trim()
+                cabello = s.cabello.trim(),
+                mesa = s.campana
             )
             var c = Caracteristicas(personajeId = 0)
             for (a in Atributo.entries) {

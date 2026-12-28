@@ -1,5 +1,20 @@
 package io.github.pauverblom.cronicas.ui.hoja
 
+import io.github.pauverblom.cronicas.ui.common.rejillaTarjetas
+import io.github.pauverblom.cronicas.ui.common.esAmplia
+import io.github.pauverblom.cronicas.ui.common.FilaTarjetas
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import io.github.pauverblom.cronicas.ui.common.dosColumnas
+import io.github.pauverblom.cronicas.ui.common.RejillaCampos
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.statusBarsPadding
+import io.github.pauverblom.cronicas.ui.hud.FilaAdaptable
 import androidx.compose.foundation.layout.height
 import io.github.pauverblom.cronicas.ui.hud.Contador
 import io.github.pauverblom.cronicas.ui.hud.brocha
@@ -105,6 +120,8 @@ fun EquipoTab(ui: HojaUi, vm: HojaViewModel) {
         izquierda = {
             BloqueCarga(ui)
             BloqueMonedas(ui.tesoro, vm::guardarTesoro)
+        },
+        centro = {
             BloqueCompania(ui, onEditar = { compania = it })
             BloqueMagicos(ui, conjuros, onEditar = { editando = it })
         },
@@ -277,14 +294,12 @@ private fun FilaObjeto(
     val c = Marca.colores
     // La munición se gasta de una en una en plena partida: lleva su contador en la fila, sin abrir el diálogo
     val conContador = cat == Categoria.MUNICION
-    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Editar") { onEditar(o) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+    FilaAdaptable({
+        Column {
             Text(
                 (if (o.cantidad > 1 && !conContador) "${o.cantidad} × " else "") + o.nombre + if (o.bonoMagico != 0) " ${signo(o.bonoMagico)}" else "",
                 style = if (o.equipado) Tipos.ui.copy(fontWeight = FontWeight.Bold) else Tipos.ui,
-                color = c.tinta,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                color = c.tinta
             )
             val detalle = listOfNotNull(
                 conjuro?.let { "Conjuro: $it" },
@@ -296,6 +311,7 @@ private fun FilaObjeto(
             ).joinToString(" · ")
             Text(detalle, style = Tipos.caption, color = if (o.esMagico) c.azulArcano else c.tintaSuave)
         }
+    }, Modifier.fillMaxWidth().clickable(onClickLabel = "Editar") { onEditar(o) }.padding(vertical = 6.dp)) {
         if (conContador) {
             Contador(
                 o.cantidad, { n -> onCantidad(o, n - o.cantidad) }, o.nombre,
@@ -442,17 +458,32 @@ private fun CatalogoSheet(
     var pestana by remember { mutableStateOf(PestanaCatalogo.ARMAS) }
     var busqueda by remember { mutableStateOf("") }
     var elegido by remember { mutableStateOf<ArticuloDef?>(null) }
+    val amplia = esAmplia()
+    val tarjeta: @Composable ColumnScope.(ArticuloDef) -> Unit = { a ->
+        Ilustracion(Ilustraciones.articulo(a), a.nombre, 168.dp, archivoFaltante = Ilustraciones.archivoArticulo(a))
+        NombreTarjeta(a.nombre, Monedas.formato(a.precioMc))
+        Text(detalleArticulo(a), style = Tipos.uiSm, color = c.tinta, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        DescripcionTarjeta(a.notas.ifBlank { a.categoria.etiqueta })
+        Boton("Añadir", { elegido = a }, bloque = true, icono = Glifo.MAS)
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        modifier = Modifier.statusBarsPadding(),
+        sheetMaxWidth = if (amplia) 1800.dp else BottomSheetDefaults.SheetMaxWidth,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = c.noche,
         shape = CutCornerShape(topStart = 18.dp, topEnd = 18.dp),
         dragHandle = null
     ) {
-        Column(Modifier.fondoNoche(c).bordeHoja().navigationBarsPadding().padding(top = 16.dp)) {
+        // Con letra grande o pantalla baja la tarjeta no cabe entera: la hoja se desplaza
+        Column(
+            Modifier.fondoNoche(c).bordeHoja()
+                // En una ventana ancha se desplaza solo la rejilla de tarjetas, con el buscador a la vista
+                .then(if (amplia) Modifier.fillMaxHeight(0.92f) else Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding())
+                .padding(top = 16.dp)
+        ) {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Añadir al inventario", style = Tipos.tituloLg, color = c.tinta, modifier = Modifier.weight(1f))
+                FilaAdaptable({ Text("Añadir al inventario", style = Tipos.tituloLg, color = c.tinta) }) {
                     Boton("Personalizado", onPersonalizado, variante = Variante.DISCRETO)
                 }
                 Campo(busqueda, { busqueda = it }, null, marcador = "Buscar")
@@ -475,21 +506,25 @@ private fun CatalogoSheet(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp)
                 )
             }
-            // Un carrusel nuevo por cada categoría o búsqueda, empezando por la primera tarjeta
+            // Un carrusel (o una rejilla) por cada categoría o búsqueda, empezando por la primera tarjeta
             key(pestana, busqueda.trim()) {
-                if (lista.isNotEmpty()) {
+                if (lista.isNotEmpty() && amplia) {
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                        val r = rejillaTarjetas(maxWidth - 32.dp, lista.size)
+                        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
+                            items(lista.chunked(r.columnas), key = { it.first().id }) { fila ->
+                                FilaTarjetas(fila, r, seleccionada = { false }, onElegir = { elegido = it }, contenido = tarjeta)
+                            }
+                        }
+                    }
+                } else if (lista.isNotEmpty()) {
                     val pager = rememberPagerState { lista.size }
                     Carrusel(
                         pager, lista, seleccionada = { false }, onElegir = { elegido = it },
                         clave = { it.id },
-                        modifier = Modifier.padding(bottom = 24.dp)
-                    ) { a ->
-                        Ilustracion(Ilustraciones.articulo(a), a.nombre, 168.dp, archivoFaltante = Ilustraciones.archivoArticulo(a))
-                        NombreTarjeta(a.nombre, Monedas.formato(a.precioMc))
-                        Text(detalleArticulo(a), style = Tipos.uiSm, color = c.tinta, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        DescripcionTarjeta(a.notas.ifBlank { a.categoria.etiqueta })
-                        Boton("Añadir", { elegido = a }, bloque = true, icono = Glifo.MAS)
-                    }
+                        modifier = Modifier.padding(bottom = 24.dp),
+                        contenido = tarjeta
+                    )
                 }
             }
         }
@@ -578,47 +613,52 @@ private fun ObjetoDialog(
         guardarActivo = e.nombre.isNotBlank(),
         extraBoton = if (o.id != 0L) {
             { Boton("Eliminar", { borrar = true }, variante = Variante.PELIGRO_DISCRETO) }
-        } else null
+        } else null,
+        ancho = 760.dp
     ) {
-        Campo(e.nombre, { e = e.copy(nombre = it) }, "Nombre")
-        Desplegable("Tipo", Categoria.entries, cat, { it.etiqueta }, { e = e.copy(categoria = it.name) })
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CampoNumero(cantidad, { cantidad = it }, "Cantidad", Modifier.weight(1f))
-            CampoNumero(ve, { ve = it }, "VE por unidad", Modifier.weight(1f), decimales = true, sufijo = "VE")
-        }
-        Desplegable("Dónde está", lugares, lugarActual, { it.etiqueta }, { l -> e = e.copy(contenedorId = l.contenedorId, companiaId = l.companiaId) })
-        if (cat in EQUIPABLES && e.contenedorId == null && e.companiaId == null) {
-            Casilla(e.equipado, { e = e.copy(equipado = it) }, etiqueta = if (cat == Categoria.ARMA) "En mano" else "Puesto / en uso")
-        }
-        if (cat == Categoria.ARMA) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Campo(e.formulaDano, { e = e.copy(formulaDano = it) }, "Daño", Modifier.weight(1f))
-                Campo(e.formulaDanoDosManos, { e = e.copy(formulaDanoDosManos = it) }, "A 2 manos", Modifier.weight(1f))
+        RejillaCampos {
+            Campo(e.nombre, { e = e.copy(nombre = it) }, "Nombre")
+            Desplegable("Tipo", Categoria.entries, cat, { it.etiqueta }, { e = e.copy(categoria = it.name) })
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                CampoNumero(cantidad, { cantidad = it }, "Cantidad", Modifier.weight(1f))
+                CampoNumero(ve, { ve = it }, "VE por unidad", Modifier.weight(1f), decimales = true, sufijo = "VE")
             }
-            Desplegable(
-                "Uso", TipoArma.entries, TipoArma.of(e.tipoArma),
-                { when (it) { TipoArma.CUERPO -> "Cuerpo a cuerpo"; TipoArma.ARROJADIZA -> "Cuerpo a cuerpo o arrojadiza"; TipoArma.DISTANCIA -> "A distancia" } },
-                { e = e.copy(tipoArma = it.name) }
-            )
-            if (TipoArma.of(e.tipoArma) != TipoArma.CUERPO) CampoNumero(alcance, { alcance = it }, "Alcance base", sufijo = "m")
-            Casilla(e.dosManos, { e = e.copy(dosManos = it) }, etiqueta = "Siempre a dos manos")
+            Desplegable("Dónde está", lugares, lugarActual, { it.etiqueta }, { l -> e = e.copy(contenedorId = l.contenedorId, companiaId = l.companiaId) })
+            if (cat in EQUIPABLES && e.contenedorId == null && e.companiaId == null) {
+                Casilla(e.equipado, { e = e.copy(equipado = it) }, etiqueta = if (cat == Categoria.ARMA) "En mano" else "Puesto / en uso")
+            }
+            if (cat == Categoria.ARMA) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                    Campo(e.formulaDano, { e = e.copy(formulaDano = it) }, "Daño", Modifier.weight(1f))
+                    Campo(e.formulaDanoDosManos, { e = e.copy(formulaDanoDosManos = it) }, "A 2 manos", Modifier.weight(1f))
+                }
+                Desplegable(
+                    "Uso", TipoArma.entries, TipoArma.of(e.tipoArma),
+                    { when (it) { TipoArma.CUERPO -> "Cuerpo a cuerpo"; TipoArma.ARROJADIZA -> "Cuerpo a cuerpo o arrojadiza"; TipoArma.DISTANCIA -> "A distancia" } },
+                    { e = e.copy(tipoArma = it.name) }
+                )
+                if (TipoArma.of(e.tipoArma) != TipoArma.CUERPO) CampoNumero(alcance, { alcance = it }, "Alcance base", sufijo = "m")
+                Casilla(e.dosManos, { e = e.copy(dosManos = it) }, etiqueta = "Siempre a dos manos")
+            }
+            if (cat in setOf(Categoria.ARMADURA, Categoria.ESCUDO, Categoria.CASCO, Categoria.EQUIPO)) {
+                CampoNumero(
+                    ca, { ca = it }, if (cat == Categoria.EQUIPO) "Bonificador a la CA (anillo, capa...)" else "CA",
+                    negativos = true,
+                    soporte = if (cat == Categoria.EQUIPO) "De varios objetos así solo cuenta el mayor" else null
+                )
+            }
+            if (cat == Categoria.CONTENEDOR) CampoNumero(capacidad, { capacidad = it }, "Capacidad (CAP)", sufijo = "VE")
+            if (cat in setOf(Categoria.ARMA, Categoria.ARMADURA, Categoria.ESCUDO, Categoria.CASCO, Categoria.MUNICION)) {
+                CampoNumero(bono, { bono = it }, if (cat == Categoria.ARMA) "Bono mágico (ataque y daño)" else "Bono mágico", negativos = true)
+            }
+            Casilla(e.esMagico, { e = e.copy(esMagico = it) }, etiqueta = "Objeto mágico")
+            if (e.esPergamino) {
+                Column(Modifier.dosColumnas(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SeccionPergamino(e, o.id != 0L, ui, conjuros, onConjuro = { e = e.copy(conjuroId = it) }, onCrearConjuro, onGastar = { gastar = true })
+                }
+            }
+            Campo(e.notas, { e = e.copy(notas = it) }, "Notas", Modifier.dosColumnas(), unaLinea = false)
         }
-        if (cat in setOf(Categoria.ARMADURA, Categoria.ESCUDO, Categoria.CASCO, Categoria.EQUIPO)) {
-            CampoNumero(
-                ca, { ca = it }, if (cat == Categoria.EQUIPO) "Bonificador a la CA (anillo, capa...)" else "CA",
-                negativos = true,
-                soporte = if (cat == Categoria.EQUIPO) "De varios objetos así solo cuenta el mayor" else null
-            )
-        }
-        if (cat == Categoria.CONTENEDOR) CampoNumero(capacidad, { capacidad = it }, "Capacidad (CAP)", sufijo = "VE")
-        if (cat in setOf(Categoria.ARMA, Categoria.ARMADURA, Categoria.ESCUDO, Categoria.CASCO, Categoria.MUNICION)) {
-            CampoNumero(bono, { bono = it }, if (cat == Categoria.ARMA) "Bono mágico (ataque y daño)" else "Bono mágico", negativos = true)
-        }
-        Casilla(e.esMagico, { e = e.copy(esMagico = it) }, etiqueta = "Objeto mágico")
-        if (e.esPergamino) {
-            SeccionPergamino(e, o.id != 0L, ui, conjuros, onConjuro = { e = e.copy(conjuroId = it) }, onCrearConjuro, onGastar = { gastar = true })
-        }
-        Campo(e.notas, { e = e.copy(notas = it) }, "Notas", unaLinea = false)
     }
     if (gastar) {
         ConfirmarDialog(
@@ -698,23 +738,26 @@ private fun CompaniaDialog(c: Compania, onDismiss: () -> Unit, onGuardar: (Compa
         },
         extraBoton = if (c.id != 0L) {
             { Boton("Eliminar", onEliminar, variante = Variante.PELIGRO_DISCRETO) }
-        } else null
+        } else null,
+        ancho = 760.dp
     ) {
-        Desplegable("Tipo", listOf("Montura", "Compañero animal", "Familiar"), e.tipo, { it }, { e = e.copy(tipo = it) })
-        Campo(e.nombre, { e = e.copy(nombre = it) }, "Nombre")
-        DesplegableEditable("Especie", e.especie, Catalogo.monturas.map { it.nombre }, onValor = { v ->
-            val m = Catalogo.monturas.firstOrNull { it.nombre == v }
-            e = e.copy(especie = v)
-            if (m != null && (capacidad.toIntOrNull() ?: 0) == 0) capacidad = m.capacidadVe.toString()
-        })
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CampoNumero(pg, { pg = it }, "PG", Modifier.weight(1f))
-            CampoNumero(pgMax, { pgMax = it }, "PG máx.", Modifier.weight(1f))
-            CampoNumero(ca, { ca = it }, "CA", Modifier.weight(1f))
+        RejillaCampos {
+            Desplegable("Tipo", listOf("Montura", "Compañero animal", "Familiar"), e.tipo, { it }, { e = e.copy(tipo = it) })
+            Campo(e.nombre, { e = e.copy(nombre = it) }, "Nombre")
+            DesplegableEditable("Especie", e.especie, Catalogo.monturas.map { it.nombre }, onValor = { v ->
+                val m = Catalogo.monturas.firstOrNull { it.nombre == v }
+                e = e.copy(especie = v)
+                if (m != null && (capacidad.toIntOrNull() ?: 0) == 0) capacidad = m.capacidadVe.toString()
+            })
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                CampoNumero(pg, { pg = it }, "PG", Modifier.weight(1f))
+                CampoNumero(pgMax, { pgMax = it }, "PG máx.", Modifier.weight(1f))
+                CampoNumero(ca, { ca = it }, "CA", Modifier.weight(1f))
+            }
+            Campo(e.movimiento, { e = e.copy(movimiento = it) }, "Movimiento")
+            Campo(e.ataque, { e = e.copy(ataque = it) }, "Ataque / daño")
+            CampoNumero(capacidad, { capacidad = it }, "Carga que puede llevar", soporte = "0 si no lleva carga", sufijo = "VE")
+            Campo(e.habilidades, { e = e.copy(habilidades = it) }, "Habilidades", Modifier.dosColumnas(), unaLinea = false, minLineas = 2)
         }
-        Campo(e.movimiento, { e = e.copy(movimiento = it) }, "Movimiento")
-        Campo(e.ataque, { e = e.copy(ataque = it) }, "Ataque / daño")
-        CampoNumero(capacidad, { capacidad = it }, "Carga que puede llevar", soporte = "0 si no lleva carga", sufijo = "VE")
-        Campo(e.habilidades, { e = e.copy(habilidades = it) }, "Habilidades", unaLinea = false, minLineas = 2)
     }
 }

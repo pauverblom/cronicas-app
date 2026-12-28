@@ -19,17 +19,22 @@ table; the app keeps the sheet and fills in everything the rules derive.
   coins); containers with capacity; mounts and companions that carry load; load bands and their penalties.
 - **Magia:** spell slots from the class tables plus bonus spells; known and prepared spells with "used" checkboxes and
   a rest button; catalog of the 371 rulebook spells for Clérigo, Druida, Ilusionista and Mago, CSV import and custom spells.
-- **Campaigns:** group characters on the home screen (long-press a card → *Mover a campaña…*). Sections can be
-  collapsed, renamed or dissolved. Campaigns are local to each device and are not synced or exported.
-- **Sync between devices:** a character can be synced through Firebase (long-press its card → *Sincronizar*). The
-  app shows a code; enter it on another device with *Vincular personaje* and both keep the same sheet, live, last
-  change wins. Works offline and catches up when back online. See [Character sync](#character-sync).
+- **Two views:** the main screen asks whether to enter as a player (your characters, grouped by campaign) or as the
+  game master (the campaigns you run).
+- **Campaigns:** the game master creates a campaign with its name, icon, color or picture, and shares its code. Every
+  character belongs to one, chosen when it is created; characters from before are asked for it when opened. The game
+  master sees each player's sheet live and can change it. See [Campaigns](#campaigns).
+- **Google account:** sign in with Google and your characters and campaigns are on every device you use, live, last
+  change wins. Works offline and catches up when back online. See [Accounts and sync](#accounts-and-sync).
+- **Note folders:** the folder button in *Notas* creates one; drag notes in and out (long press on touch screens), or use
+  the note's menu. Deleting a folder keeps its notes.
+- **Made for big windows too:** from 1000 dp wide, large cards, a three-column sheet, and all species, classes and
+  catalogue items in view at once (`ui/common/Amplia.kt`).
 - **Handwritten notes:** the pencil button in *Notas* opens a page to write and draw on with pen, pencil, highlighter
   and eraser, undo, zoom and several papers. Strokes are smoothed into Bézier curves and follow the pressure of a
   stylus; once a stylus is used, fingers pan instead of drawing.
-- **Game tables:** the game master creates a table (*Mesas de juego*, on the home screen), shares its code and sends
-  images to it. Players join from their character's menu (*Mesa de juego…*); each image pops up full screen while the
-  app is running and is saved in the character's notes, where it can be drawn on. See [Game tables](#game-tables).
+- **Images from the game master:** sent to a campaign, each one pops up full screen for the players who have the app
+  open and is saved in the character's notes, where it can be drawn on.
 - **Themes:** Pergamino oscuro, Pergamino claro, Material You or *Personalizado*, with system, light or dark mode.
   Material You and Personalizado set three colors: the accent (titles, active tab, main button), the metal of the
   frames and the background, each with a color picker for Personalizado. Each character can override the app's
@@ -83,8 +88,7 @@ It has changed twice, and each time the new app installs *next to* the old one i
   The free (limited distribution) account only registers app ids Android has never seen, and the old one had already
   been installed.
 
-To move to the new app, sync each character from the old app (long-press its card → *Sincronizar*) and enter its code
-in the new one (*Vincular*), or export it and import it. Then uninstall the old app. In Obtainium, remove the old
+To move to the new app, export each character from the old app and import it in the new one. Then uninstall the old app. In Obtainium, remove the old
 entry and add the repository again.
 
 ## Installing with Obtainium
@@ -159,11 +163,11 @@ from `app/src/main/java` (the list is in `web/build.gradle.kts`). Only the Andro
 replacements in `web/src/wasmJsMain`, with the same names and API: storage (`data/Almacen.kt` and
 `data/Repository.kt` keep each character as its export snapshot in the browser's `localStorage`), files, portraits,
 fonts and Firebase (`resources/nube.js`, using the Firebase JS SDK on the same Firestore documents). So a web
-character can be exported to an Android device and vice versa, and sync works between Android and the web.
+character can be exported to an Android device and vice versa, and an account has the same characters on both.
 
 Differences from Android:
 
-- Characters live in that browser's storage. Clearing site data deletes them, so sync or export the ones you care about.
+- Each browser keeps a copy of the account's characters. Clearing site data deletes that copy and signs out.
 - Portraits are center-cropped automatically (there is no crop screen); camera and gallery are the browser's image picker.
 - The browser's back button doesn't move between screens; use the app's own back arrows.
 - The *Material You* theme isn't available (it needs Android 12's wallpaper colors).
@@ -176,44 +180,71 @@ Differences from Android:
 The `Web` workflow (`.github/workflows/web.yml`) publishes the site to GitHub Pages on every push to `main`.
 Setup, once: *Settings → Pages → Build and deployment → Source: **GitHub Actions***.
 
-## Character sync
+## Accounts and sync
 
-Each synced character is one Firestore document, `personajes/{code}`, holding the same snapshot as the export
-(`Backup.PersonajeExportado`) as a JSON string. The portrait is a separate document,
-`personajes/{code}/retrato/actual`, uploaded only when it changes. Devices sign in anonymously; the 12-character
-random code is the only key, so anyone with the code can read and edit that character.
+The app asks to sign in with Google the first time (`ui/cuenta/`); after that it also works offline. Builds without a
+Firebase config have no accounts, and everything stays on the device.
 
-`data/sync/Sincronizador.kt` uploads a character whenever its tables change (debounced) and applies remote changes
-by rewriting the local sheet in place (`Backup.escribir`). To avoid echoes, both directions compare a normalized
-form of the sheet (`data/sync/Canonica.kt`) that ignores local database ids. Which characters are linked is stored
-in `SharedPreferences`, so the database schema is unchanged.
+Each character is one Firestore document, `personajes/{code}`: the same snapshot as the export
+(`PersonajeExportado`) as a JSON string, the user it belongs to (`dueno`) and its campaign (`campana`). The portrait is a
+separate document, `personajes/{code}/retrato/actual`, uploaded only when it changes. The 12-character random code is
+internal: nobody has to type it. Only the owner and the game master of its campaign can open a character;
+[`firestore.rules`](firestore.rules) enforces it.
 
-Deleting a synced character only removes it from that device; the cloud copy and other devices keep it.
+`data/cuenta/Cuenta.kt` decides which characters are on the device: it downloads those of the account and uploads the
+ones that aren't in it yet. `data/sync/Sincronizador.kt` uploads a character whenever its tables change (debounced) and
+applies remote changes by rewriting the local sheet in place (`Backup.escribir`). To avoid echoes, both directions
+compare a normalized form of the sheet (`data/sync/Canonica.kt`) that ignores local database ids. Which characters are
+linked is stored in `SharedPreferences`, so the database schema is unchanged.
+
+Deleting a character deletes it from the account: its document stays as an empty mark (`borrado`), so that the other
+devices delete it too, even if they were offline. Signing out first makes sure that everything is uploaded, and then
+removes the characters from the device.
+
+Before v0.8 there were no accounts: a character was synced by typing its code on another device, and its document has no
+`dueno`. The first account that signs in with it takes it. If two people shared one, the second keeps a copy of their
+own. Until then, v0.7 devices can keep using it.
 
 Images in notes are named by the SHA-256 of their content. The sheet only carries those names; each image is its own
 document, `personajes/{code}/imagenes/{hash}` (`data/sync/SincronizadorImagenes.kt`). Handwriting travels inside the
 sheet, compactly encoded (`data/Tinta.kt`), with a limit per character so that the sheet fits in one document.
 
-All devices of a character need v0.7.0 or later: an older app that edits the sheet drops its drawings and images.
+### Campaigns
 
-### Game tables
+A campaign is `campanas/{code}`: name, icon, color, picture and the user who created it (`master`). Its characters are
+`campanas/{code}/personajes/{character code}` and its images `campanas/{code}/imagenes/{id}`. Only the account that
+created the campaign can change it, delete it, send images or list its characters; anyone with the code can join it and
+see its images.
 
-A table is `mesas/{code}` (name and the anonymous user who created it), with one document per image in
-`mesas/{code}/imagenes`. Only the device that created the table can send or remove images; anyone with the code can
-see them. Images are shrunk to fit in one document (about 690 KB). There are no push notifications: images arrive while
-the app is open, or the next time it is opened. Removing an image from the table doesn't remove it from the players'
-notes. The code is in `data/mesa/Mesas.kt`.
+A character knows its campaign by `Personaje.mesa`, which travels in the sheet. The game master's devices keep a synced
+copy of each character: that is how they show and edit the sheet, with the same last-change-wins rule. Those copies never appear in the player view, and the game master
+doesn't see the *Notas* tab (the notes are in the synced sheet, though: this is courtesy, not security).
 
-Tables and note images need the current [`firestore.rules`](firestore.rules): publish them again when updating from an
-earlier version.
+Images are shrunk to fit in one document (about 690 KB). There are no push notifications: images arrive while the app is
+open, or the next time it is opened. The code is in `data/campana/Campanas.kt`.
+
+In v0.7 campaigns were *mesas* (`mesas/{code}`). The game master's device publishes its old tables as campaigns with
+the same code the first time v0.8 runs, so players stay in them, but a v0.7 device doesn't receive images sent to a
+campaign.
+
+Accounts and campaigns need the current [`firestore.rules`](firestore.rules): publish them **before** releasing v0.8.
+v0.7 devices keep working with them. To test the rules, download the Firestore emulator (`firebase
+setup:emulators:firestore`), run it on port 8080 and then:
+
+```bash
+node scripts/probar_reglas.mjs
+```
 
 ### Setting up Firebase (once)
 
 1. Create a project at [console.firebase.google.com](https://console.firebase.google.com). The free Spark plan is
    enough (Analytics isn't needed). Don't set up Cloud Storage: it needs the paid plan, and the app doesn't use it.
-2. *Project Overview → Add app → Android*, package name `com.pauverblom.cronicasmarca` (no SHA-1 needed).
-   Download `google-services.json` and skip the SDK steps (the project already has them).
-3. *Security → Authentication → Get started → Sign-in method*: enable **Anonymous**.
+2. *Project Overview → Add app → Android*, package name `com.pauverblom.cronicasmarca`, with the SHA-1 of
+   the release key (`apksigner verify --print-certs` shows it for any released APK). Skip the SDK steps (the project
+   already has them).
+3. *Security → Authentication → Get started → Sign-in method*: enable **Google**, and **Anonymous** while there are v0.7
+   devices. Then download `google-services.json` from *Project settings → General → Your apps*: it has to be from after
+   enabling Google.
 4. *Databases & Storage → Firestore → Create database*: **Standard** edition, database ID **`(default)`** (the apps use
    the default database), any location (e.g. `europe-southwest1`, Madrid), **production mode**. Then on its *Rules*
    tab paste [`firestore.rules`](firestore.rules) and *Publish*.
@@ -235,9 +266,9 @@ earlier version.
    Then add `pauverblom.github.io` under *Security → Authentication → Settings → Authorized domains*.
 
 The release workflow writes the secret to `app/src/release/google-services.json`. Builds without it (debug builds,
-pull requests, forks) compile normally and simply don't show the sync options. To try sync in a local debug build,
-also register the app `com.pauverblom.cronicasmarca.debug` in Firebase and put its `google-services.json` in
-`app/src/debug/`.
+pull requests, forks) compile normally, without accounts. To try them in a local debug build, also register the app
+`com.pauverblom.cronicasmarca.debug` in Firebase, with the SHA-1 of your debug key, and put its `google-services.json`
+in `app/src/debug/`.
 
 ## Project layout
 
@@ -246,8 +277,9 @@ app/src/main/java/io/github/pauverblom/cronicas/
 ├── CronicasApp.kt          Application: DB, repository and settings; seeds the spell catalog on first launch
 ├── MainActivity.kt
 ├── data/                   Room entities and DAOs, repository, settings (DataStore), export/import (Backup.kt)
+│   ├── cuenta/             Google account and which characters belong to it
 │   ├── sync/               Firebase sync of characters between devices
-│   └── mesa/               Game tables: images from the game master to the players' notes
+│   └── campana/            Campaigns: their characters and the images sent to them
 ├── rules/                  Rules engine: Hoja.kt computes the whole derived sheet; Reglas.kt has progression,
 │   │                       saves, load, spell slots and coins
 │   └── data/               Rulebook data: classes, species, alignments, item catalog
@@ -255,7 +287,8 @@ app/src/main/java/io/github/pauverblom/cronicas/
     ├── home/               Character gallery
     ├── wizard/             Creation wizard
     ├── hoja/               Sheet tabs: Resumen, Personaje, Equipo, Magia, Notas
-    ├── ajustes/            Theme and mode
+    ├── ajustes/            Theme, mode and account
+    ├── cuenta/             Sign-in screen
     ├── foto/               Portrait picking, cropping and color extraction
     ├── common/             Shared components
     └── theme/              Color schemes and typography

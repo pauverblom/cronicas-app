@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 class AjustesViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = (app as CronicasApp).ajustes
     private val actualizador = (app as CronicasApp).actualizador
+    val cuenta = (app as CronicasApp).cuenta
 
     val actualizacionDisponible = actualizador.disponible
     val versionInstalada = actualizador.versionInstalada

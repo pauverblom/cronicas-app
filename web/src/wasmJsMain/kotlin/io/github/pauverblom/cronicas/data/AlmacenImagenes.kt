@@ -46,8 +46,8 @@ class AlmacenImagenes {
 private class ImagenJs(val base64: String, val ancho: Int, val alto: Int)
 
 /** Prepara una imagen elegida para enviarla (ver ayudas.js). Null si no es una imagen. */
-suspend fun prepararImagen(bytes: ByteArray): ImagenLista? =
-    prepararImagenJs(aBase64(bytes), tipoDe(bytes), LADO_MAXIMO_IMAGEN, PESO_MAXIMO_IMAGEN)
+suspend fun prepararImagen(bytes: ByteArray, ladoMaximo: Int = LADO_MAXIMO_IMAGEN, pesoMaximo: Int = PESO_MAXIMO_IMAGEN): ImagenLista? =
+    prepararImagenJs(aBase64(bytes), tipoDe(bytes), ladoMaximo, pesoMaximo)
         ?.let { Json.decodeFromString<ImagenJs>(it) }
         ?.let { ImagenLista(deBase64(it.base64), it.ancho, it.alto) }
 
