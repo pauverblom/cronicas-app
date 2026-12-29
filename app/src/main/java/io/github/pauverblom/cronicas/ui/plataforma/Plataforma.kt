@@ -15,6 +15,7 @@ import android.provider.Settings
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.ColorScheme
@@ -79,6 +80,13 @@ fun rememberAbrirArchivo(tipos: Array<String>, onElegido: (Archivo) -> Unit): ()
         if (uri != null) onElegido(uri)
     }
     return { launcher.launch(tipos) }
+}
+
+/** Pide una foto de la galería. */
+@Composable
+fun rememberAbrirFoto(onElegida: (Archivo) -> Unit): () -> Unit {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) onElegida(uri) }
+    return { launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 }
 
 suspend fun leerArchivo(app: Application, archivo: Archivo): ByteArray = withContext(Dispatchers.IO) {

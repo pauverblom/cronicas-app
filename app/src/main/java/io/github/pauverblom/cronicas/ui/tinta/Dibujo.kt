@@ -21,7 +21,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.painter.Painter
 import coil3.compose.AsyncImagePainter
 import coil3.compose.LocalPlatformContext
@@ -35,6 +35,7 @@ import io.github.pauverblom.cronicas.data.Papel
 import io.github.pauverblom.cronicas.data.Tinta
 import io.github.pauverblom.cronicas.data.Trazo
 import io.github.pauverblom.cronicas.data.Util
+import io.github.pauverblom.cronicas.data.colocadas
 import io.github.pauverblom.cronicas.data.listaImagenes
 import io.github.pauverblom.cronicas.ui.hud.formaCortada
 import kotlin.math.sin
@@ -160,16 +161,12 @@ internal fun contorno(p: FloatArray, radio: (Float) -> Float): Path {
     return forma
 }
 
-/** Alto que ocupan las imágenes, una debajo de otra a todo el ancho de la página. */
-internal fun altoImagenes(imagenes: List<ImagenNota>): Float = imagenes.fold(0f) { y, i -> y + ANCHO_PAGINA * i.alto / i.ancho }
-
-/** El papel y las imágenes, en unidades de página, hasta [alto]. Solo lo que cae dentro de [visible]. */
-internal fun DrawScope.pintarFondo(papel: Papel, imagenes: List<ImagenNota>, pintores: List<Painter?>, alto: Float, visible: Rect) {
+/** El papel y las imágenes (ya [colocadas]), en unidades de página, hasta [alto]. Solo lo que cae dentro de [visible]. */
+internal fun DrawScope.pintarFondo(papel: Papel, imagenes: List<ImagenNota>, pintores: Map<String, Painter?>, alto: Float, visible: Rect) {
     drawRect(COLOR_PAPEL, Offset.Zero, Size(ANCHO_PAGINA, alto))
-    val bajo = altoImagenes(imagenes)
-    val desde = maxOf(bajo, visible.top)
+    val desde = maxOf(0f, visible.top)
     val hasta = minOf(alto, visible.bottom)
-    var y = bajo + (((desde - bajo) / PAUTA).toInt() + 1) * PAUTA
+    var y = ((desde / PAUTA).toInt() + 1) * PAUTA
     while (y < hasta && papel != Papel.LISO) {
         if (papel == Papel.PUNTOS) {
             var x = PAUTA
@@ -181,13 +178,18 @@ internal fun DrawScope.pintarFondo(papel: Papel, imagenes: List<ImagenNota>, pin
         var x = PAUTA
         while (x < ANCHO_PAGINA) { drawLine(COLOR_PAUTA, Offset(x, desde), Offset(x, hasta), 1.2f); x += PAUTA }
     }
-    var arriba = 0f
-    imagenes.forEachIndexed { i, imagen ->
-        val medida = Size(ANCHO_PAGINA, ANCHO_PAGINA * imagen.alto / imagen.ancho)
-        val pintor = pintores.getOrNull(i)
-        if (pintor != null) translate(0f, arriba) { with(pintor) { draw(medida) } }
-        else drawRect(COLOR_FALTA, Offset(0f, arriba), medida)
-        arriba += medida.height
+    for (imagen in imagenes) {
+        val s = imagen.sitio ?: continue
+        val l = imagen.limites
+        if (l[1] > visible.bottom || l[3] < visible.top || l[0] > visible.right || l[2] < visible.left) continue
+        val medida = Size(s.ancho, imagen.altoEnPagina)
+        val pintor = pintores[imagen.hash]
+        withTransform({
+            translate(s.x - medida.width / 2, s.y - medida.height / 2)
+            rotate(s.giro, Offset(medida.width / 2, medida.height / 2))
+        }) {
+            if (pintor != null) with(pintor) { draw(medida) } else drawRect(COLOR_FALTA, Offset.Zero, medida)
+        }
     }
 }
 
@@ -198,14 +200,14 @@ internal fun DrawScope.pintarTrazos(trazos: List<TrazoPintado>, visible: Rect) {
     }
 }
 
-/** Lo que pinta cada imagen; null mientras no está (aún no ha llegado a este dispositivo o se está abriendo). */
+/** Lo que pinta cada imagen, por su hash; null mientras no está (aún no ha llegado a este dispositivo o se está abriendo). */
 @Composable
-internal fun rememberPintores(imagenes: List<ImagenNota>, almacen: AlmacenImagenes, lado: Int): List<Painter?> {
+internal fun rememberPintores(imagenes: List<ImagenNota>, almacen: AlmacenImagenes, lado: Int): Map<String, Painter?> {
     val cambios by almacen.cambios.collectAsState()
     val contexto = LocalPlatformContext.current
-    return imagenes.map { i ->
-        key(i.hash) {
-            val bytes by produceState<ByteArray?>(null, i.hash, cambios) { if (value == null) value = runCatching { almacen.leer(i.hash) }.getOrNull() }
+    return imagenes.map { it.hash }.distinct().associateWith { hash ->
+        key(hash) {
+            val bytes by produceState<ByteArray?>(null, hash, cambios) { if (value == null) value = runCatching { almacen.leer(hash) }.getOrNull() }
             bytes?.let { b ->
                 val pintor = rememberAsyncImagePainter(remember(b, lado) { ImageRequest.Builder(contexto).data(b).size(lado).build() })
                 val estado by pintor.state.collectAsState()
@@ -218,11 +220,11 @@ internal fun rememberPintores(imagenes: List<ImagenNota>, almacen: AlmacenImagen
 /** Lo de arriba de la página de una nota, para su tarjeta. */
 @Composable
 internal fun MiniaturaPagina(nota: Nota, almacen: AlmacenImagenes, modifier: Modifier = Modifier) {
-    val imagenes = remember(nota.imagenes) { nota.listaImagenes }
+    val imagenes = remember(nota.imagenes) { nota.listaImagenes.colocadas() }
     val tinta = remember(nota.trazos) { Tinta.leer(nota.trazos) ?: Tinta() }
     val trazos = remember(tinta) { tinta.trazos.map(::TrazoPintado) }
     val pintores = rememberPintores(imagenes, almacen, 800)
-    val alto = maxOf(altoImagenes(imagenes), tinta.fondo + 30f).coerceIn(200f, 620f)
+    val alto = maxOf(imagenes.maxOfOrNull { it.limites[3] } ?: 0f, tinta.fondo + 30f).coerceIn(200f, 620f)
     Canvas(modifier.fillMaxWidth().aspectRatio(ANCHO_PAGINA / alto).clip(formaCortada(6.dp))) {
         val e = size.width / ANCHO_PAGINA
         val visible = Rect(0f, 0f, ANCHO_PAGINA, alto)

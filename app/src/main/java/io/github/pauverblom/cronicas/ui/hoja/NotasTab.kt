@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -64,6 +66,8 @@ import io.github.pauverblom.cronicas.ui.hud.Variante
 import io.github.pauverblom.cronicas.ui.hud.encogido
 import io.github.pauverblom.cronicas.ui.plataforma.ManejarAtras
 import io.github.pauverblom.cronicas.ui.plataforma.formatoFechaHora
+import io.github.pauverblom.cronicas.ui.plataforma.rememberAbrirFoto
+import io.github.pauverblom.cronicas.ui.plataforma.rememberAviso
 import io.github.pauverblom.cronicas.ui.theme.Marca
 import io.github.pauverblom.cronicas.ui.theme.Paleta
 import io.github.pauverblom.cronicas.ui.theme.Tipos
@@ -77,6 +81,7 @@ private const val FUERA = "fuera"
  * Las notas del personaje. Las carpetas van delante; al abrir una se ve lo que tiene dentro. Una nota se mete en una
  * carpeta soltándola encima, y se saca soltándola en la barra de la carpeta abierta. También desde su menú.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NotasTab(ui: HojaUi, vm: HojaViewModel) {
     var editando by remember { mutableStateOf<Nota?>(null) }
@@ -124,12 +129,20 @@ fun NotasTab(ui: HojaUi, vm: HojaViewModel) {
         }
     )
     LaunchedEffect(ui.notas) { if (reordenar.arrastrada == null) provisionales = null }
-    // Una carpeta nueva entra por arriba: sin esto quedaría fuera de la vista, porque la rejilla se queda en la nota en
+    // Una carpeta nueva (o una foto) entra por arriba: sin esto quedaría fuera de la vista, porque la rejilla se queda en la nota en
     // la que estaba
     var creada by remember { mutableStateOf(false) }
-    LaunchedEffect(carpetas.size) { if (creada) { creada = false; rejilla.animateScrollToItem(0) } }
+    LaunchedEffect(carpetas.size, notas.size) { if (creada) { creada = false; rejilla.animateScrollToItem(0) } }
     // Cada carpeta se ve desde arriba
     LaunchedEffect(abierta?.uid) { rejilla.scrollToItem(0) }
+
+    val aviso = rememberAviso()
+    val elegirFoto = rememberAbrirFoto { archivo ->
+        aviso("Añadiendo la foto…")
+        vm.notaConFoto(archivo, abierta?.uid.orEmpty()) { bien ->
+            if (bien) creada = true else aviso("No se pudo leer esa imagen", largo = true)
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -144,7 +157,7 @@ fun NotasTab(ui: HojaUi, vm: HojaViewModel) {
                     EstadoVacio(
                         null,
                         if (abierta != null) "Carpeta vacía. Para meter una nota, sal de la carpeta y arrástrala hasta ella."
-                        else "Sin notas. Pulsa + para apuntar algo de la partida, o el lápiz para escribir a mano."
+                        else "Sin notas. Pulsa + para apuntar algo de la partida, el lápiz para escribir a mano o la imagen para subir una foto."
                     )
                 }
             } else {
@@ -157,7 +170,7 @@ fun NotasTab(ui: HojaUi, vm: HojaViewModel) {
                         columns = GridCells.Fixed(columnas * 2),
                         modifier = Modifier.fillMaxSize(),
                         state = rejilla,
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = if (abierta != null) 8.dp else 22.dp, bottom = 112.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = if (abierta != null) 8.dp else 22.dp, bottom = if (maxWidth < 340.dp) 188.dp else 112.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -189,10 +202,14 @@ fun NotasTab(ui: HojaUi, vm: HojaViewModel) {
                 }
             }
         }
-        Row(Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        FlowRow(
+            Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(24.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             if (abierta == null) MedallonFlotante(Glifo.CARPETA, "Nueva carpeta", onClick = { nombrando = Nota(personajeId = ui.personaje.id, esCarpeta = true) })
             // Lo que se crea con una carpeta abierta va dentro de ella
             val nueva = Nota(personajeId = ui.personaje.id, carpeta = abierta?.uid.orEmpty())
+            MedallonFlotante(Glifo.FOTO, "Nueva nota con una foto", onClick = elegirFoto)
             MedallonFlotante(Glifo.LAPIZ, "Nueva nota a mano", onClick = { vm.abrirLienzo(nueva) })
             MedallonFlotante(Glifo.MAS, "Nueva nota", onClick = { editando = nueva })
         }
@@ -221,7 +238,7 @@ fun NotasTab(ui: HojaUi, vm: HojaViewModel) {
             Campo(contenido, { contenido = it }, "Contenido", unaLinea = false, minLineas = if (esAmplia()) 14 else 7)
         }
     }
-    vm.lienzo?.let { LienzoDialog(it, vm.imagenes, onGuardar = vm::guardarLienzo, onCerrar = vm::cerrarLienzo) }
+    vm.lienzo?.let { LienzoDialog(it, vm.imagenes, onFoto = { a, fin -> vm.fotoEnLienzo(a, fin) }, onGuardar = vm::guardarLienzo, onCerrar = vm::cerrarLienzo) }
     borrando?.let { n ->
         ConfirmarDialog("Eliminar nota", "¿Eliminar «${n.titulo.ifBlank { "Sin título" }}»?", onDismiss = { borrando = null }) { vm.eliminarNota(n.id) }
     }

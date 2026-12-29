@@ -11,6 +11,15 @@ data class Novedad(val version: String, val fecha: String, val cambios: List<Str
 object Novedades {
     val lista: List<Novedad> = listOf(
         Novedad(
+            "0.9.0", "29/12/2026", listOf(
+                "Fotos en las notas: el botón de la imagen, en Notas, crea una nota con una foto tuya.",
+                "También dentro de las notas a mano: con la herramienta de fotos las añades, las mueves, las giras y cambias su tamaño, con los dedos o desde sus esquinas. Lo que escribes queda siempre por encima.",
+                "Las imágenes que envía el DM también se pueden mover, girar y ampliar en su nota.",
+                "Expulsar a un personaje de una campaña ya no se deshace si el jugador lo estaba cambiando en ese momento.",
+                "Actualizad todos los dispositivos: la versión anterior enseña las fotos arriba del todo y no donde las has colocado, aunque no pierde su sitio."
+            )
+        ),
+        Novedad(
             "0.8.1", "29/12/2026", listOf(
                 "La campaña ya no es obligatoria: al crear un personaje, o al abrir uno que no la tiene, puedes «Continuar sin campaña». Más tarde se la puedes poner desde su menú, en la lista de personajes."
             )

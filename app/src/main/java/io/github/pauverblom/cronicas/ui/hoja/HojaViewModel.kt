@@ -21,7 +21,9 @@ import io.github.pauverblom.cronicas.data.ConjuroPersonaje
 import io.github.pauverblom.cronicas.data.EspacioOverride
 import io.github.pauverblom.cronicas.data.Estado
 import io.github.pauverblom.cronicas.data.Habilidad
+import io.github.pauverblom.cronicas.data.ImagenNota
 import io.github.pauverblom.cronicas.data.Nota
+import io.github.pauverblom.cronicas.data.prepararImagen
 import io.github.pauverblom.cronicas.data.Objeto
 import io.github.pauverblom.cronicas.data.Personaje
 import io.github.pauverblom.cronicas.data.Tesoro
@@ -289,6 +291,7 @@ class HojaViewModel(app: Application, savedState: SavedStateHandle) : AndroidVie
         val otras = ui.value?.notas.orEmpty().filter { it.id != n.id }.sumOf { it.trazos.length }
         // Una imagen se abre para mirarla: el dedo mueve hasta que se elija con qué escribir
         if (nota.imagenes.isNotEmpty() && nota.trazos.isEmpty()) Estuche.herramienta = Herramienta.MANO
+        else if (Estuche.herramienta == Herramienta.FOTO) Estuche.herramienta = Estuche.ultima
         else if (Estuche.herramienta == Herramienta.MANO) Estuche.herramienta = Estuche.ultima
         lienzo = EditorTinta(nota, otras)
     }
@@ -303,6 +306,26 @@ class HojaViewModel(app: Application, savedState: SavedStateHandle) : AndroidVie
     fun cerrarLienzo() {
         guardarLienzo()
         lienzo = null
+    }
+
+    /** Reduce y guarda la foto elegida; null si no es una imagen. */
+    private suspend fun guardarFoto(archivo: Archivo): ImagenNota? = runCatching {
+        prepararImagen(leerArchivo(getApplication(), archivo))?.let { ImagenNota(imagenes.guardar(it.bytes), it.ancho, it.alto) }
+    }.getOrNull()
+
+    /** Una nota nueva con la foto, en la carpeta de uid [carpeta] si no está vacío. */
+    fun notaConFoto(archivo: Archivo, carpeta: String, alTerminar: (Boolean) -> Unit) = lanzar {
+        val foto = guardarFoto(archivo)
+        if (foto != null) guardar(Nota(personajeId = pid, uid = nuevoUidNota(), carpeta = carpeta, imagenes = ImagenNota.escribir(listOf(foto))))
+        alTerminar(foto != null)
+    }
+
+    /** Pone la foto en la página que está abierta. */
+    fun fotoEnLienzo(archivo: Archivo, alTerminar: (Boolean) -> Unit) = lanzar {
+        val e = lienzo
+        val foto = guardarFoto(archivo)
+        if (foto != null && e != null && lienzo === e) e.insertarFoto(foto)
+        alTerminar(foto != null)
     }
 
     fun eliminarNota(id: Long) = lanzar { repo.deleteNota(id) }

@@ -123,6 +123,10 @@ fun rememberAbrirArchivo(tipos: Array<String>, onElegido: (Archivo) -> Unit): ()
     }
 }
 
+/** Pide una foto; en el móvil, el navegador ofrece también la cámara. */
+@Composable
+fun rememberAbrirFoto(onElegida: (Archivo) -> Unit): () -> Unit = rememberAbrirArchivo(arrayOf("image/*"), onElegida)
+
 @Suppress("UNUSED_PARAMETER")
 suspend fun leerArchivo(app: Application, archivo: Archivo): ByteArray = archivo.bytes
 

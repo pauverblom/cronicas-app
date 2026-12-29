@@ -90,7 +90,7 @@ import io.github.pauverblom.cronicas.ui.theme.Tipos
 /** El juego pequeño de glifos del sistema. La estrella es «primaria», el lápiz «fijado a mano», la llama «lanzado». */
 enum class Glifo(internal val clave: String) {
     LAPIZ("pencil"), ESTRELLA("star"), AVISO("warn"), VISTO("check"), LLAMA("flame"),
-    MENOS("minus"), MAS("plus"), CERRAR("close"), ROMBO("diamond"), CARPETA("folder");
+    MENOS("minus"), MAS("plus"), CERRAR("close"), ROMBO("diamond"), CARPETA("folder"), FOTO("photo");
 
     internal val vector: ImageVector by lazy {
         ImageVector.Builder(clave, 24.dp, 24.dp, 24f, 24f)

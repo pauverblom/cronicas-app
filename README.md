@@ -33,6 +33,8 @@ table; the app keeps the sheet and fills in everything the rules derive.
 - **Handwritten notes:** the pencil button in *Notas* opens a page to write and draw on with pen, pencil, highlighter
   and eraser, undo, zoom and several papers. Strokes are smoothed into Bézier curves and follow the pressure of a
   stylus; once a stylus is used, fingers pan instead of drawing.
+- **Photos in notes:** the image button in *Notas* makes a note out of a photo. Inside a handwritten page, the photo tool
+  adds photos and moves, rotates and resizes them (with one or two fingers, or by their handles). Ink always goes on top.
 - **Images from the game master:** sent to a campaign, each one pops up full screen for the players who have the app
   open and is saved in the character's notes, where it can be drawn on.
 - **Themes:** Pergamino oscuro, Pergamino claro, Material You or *Personalizado*, with system, light or dark mode.
@@ -208,6 +210,8 @@ own. Until then, v0.7 devices can keep using it.
 Images in notes are named by the SHA-256 of their content. The sheet only carries those names; each image is its own
 document, `personajes/{code}/imagenes/{hash}` (`data/sync/SincronizadorImagenes.kt`). Handwriting travels inside the
 sheet, compactly encoded (`data/Tinta.kt`), with a limit per character so that the sheet fits in one document.
+`Nota.imagenes` also says where each image goes on the page (`data/ImagenesNota.kt`). Versions before 0.9 ignore that part
+and stack the images at the top, but they keep it when they save the note.
 
 ### Campaigns
 

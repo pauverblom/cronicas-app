@@ -388,7 +388,7 @@ data class Nota(
     @ColumnInfo(defaultValue = "") val uid: String = "",
     /** Lo escrito a mano ([Tinta.codificar]). */
     @ColumnInfo(defaultValue = "") val trazos: String = "",
-    /** Las imágenes, en lo alto de la página ([ImagenNota.escribir]). */
+    /** Las imágenes y su sitio en la página, de abajo arriba ([ImagenNota.escribir]). */
     @ColumnInfo(defaultValue = "") val imagenes: String = "",
     /** La carpeta en la que está: el [uid] de otra nota con [esCarpeta], o vacío si no está en ninguna. */
     @ColumnInfo(defaultValue = "") val carpeta: String = "",
