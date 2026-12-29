@@ -11,6 +11,11 @@ data class Novedad(val version: String, val fecha: String, val cambios: List<Str
 object Novedades {
     val lista: List<Novedad> = listOf(
         Novedad(
+            "0.8.1", "29/12/2026", listOf(
+                "La campaña ya no es obligatoria: al crear un personaje, o al abrir uno que no la tiene, puedes «Continuar sin campaña». Más tarde se la puedes poner desde su menú, en la lista de personajes."
+            )
+        ),
+        Novedad(
             "0.8.0", "29/12/2026", listOf(
                 "Entra con tu cuenta de Google: tus personajes y tus campañas están en todos tus dispositivos, al día y sin códigos. Los que ya tenías pasan a tu cuenta al entrar.",
                 "Al abrir la app eliges entre la vista de jugador, con tus personajes, y la de DM, con las campañas que diriges.",

@@ -21,8 +21,8 @@ table; the app keeps the sheet and fills in everything the rules derive.
   a rest button; catalog of the 371 rulebook spells for Clérigo, Druida, Ilusionista and Mago, CSV import and custom spells.
 - **Two views:** the main screen asks whether to enter as a player (your characters, grouped by campaign) or as the
   game master (the campaigns you run).
-- **Campaigns:** the game master creates a campaign with its name, icon, color or picture, and shares its code. Every
-  character belongs to one, chosen when it is created; characters from before are asked for it when opened. The game
+- **Campaigns:** the game master creates a campaign with its name, icon, color or picture, and shares its code. A
+  character can join one when it is created, when it is opened or from its menu, or go on without a campaign. The game
   master sees each player's sheet live and can change it. See [Campaigns](#campaigns).
 - **Google account:** sign in with Google and your characters and campaigns are on every device you use, live, last
   change wins. Works offline and catches up when back online. See [Accounts and sync](#accounts-and-sync).

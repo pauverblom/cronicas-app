@@ -34,6 +34,16 @@ class AjustesRepository {
         vistas.value = version
     }
 
+    private val solos = MutableStateFlow(jsLeerLocal(CLAVE_SIN_CAMPANA)?.split(',')?.toSet().orEmpty())
+
+    /** Los personajes (su id en este dispositivo) que siguen sin campaña a propósito: al abrirlos ya no se pregunta. */
+    val sinCampana: Flow<Set<String>> = solos
+
+    suspend fun setSinCampana(pid: Long) {
+        solos.update { it + pid.toString() }
+        jsGuardarLocal(CLAVE_SIN_CAMPANA, solos.value.joinToString(","))
+    }
+
     suspend fun setTema(t: Tema) {
         jsGuardarLocal(CLAVE_TEMA, t.name)
         estado.update { it.copy(tema = t) }
@@ -60,5 +70,6 @@ class AjustesRepository {
         const val CLAVE_TEMA = "cronicas.ajustes.tema"
         const val CLAVE_MODO = "cronicas.ajustes.modo"
         const val CLAVE_NOVEDADES = "cronicas.novedadesVistas"
+        const val CLAVE_SIN_CAMPANA = "cronicas.sinCampana"
     }
 }

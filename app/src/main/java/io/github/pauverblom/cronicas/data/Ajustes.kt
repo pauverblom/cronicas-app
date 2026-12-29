@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -17,6 +18,7 @@ class AjustesRepository(private val context: Context) {
     private val marcoKey = intPreferencesKey("marco")
     private val fondoKey = intPreferencesKey("fondo")
     private val novedadesKey = stringPreferencesKey("novedades_vistas")
+    private val sinCampanaKey = stringSetPreferencesKey("sin_campana")
 
     val ajustes: Flow<AjustesApp> = context.dataStore.data.map { prefs ->
         val p = ColoresTema.PREDETERMINADOS
@@ -32,6 +34,11 @@ class AjustesRepository(private val context: Context) {
     val novedadesVistas: Flow<String?> = context.dataStore.data.map { it[novedadesKey] }
 
     suspend fun setNovedadesVistas(version: String) = context.dataStore.edit { it[novedadesKey] = version }
+
+    /** Los personajes (su id en este dispositivo) que siguen sin campaña a propósito: al abrirlos ya no se pregunta. */
+    val sinCampana: Flow<Set<String>> = context.dataStore.data.map { it[sinCampanaKey].orEmpty() }
+
+    suspend fun setSinCampana(pid: Long) = context.dataStore.edit { it[sinCampanaKey] = it[sinCampanaKey].orEmpty() + pid.toString() }
 
     suspend fun setTema(t: Tema) = context.dataStore.edit { it[temaKey] = t.name }
     suspend fun setModo(m: Modo) = context.dataStore.edit { it[modoKey] = m.name }

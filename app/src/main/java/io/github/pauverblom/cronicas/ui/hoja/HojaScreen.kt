@@ -226,9 +226,10 @@ private fun HojaContenido(ui: HojaUi?, vm: HojaViewModel, ajustes: AjustesApp, o
         )
     }
 
-    // Todo personaje va en una campaña: a los de antes de que las hubiera se les pide al abrirlos
+    // A los que no tienen campaña se les ofrece al abrirlos, hasta que se elige seguir sin ella
     var masTarde by rememberSaveable { mutableStateOf(false) }
-    if (ui != null && ui.personaje.mesa == null && !vm.dm && !masTarde && vm.campanas.disponible) {
+    val sinCampana by vm.sinCampana.collectAsState(true)
+    if (ui != null && ui.personaje.mesa == null && !sinCampana && !vm.dm && !masTarde && vm.campanas.disponible) {
         val estado by vm.campanas.estado.collectAsState()
         ElegirCampanaDialog(
             titulo = "¿A qué campaña pertenece?",
@@ -236,9 +237,10 @@ private fun HojaContenido(ui: HojaUi?, vm: HojaViewModel, ajustes: AjustesApp, o
             campanas = vm.campanas,
             conocidas = estado.campanas,
             actual = null,
-            cerrar = "Ahora no",
+            cerrar = "Continuar sin campaña",
             onElegir = { vm.asignarCampana(it.codigo) },
-            onDismiss = { masTarde = true }
+            onDismiss = { masTarde = true },
+            onCerrar = { masTarde = true; vm.seguirSinCampana() }
         )
     }
 

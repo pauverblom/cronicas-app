@@ -82,7 +82,7 @@ fun UnirseCampanaDialog(campanas: Campanas, onUnida: (Campana) -> Unit, onDismis
 
 /**
  * Elige la campaña de un personaje entre las de este dispositivo, con un código o creando una. [cerrar] es el texto del
- * botón que lo deja como está.
+ * botón que lo deja como está, y [onCerrar] lo que hace.
  */
 @Composable
 fun ElegirCampanaDialog(
@@ -93,12 +93,13 @@ fun ElegirCampanaDialog(
     actual: String?,
     cerrar: String = "Cancelar",
     onElegir: (Campana) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onCerrar: () -> Unit = onDismiss
 ) {
     val c = Marca.colores
     var uniendose by remember { mutableStateOf(false) }
     var creando by remember { mutableStateOf(false) }
-    Dialogo(titulo, onDismiss = onDismiss, acciones = { Boton(cerrar, onDismiss, variante = Variante.DISCRETO) }) {
+    Dialogo(titulo, onDismiss = onDismiss, acciones = { Boton(cerrar, onCerrar, variante = Variante.DISCRETO) }) {
         if (texto != null) Text(texto)
         for (k in conocidas) {
             Opcion(k.codigo == actual, { onElegir(k) }) {
@@ -113,13 +114,14 @@ fun ElegirCampanaDialog(
     if (creando) EditarCampanaDialog(null, campanas, onGuardada = { creando = false; onElegir(it) }, onDismiss = { creando = false })
 }
 
-/** Los dos caminos para tener una campaña que aún no está en la lista. */
+/** Los dos caminos para tener una campaña que aún no está en la lista, y [otros] botones detrás. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun BotonesCampana(onUnirse: () -> Unit, onCrear: () -> Unit, modifier: Modifier = Modifier) {
+fun BotonesCampana(onUnirse: () -> Unit, onCrear: () -> Unit, modifier: Modifier = Modifier, otros: @Composable () -> Unit = {}) {
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Boton("Tengo un código", onUnirse, margen = 24.dp)
         Boton("Crear campaña", onCrear, margen = 24.dp)
+        otros()
     }
 }
 

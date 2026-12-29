@@ -19,10 +19,11 @@ import kotlinx.coroutines.launch
 
 class WizardViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = (app as CronicasApp).repository
+    private val ajustes = (app as CronicasApp).ajustes
     val campanas = (app as CronicasApp).campanas
     private val _state = MutableStateFlow(
-        // Todo personaje va en una campaña; sin la nube solo se puede elegir una que ya se conozca. Si solo hay una, es esa
-        WizardState(campanaObligatoria = campanas.disponible, campana = campanas.estado.value.campanas.singleOrNull()?.codigo)
+        // Sin la nube solo se puede elegir una campaña que ya se conozca. Si solo hay una, es esa
+        WizardState(conNube = campanas.disponible, campana = campanas.estado.value.campanas.singleOrNull()?.codigo)
     )
     val state = _state.asStateFlow()
 
@@ -51,6 +52,10 @@ class WizardViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun siguiente() = _state.update { if (it.pasoValido()) it.copy(paso = (it.paso + 1).coerceAtMost(TITULOS.lastIndex)) else it }
+    fun sinCampana() {
+        editar { it.copy(campana = null, sinCampana = true) }
+        siguiente()
+    }
     fun anterior() = _state.update { it.copy(paso = (it.paso - 1).coerceAtLeast(0)) }
 
     fun crear(onCreado: (Long) -> Unit) {
@@ -83,6 +88,7 @@ class WizardViewModel(app: Application) : AndroidViewModel(app) {
                 c = c.conBase(a, s.puntuacion(a) ?: 10).conPrimaria(a, a in s.primarias)
             }
             val id = repo.crearPersonaje(p, c, s.pgTotal ?: 1, Tesoro(0, oro = s.oro.toIntOrNull() ?: 0))
+            if (s.campana == null) ajustes.setSinCampana(id) // Ya se ha elegido aquí: la ficha no lo vuelve a preguntar
             s.retrato?.let { uri ->
                 runCatching { Retratos.guardar(getApplication(), id, uri, null) }.getOrNull()?.let { (path, colores) ->
                     repo.getPersonaje(id)?.let { repo.updatePersonaje(it.conRetrato(path, colores)) }

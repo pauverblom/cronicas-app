@@ -126,9 +126,12 @@ data class WizardState(
     val paso: Int = 0,
     val nombre: String = "",
     val jugador: String = "",
-    /** Código de la campaña a la que pertenece. */
+    /** Código de la campaña a la que pertenece, o null. */
     val campana: String? = null,
-    val campanaObligatoria: Boolean = true,
+    /** Se ha elegido seguir sin campaña. */
+    val sinCampana: Boolean = false,
+    /** Con la nube se puede crear una campaña o unirse a otra. */
+    val conNube: Boolean = true,
     val retrato: Archivo? = null,
     val especieId: String? = null,
     val especieNombre: String = "",
@@ -172,7 +175,7 @@ data class WizardState(
     fun ajustada(a: Atributo): Int? = puntuacion(a)?.let { it + (especie?.mods?.get(a) ?: 0) }
 
     fun pasoValido(p: Int = paso): Boolean = when (p) {
-        0 -> nombre.isNotBlank() && (campana != null || !campanaObligatoria)
+        0 -> nombre.isNotBlank() && (campana != null || sinCampana || !conNube)
         1 -> especieId != null && (especieId != PERSONALIZADA || especieNombre.isNotBlank())
         2 -> claseId != null && (claseId != PERSONALIZADA || claseNombre.isNotBlank()) && (!multiclase || secundaria != null)
         3 -> Atributo.entries.all { puntuacion(it) != null } && primarias.size == primariasRequeridas &&
@@ -483,17 +486,19 @@ private fun PasoNombre(s: WizardState, vm: WizardViewModel, llama: Llama) {
 @Composable
 private fun CampoCampana(s: WizardState, vm: WizardViewModel) {
     val estado by vm.campanas.estado.collectAsState()
-    if (!s.campanaObligatoria && estado.campanas.isEmpty()) return
+    if (!s.conNube && estado.campanas.isEmpty()) return
     var uniendose by remember { mutableStateOf(false) }
     var creando by remember { mutableStateOf(false) }
-    fun elegir(c: Campana) = vm.editar { it.copy(campana = c.codigo) }
+    fun elegir(c: Campana) = vm.editar { it.copy(campana = c.codigo, sinCampana = false) }
     if (estado.campanas.isEmpty()) {
         Subtitulo("Campaña a la que pertenece", Modifier.padding(top = 8.dp))
         Ayuda("Pide el código a quien dirige la partida. Si la diriges tú, crea la campaña.")
     } else {
         Desplegable("Campaña a la que pertenece", estado.campanas, estado.campana(s.campana), { it.nombre }, ::elegir)
     }
-    if (s.campanaObligatoria) BotonesCampana({ uniendose = true }, { creando = true })
+    if (s.conNube) BotonesCampana({ uniendose = true }, { creando = true }) {
+        Boton("Continuar sin campaña", vm::sinCampana, activo = s.nombre.isNotBlank(), margen = 24.dp)
+    }
     if (uniendose) UnirseCampanaDialog(vm.campanas, onUnida = { elegir(it); uniendose = false }, onDismiss = { uniendose = false })
     if (creando) EditarCampanaDialog(null, vm.campanas, onGuardada = { elegir(it); creando = false }, onDismiss = { creando = false })
 }

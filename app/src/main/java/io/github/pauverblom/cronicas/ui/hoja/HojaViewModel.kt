@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -57,11 +58,16 @@ class HojaViewModel(app: Application, savedState: SavedStateHandle) : AndroidVie
     val imagenes = (app as CronicasApp).imagenes
     val campanas = (app as CronicasApp).campanas
     private val cuenta = (app as CronicasApp).cuenta
+    private val ajustesRepo = (app as CronicasApp).ajustes
     val conCuenta = cuenta.disponible
     private val gruposRepo = (app as CronicasApp).grupos
     val pid: Long = savedState.toRoute<RutaHoja>().personajeId
     /** La abre quien dirige su campaña. */
     val dm: Boolean = savedState.toRoute<RutaHoja>().dm
+
+    /** Si se ha elegido que este personaje siga sin campaña. */
+    val sinCampana = ajustesRepo.sinCampana.map { pid.toString() in it }
+    fun seguirSinCampana() = lanzar { ajustesRepo.setSinCampana(pid) }
 
     fun asignarCampana(codigo: String) = lanzar {
         campanas.asignar(pid, codigo)
