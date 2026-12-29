@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -51,6 +52,7 @@ import coil3.compose.AsyncImage
 import io.github.pauverblom.cronicas.data.AjustesApp
 import io.github.pauverblom.cronicas.data.ImagenLista
 import io.github.pauverblom.cronicas.data.Personaje
+import io.github.pauverblom.cronicas.data.campana.Ambiente
 import io.github.pauverblom.cronicas.data.campana.ImagenCampana
 import io.github.pauverblom.cronicas.data.sync.Codigos
 import io.github.pauverblom.cronicas.ui.common.ConfirmarDialog
@@ -97,6 +99,9 @@ fun CampanaScreen(codigo: String, ajustes: AjustesApp, onVolver: () -> Unit, onA
     var editando by remember { mutableStateOf(false) }
     var borrando by remember { mutableStateOf(false) }
     var enBorrado by remember { mutableStateOf(false) }
+    var rueda by remember { mutableStateOf(false) }
+    var ambientando by remember { mutableStateOf(false) }
+    val amplia = esAmplia()
     var expulsando by remember { mutableStateOf<Personaje?>(null) }
     var quitando by remember { mutableStateOf<ImagenCampana?>(null) }
     var preparando by remember { mutableStateOf(false) }
@@ -109,119 +114,137 @@ fun CampanaScreen(codigo: String, ajustes: AjustesApp, onVolver: () -> Unit, onA
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        Cabecera(
-            navegacion = { BotonIcono(onVolver, "Volver a mis campañas") { Icon(Icons.AutoMirrored.Sharp.ArrowBack, null, Modifier.size(24.dp)) } },
-            acciones = {
-                Box {
-                    BotonIcono({ menu = true }, "Opciones de la campaña") { Icon(Icons.Sharp.MoreVert, null, Modifier.size(24.dp)) }
-                    MenuHud(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("Editar…", style = Tipos.ui, color = c.tinta) }, onClick = { menu = false; editando = true })
-                        DropdownMenuItem(text = { Text("Borrar campaña", style = Tipos.ui, color = c.sangre) }, onClick = { menu = false; borrando = true })
-                    }
-                }
-            }
-        ) {
-            EscudoCampana(campana, 44.dp)
-            Box(Modifier.weight(1f)) { TituloPantalla(campana.nombre, if (enBorrado) "Borrando…" else null) }
-        }
-        val panelCodigo = @Composable {
-            Placa(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    FilaAdaptable({ Text(Codigos.formatear(codigo), style = Tipos.cifraMd.copy(fontSize = Tipos.ui.fontSize), color = c.tinta, modifier = Modifier.encogido()) }) {
-                        Boton("Copiar", {
-                            portapapeles.setText(AnnotatedString(Codigos.formatear(codigo)))
-                            aviso("Código copiado")
-                        }, variante = Variante.DISCRETO)
-                    }
-                    Text("Pasa este código a los jugadores: lo escriben al elegir la campaña de su personaje.", style = Tipos.uiSm, color = c.tintaSuave)
-                    Boton(if (preparando) "Preparando…" else "Enviar imagen", elegir, variante = Variante.DORADO, activo = !preparando, bloque = true)
-                }
-            }
-        }
-        val presentes = personajes.orEmpty()
-        val amplia = esAmplia()
-        val tarjetas: LazyGridScope.() -> Unit = {
-            entera("titulo_personajes") { Titulo("Personajes", personajes?.size) }
-            if (presentes.isEmpty()) {
-                entera("sin_personajes") {
-                    Text(if (cargados) "Todavía no se ha unido ningún personaje." else "Buscando personajes…", style = Tipos.ui, color = c.tintaSuave)
-                }
-            }
-            items(presentes, key = { it.personaje.id }) { r ->
-                CronicasMarcaTheme(ajustes.paraPersonaje(r.personaje)) {
-                    TarjetaPersonaje(
-                        r,
-                        conJugador = true,
-                        grande = amplia,
-                        onClick = {
-                            VistaPrevia.poner(r.personaje)
-                            onAbrir(r.personaje.id)
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            Cabecera(
+                navegacion = { BotonIcono(onVolver, "Volver a mis campañas") { Icon(Icons.AutoMirrored.Sharp.ArrowBack, null, Modifier.size(24.dp)) } },
+                acciones = {
+                    Box {
+                        BotonIcono({ menu = true }, "Opciones de la campaña") { Icon(Icons.Sharp.MoreVert, null, Modifier.size(24.dp)) }
+                        MenuHud(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(text = { Text("Editar…", style = Tipos.ui, color = c.tinta) }, onClick = { menu = false; editando = true })
+                            DropdownMenuItem(text = { Text("Borrar campaña", style = Tipos.ui, color = c.sangre) }, onClick = { menu = false; borrando = true })
                         }
-                    ) { cerrar ->
-                        DropdownMenuItem(
-                            text = { Text("Quitar de la campaña", style = Tipos.ui, color = Marca.colores.sangre) },
-                            onClick = { cerrar(); expulsando = r.personaje }
-                        )
+                    }
+                }
+            ) {
+                EscudoCampana(campana, 44.dp)
+                Box(Modifier.weight(1f)) { TituloPantalla(campana.nombre, if (enBorrado) "Borrando…" else null) }
+            }
+            val panelCodigo = @Composable {
+                Placa(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        FilaAdaptable({ Text(Codigos.formatear(codigo), style = Tipos.cifraMd.copy(fontSize = Tipos.ui.fontSize), color = c.tinta, modifier = Modifier.encogido()) }) {
+                            Boton("Copiar", {
+                                portapapeles.setText(AnnotatedString(Codigos.formatear(codigo)))
+                                aviso("Código copiado")
+                            }, variante = Variante.DISCRETO)
+                        }
+                        Text("Pasa este código a los jugadores: lo escriben al elegir la campaña de su personaje.", style = Tipos.uiSm, color = c.tintaSuave)
+                        Boton(if (preparando) "Preparando…" else "Enviar imagen", elegir, variante = Variante.DORADO, activo = !preparando, bloque = true)
                     }
                 }
             }
-        }
-        val imagenes = enviadas
-        val sinImagenes = when {
-            fallo -> "No se pueden ver las imágenes enviadas. ¿Hay conexión a internet?"
-            imagenes == null -> "Cargando…"
-            imagenes.isEmpty() -> "A quien tenga la app abierta le aparecen al momento; a los demás, al abrirla. Se guardan en sus notas."
-            else -> null
-        }
-        val avisoImagenes = @Composable { sinImagenes?.let { Text(it, style = Tipos.uiSm, color = if (fallo) c.sangre else c.tintaSuave) } }
-        val fila = @Composable { i: ImagenCampana ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                AsyncImage(i.bytes, null, Modifier.size(if (amplia) 96.dp else 64.dp), contentScale = ContentScale.Crop)
-                Text(i.titulo.ifBlank { "Sin título" }, style = Tipos.ui, color = c.tinta, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                BotonIcono({ quitando = i }, "Quitar de la campaña ${i.titulo}") { IconoGlifo(Glifo.CERRAR, tamano = 14.dp, color = c.tintaSuave) }
-            }
-        }
-        if (amplia) {
-            // Lo que se envía a los jugadores, a la izquierda; ellos, en el resto de la ventana
-            Row(Modifier.fillMaxSize().padding(start = 32.dp)) {
-                LazyColumn(
-                    Modifier.width(440.dp),
-                    contentPadding = PaddingValues(top = 12.dp, bottom = 40.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    item(key = "codigo") { panelCodigo() }
-                    item(key = "titulo_imagenes") { Titulo("Imágenes enviadas", enviadas?.size) }
-                    if (sinImagenes != null) item(key = "sin_imagenes") { avisoImagenes() }
-                    else items(imagenes.orEmpty().asReversed(), key = { it.id }) { fila(it) }
-                    item { Box(Modifier.navigationBarsPadding()) }
+            val presentes = personajes.orEmpty()
+            val tarjetas: LazyGridScope.() -> Unit = {
+                entera("titulo_personajes") { Titulo("Personajes", personajes?.size) }
+                if (presentes.isEmpty()) {
+                    entera("sin_personajes") {
+                        Text(if (cargados) "Todavía no se ha unido ningún personaje." else "Buscando personajes…", style = Tipos.ui, color = c.tintaSuave)
+                    }
                 }
-                BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-                    val r = rejillaGrande(maxWidth, presentes.size.coerceAtLeast(1), minimo = 260.dp)
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(r.columnas),
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 32.dp, end = r.lado * 2 - 32.dp, top = 4.dp, bottom = 40.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                items(presentes, key = { it.personaje.id }) { r ->
+                    CronicasMarcaTheme(ajustes.paraPersonaje(r.personaje)) {
+                        TarjetaPersonaje(
+                            r,
+                            conJugador = true,
+                            grande = amplia,
+                            onClick = {
+                                VistaPrevia.poner(r.personaje)
+                                onAbrir(r.personaje.id)
+                            }
+                        ) { cerrar ->
+                            DropdownMenuItem(
+                                text = { Text("Quitar de la campaña", style = Tipos.ui, color = Marca.colores.sangre) },
+                                onClick = { cerrar(); expulsando = r.personaje }
+                            )
+                        }
+                    }
+                }
+            }
+            val imagenes = enviadas
+            val sinImagenes = when {
+                fallo -> "No se pueden ver las imágenes enviadas. ¿Hay conexión a internet?"
+                imagenes == null -> "Cargando…"
+                imagenes.isEmpty() -> "A quien tenga la app abierta le aparecen al momento; a los demás, al abrirla. Se guardan en sus notas."
+                else -> null
+            }
+            val avisoImagenes = @Composable { sinImagenes?.let { Text(it, style = Tipos.uiSm, color = if (fallo) c.sangre else c.tintaSuave) } }
+            val fila = @Composable { i: ImagenCampana ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AsyncImage(i.bytes, null, Modifier.size(if (amplia) 96.dp else 64.dp), contentScale = ContentScale.Crop)
+                    Text(i.titulo.ifBlank { "Sin título" }, style = Tipos.ui, color = c.tinta, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    BotonIcono({ quitando = i }, "Quitar de la campaña ${i.titulo}") { IconoGlifo(Glifo.CERRAR, tamano = 14.dp, color = c.tintaSuave) }
+                }
+            }
+            if (amplia) {
+                // Lo que se envía a los jugadores, a la izquierda; ellos, en el resto de la ventana
+                Row(Modifier.fillMaxSize().padding(start = 32.dp)) {
+                    LazyColumn(
+                        Modifier.width(440.dp),
+                        contentPadding = PaddingValues(top = 12.dp, bottom = 40.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        tarjetas()
-                        item { Box(Modifier.navigationBarsPadding()) }
+                        item(key = "codigo") { panelCodigo() }
+                        item(key = "titulo_imagenes") { Titulo("Imágenes enviadas", enviadas?.size) }
+                        if (sinImagenes != null) item(key = "sin_imagenes") { avisoImagenes() }
+                        else items(imagenes.orEmpty().asReversed(), key = { it.id }) { fila(it) }
+                        item { Box(Modifier.navigationBarsPadding().height(72.dp)) }
+                    }
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                        val r = rejillaGrande(maxWidth, presentes.size.coerceAtLeast(1), minimo = 260.dp)
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(r.columnas),
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 32.dp, end = r.lado * 2 - 32.dp, top = 4.dp, bottom = 40.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            tarjetas()
+                            item { Box(Modifier.navigationBarsPadding().height(72.dp)) }
+                        }
                     }
                 }
-            }
-        } else {
-            RejillaPersonajes(false, 1) {
-                entera("codigo") { panelCodigo() }
-                tarjetas()
-                entera("titulo_imagenes") { Titulo("Imágenes enviadas", enviadas?.size) }
-                if (sinImagenes != null) entera("sin_imagenes") { avisoImagenes() }
-                else items(imagenes.orEmpty().asReversed(), key = { it.id }) { fila(it) }
-                item { Box(Modifier.navigationBarsPadding()) }
+            } else {
+                RejillaPersonajes(false, 1) {
+                    entera("codigo") { panelCodigo() }
+                    tarjetas()
+                    entera("titulo_imagenes") { Titulo("Imágenes enviadas", enviadas?.size) }
+                    if (sinImagenes != null) entera("sin_imagenes") { avisoImagenes() }
+                    else items(imagenes.orEmpty().asReversed(), key = { it.id }) { fila(it) }
+                    item { Box(Modifier.navigationBarsPadding().height(72.dp)) }
+                }
             }
         }
+        BotonAmbiente(
+            Ambiente.de(campana.ambiente), { rueda = true },
+            Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = if (amplia) 32.dp else 16.dp, bottom = if (amplia) 32.dp else 16.dp)
+        )
     }
 
+    if (rueda) {
+        RuedaAmbiente(
+            Ambiente.de(campana.ambiente), enCurso = ambientando,
+            onElegir = { a ->
+                ambientando = true
+                vm.ambientar(codigo, a) { ok ->
+                    ambientando = false
+                    if (ok) rueda = false else aviso(SIN_CONEXION, largo = true)
+                }
+            },
+            onDismiss = { rueda = false }
+        )
+    }
     lista?.let { imagen ->
         var titulo by remember(imagen) { mutableStateOf("") }
         var enCurso by remember(imagen) { mutableStateOf(false) }

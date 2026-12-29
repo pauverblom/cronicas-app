@@ -87,7 +87,8 @@ class CampanasTest {
         override val disponible = true
         override suspend fun sesion() = Unit
         override suspend fun crear(c: Campana) = campanas.update { it + (c.codigo to c.copy(dirigida = false, confirmada = false)) }
-        override suspend fun actualizar(c: Campana) = crear(c)
+        override suspend fun actualizar(c: Campana) = campanas.update { it + (c.codigo to c.copy(dirigida = false, confirmada = false, ambiente = it[c.codigo]?.ambiente)) }
+        override suspend fun ambientar(codigo: String, ambiente: String?) = campanas.update { it + (codigo to it.getValue(codigo).copy(ambiente = ambiente)) }
         override suspend fun borrar(codigo: String) {
             apuntados.update { m -> m.filterKeys { !it.startsWith("$codigo/") } }
             campanas.update { it - codigo }
@@ -408,6 +409,31 @@ class CampanasTest {
         d.cuenta.eliminar(d.repo.getPersonaje(pid)!!)
         esperar(nube.apuntados) { it.isEmpty() }
         Unit
+    }
+
+    @Test
+    fun laAmbientacionLlegaALosJugadoresYNoTocaSuTema() = runBlocking {
+        val nube = NubeFalsa()
+        val dm = Dispositivo(nube, "dm", emptyList())
+        val jugador = Dispositivo(nube, "ju", emptyList())
+        dm.iniciar()
+        jugador.iniciar()
+        dm.campanas.crear(Campana(CODIGO, "Jueves"))
+        val pid = jugador.personaje()
+        jugador.unir(pid, CODIGO)
+        val antes = jugador.repo.getPersonaje(pid)
+
+        dm.campanas.ambientar(CODIGO, Ambiente.BATALLA)
+        esperar(jugador.campanas.estado) { it.campana(CODIGO)?.ambiente == "batalla" }
+        // Editar la campaña no la quita, aunque el formulario se abriera antes de ponerla
+        dm.campanas.editar(Campana(CODIGO, "Viernes", dirigida = true, confirmada = true))
+        esperar(jugador.campanas.estado) { it.campana(CODIGO)?.nombre == "Viernes" }
+        assertEquals("batalla", jugador.campanas.estado.value.campana(CODIGO)?.ambiente)
+        assertEquals("batalla", dm.campanas.estado.value.campana(CODIGO)?.ambiente)
+
+        dm.campanas.ambientar(CODIGO, null)
+        esperar(jugador.campanas.estado) { it.campana(CODIGO)!!.ambiente == null }
+        assertEquals(antes?.tema, jugador.repo.getPersonaje(pid)?.tema)
     }
 
     @Test

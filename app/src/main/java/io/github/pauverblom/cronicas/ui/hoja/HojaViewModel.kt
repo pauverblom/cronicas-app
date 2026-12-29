@@ -31,6 +31,8 @@ import io.github.pauverblom.cronicas.data.prepararImagen
 import io.github.pauverblom.cronicas.data.Objeto
 import io.github.pauverblom.cronicas.data.Personaje
 import io.github.pauverblom.cronicas.data.Tesoro
+import io.github.pauverblom.cronicas.data.campana.Ambiente
+import io.github.pauverblom.cronicas.data.campana.EstadoCampanas
 import io.github.pauverblom.cronicas.rules.Hoja
 import io.github.pauverblom.cronicas.rules.data.ArticuloDef
 import io.github.pauverblom.cronicas.rules.data.Categoria
@@ -50,6 +52,7 @@ import io.github.pauverblom.cronicas.ui.plataforma.leerArchivo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -103,6 +106,14 @@ class HojaViewModel(app: Application, savedState: SavedStateHandle) : AndroidVie
         // El cálculo de la ficha (reglas, cifras) fuera del hilo de la interfaz: no frena las animaciones
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    private fun ambienteDe(mesa: String?, e: EstadoCampanas): Ambiente? = if (dm) null else Ambiente.de(e.campana(mesa)?.ambiente)
+
+    /** La ambientación de su campaña. Quien dirige ve la ficha como siempre. */
+    val ambiente: Flow<Ambiente?> = combine(repo.personaje(pid).map { it?.mesa }, campanas.estado, ::ambienteDe).distinctUntilChanged()
+
+    /** La de ahora mismo, para que la ficha se abra ya con ella. */
+    fun ambienteAhora(): Ambiente? = ambienteDe((ui.value?.personaje ?: previa)?.mesa, campanas.estado.value)
 
     val catalogoConjuros = repo.conjuros().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 

@@ -172,6 +172,9 @@ private external fun jsNubeCrearCampana(codigo: String, datos: String): Promise<
 @JsFun("(c, d) => window.cronicasNube.actualizarCampana(c, d)")
 private external fun jsNubeActualizarCampana(codigo: String, datos: String): Promise<JsAny?>
 
+@JsFun("(c, a) => window.cronicasNube.ambientar(c, a)")
+private external fun jsNubeAmbientar(codigo: String, ambiente: String?): Promise<JsAny?>
+
 @JsFun("(c) => window.cronicasNube.borrarCampana(c)")
 private external fun jsNubeBorrarCampana(codigo: String): Promise<JsAny?>
 
@@ -256,6 +259,7 @@ object Nube {
     // lo que se escucha se deja con [dejar]
     suspend fun crearCampana(codigo: String, datos: String) { jsNubeCrearCampana(codigo, datos).await<JsAny?>() }
     suspend fun actualizarCampana(codigo: String, datos: String) { jsNubeActualizarCampana(codigo, datos).await<JsAny?>() }
+    suspend fun ambientar(codigo: String, ambiente: String?) { jsNubeAmbientar(codigo, ambiente).await<JsAny?>() }
     suspend fun borrarCampana(codigo: String) { jsNubeBorrarCampana(codigo).await<JsAny?>() }
     suspend fun leerCampana(codigo: String): String? = jsNubeLeerCampana(codigo).await<JsString?>()?.toString()
     /** [cb] recibe los datos, o un texto vacío si la campaña no existe. */

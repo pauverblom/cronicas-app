@@ -49,6 +49,10 @@ class NubeCampanasFirestore(context: Context) : NubeCampanas {
         withTimeout(20_000) { doc(c.codigo).update(visibles(c)).await() }
     }
 
+    override suspend fun ambientar(codigo: String, ambiente: String?) {
+        withTimeout(20_000) { doc(codigo).update(CAMPO_AMBIENTE, ambiente).await() }
+    }
+
     override suspend fun borrar(codigo: String) = withTimeout(120_000) {
         // La campaña, al final: mientras existe, las reglas saben quién la dirige
         for (coleccion in listOf(imagenes(codigo), inscritos(codigo))) {
@@ -60,7 +64,8 @@ class NubeCampanasFirestore(context: Context) : NubeCampanas {
 
     private fun leerCampana(d: DocumentSnapshot) = Campana(
         d.id, d.getString("nombre").orEmpty(), d.getString("icono").orEmpty(), d.getLong("color")?.toInt(), d.getString("imagen"),
-        dirigida = d.getString(CAMPO_MASTER) == auth.currentUser?.uid
+        dirigida = d.getString(CAMPO_MASTER) == auth.currentUser?.uid,
+        ambiente = d.getString(CAMPO_AMBIENTE)
     )
 
     override suspend fun leer(codigo: String): Campana? =
@@ -151,6 +156,7 @@ class NubeCampanasFirestore(context: Context) : NubeCampanas {
     private companion object {
         const val CAMPO_MASTER = "master"
         const val CAMPO_DUENO = "dueno"
+        const val CAMPO_AMBIENTE = "ambiente"
     }
 }
 

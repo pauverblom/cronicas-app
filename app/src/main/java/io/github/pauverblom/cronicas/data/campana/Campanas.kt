@@ -54,7 +54,9 @@ data class Campana(
     /** La creó la cuenta de este dispositivo, la única que puede dirigirla. */
     val dirigida: Boolean = false,
     /** Se ha visto en la nube: si deja de estar, es que se ha borrado. */
-    val confirmada: Boolean = false
+    val confirmada: Boolean = false,
+    /** Id de la ambientación que ha puesto quien la dirige ([Ambiente]); null: ninguna. */
+    val ambiente: String? = null
 )
 
 /** Una mesa de la versión 0.7 creada en este dispositivo: pasa a ser una campaña con el mismo código. */
@@ -102,6 +104,8 @@ interface NubeCampanas {
     suspend fun crear(c: Campana)
     /** Cambia el nombre, el icono, el color y la imagen. */
     suspend fun actualizar(c: Campana)
+    /** Cambia solo la ambientación: el id de un [Ambiente], o null para quitarla. */
+    suspend fun ambientar(codigo: String, ambiente: String?)
     /** Borra la campaña con sus imágenes y su lista de personajes (no los personajes). */
     suspend fun borrar(codigo: String)
     /** La campaña según el servidor, o null si no existe. */
@@ -385,7 +389,14 @@ class Campanas(
     suspend fun editar(c: Campana) {
         nube.sesion()
         nube.actualizar(c)
-        cambiar { it.con(c) }
+        cambiar { e -> e.con(c.copy(ambiente = e.campana(c.codigo)?.ambiente)) }
+    }
+
+    /** Cambia la ambientación de las fichas de los jugadores; con null, cada una recupera su tema. */
+    suspend fun ambientar(codigo: String, ambiente: Ambiente?) {
+        nube.sesion()
+        nube.ambientar(codigo, ambiente?.id)
+        cambiar { e -> e.campana(codigo)?.let { e.con(it.copy(ambiente = ambiente?.id)) } ?: e }
     }
 
     /** Borra la campaña de la nube. Los jugadores conservan sus personajes y las imágenes de sus notas. */

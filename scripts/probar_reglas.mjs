@@ -143,6 +143,11 @@ await si("crear una", escribe("eva", ["pone", "campanas/NUEVA2222222", campana("
 await no("crear una a nombre de otro", escribe("eva", ["pone", "campanas/NUEVA3333333", campana("dm")]));
 await si("quien dirige le cambia el nombre", escribe("dm", ["cambia", `campanas/${C}`, { nombre: "Viernes" }]));
 await no("los demás no", escribe("ana", ["cambia", `campanas/${C}`, { nombre: "Viernes" }]));
+await si("quien dirige le pone una ambientación", escribe("dm", ["cambia", `campanas/${C}`, { ambiente: "batalla" }]));
+await si("y le cambia el nombre con ella puesta", escribe("dm", ["cambia", `campanas/${C}`, { nombre: "Sábado" }]));
+await si("y la quita", escribe("dm", ["cambia", `campanas/${C}`, { ambiente: null }]));
+await no("no vale cualquier cosa", escribe("dm", ["cambia", `campanas/${C}`, { ambiente: "x".repeat(21) }]));
+await no("los jugadores no la ponen", escribe("ana", ["cambia", `campanas/${C}`, { ambiente: "batalla" }]));
 await no("nadie se la queda", escribe("eva", ["cambia", `campanas/${C}`, { master: "eva" }]));
 await si("quien dirige ve sus personajes", lista("dm", `/campanas/${C}`, "personajes"));
 await no("los demás no", lista("ana", `/campanas/${C}`, "personajes"));
