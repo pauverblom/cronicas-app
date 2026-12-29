@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.sharp.Redo
 import androidx.compose.material.icons.automirrored.sharp.Undo
 import androidx.compose.material.icons.sharp.AutoFixNormal
 import androidx.compose.material.icons.sharp.BorderColor
+import androidx.compose.material.icons.sharp.Check
 import androidx.compose.material.icons.sharp.Create
 import androidx.compose.material.icons.sharp.Delete
 import androidx.compose.material.icons.sharp.FlipToBack
@@ -42,6 +43,7 @@ import androidx.compose.material.icons.sharp.MoreVert
 import androidx.compose.material.icons.sharp.PanTool
 import androidx.compose.material.icons.sharp.Photo
 import androidx.compose.material.icons.sharp.Rotate90DegreesCw
+import androidx.compose.material.icons.sharp.Save
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -72,6 +74,8 @@ import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -88,15 +92,16 @@ import io.github.pauverblom.cronicas.data.Papel
 import io.github.pauverblom.cronicas.data.Trazo
 import io.github.pauverblom.cronicas.data.Util
 import io.github.pauverblom.cronicas.ui.common.FormularioDialog
-import io.github.pauverblom.cronicas.ui.common.SelectorColorDialog
 import io.github.pauverblom.cronicas.ui.hud.Aviso
 import io.github.pauverblom.cronicas.ui.hud.Boton
 import io.github.pauverblom.cronicas.ui.hud.BotonIcono
 import io.github.pauverblom.cronicas.ui.hud.Campo
+import io.github.pauverblom.cronicas.ui.hud.Glifo
 import io.github.pauverblom.cronicas.ui.hud.MenuHud
 import io.github.pauverblom.cronicas.ui.hud.Variante
 import io.github.pauverblom.cronicas.ui.plataforma.Archivo
 import io.github.pauverblom.cronicas.ui.plataforma.leerPuntero
+import io.github.pauverblom.cronicas.ui.plataforma.anchoVentanaDp
 import io.github.pauverblom.cronicas.ui.plataforma.VentanaCompleta
 import io.github.pauverblom.cronicas.ui.plataforma.propiedadesDialogo
 import io.github.pauverblom.cronicas.ui.plataforma.rememberAbrirFoto
@@ -132,7 +137,7 @@ fun LienzoDialog(editor: EditorTinta, almacen: AlmacenImagenes, onFoto: (Archivo
     Dialog(onDismissRequest = onCerrar, properties = propiedadesDialogo()) {
         VentanaCompleta()
         Column(Modifier.fillMaxSize().background(c.noche)) {
-            BarraArriba(editor, onCerrar, onTexto = { texto = true })
+            BarraArriba(editor, onGuardar, onCerrar, onTexto = { texto = true })
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 Pagina(editor, almacen)
                 val aviso = when {
@@ -160,9 +165,11 @@ fun LienzoDialog(editor: EditorTinta, almacen: AlmacenImagenes, onFoto: (Archivo
 }
 
 @Composable
-private fun BarraArriba(editor: EditorTinta, onCerrar: () -> Unit, onTexto: () -> Unit) {
+private fun BarraArriba(editor: EditorTinta, onGuardar: () -> Unit, onCerrar: () -> Unit, onTexto: () -> Unit) {
     val c = Marca.colores
     var menu by remember { mutableStateOf(false) }
+    val guardado = editor.guardado
+    val estrecha = anchoVentanaDp() < 600
     Row(Modifier.fillMaxWidth().background(c.vitela100).statusBarsPadding().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
         BotonIcono(onCerrar, "Guardar y volver a las notas") { Icon(Icons.AutoMirrored.Sharp.ArrowBack, null, Modifier.size(24.dp)) }
         Column(
@@ -172,9 +179,25 @@ private fun BarraArriba(editor: EditorTinta, onCerrar: () -> Unit, onTexto: () -
                 editor.nota.titulo.ifBlank { "Sin título" }, style = Tipos.encabezado,
                 color = if (editor.nota.titulo.isBlank()) c.tintaSuave else c.oro, maxLines = 2, overflow = TextOverflow.Ellipsis
             )
+            // En el móvil no cabe el botón con su texto: el estado va aquí, y el botón es solo el icono
+            if (estrecha && !editor.ilegible) Text(
+                guardado.etiqueta, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = Tipos.caption,
+                color = if (guardado == Guardado.FALLO) c.sangre else c.tintaSuave
+            )
             if (editor.nota.contenido.isNotBlank()) {
                 Text(editor.nota.contenido, style = Tipos.caption, color = c.tintaSuave, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+        }
+        // Se guarda solo, pero así se ve que lo escrito ya está a salvo, y se puede guardar sin esperar
+        if (!editor.ilegible) {
+            val activo = (guardado == Guardado.FALTA && editor.porGuardar) || guardado == Guardado.FALLO
+            if (estrecha) BotonIcono(onGuardar, "Guardar", activo = activo) {
+                Icon(if (guardado == Guardado.HECHO) Icons.Sharp.Check else Icons.Sharp.Save, null, Modifier.size(24.dp))
+            } else Boton(
+                if (guardado == Guardado.FALTA) "Guardar" else guardado.etiqueta, onGuardar,
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite }, variante = Variante.DISCRETO,
+                icono = if (guardado == Guardado.HECHO) Glifo.VISTO else if (guardado == Guardado.FALLO) Glifo.AVISO else null, activo = activo
+            )
         }
         BotonIcono({ editor.deshacer() }, "Deshacer", activo = editor.puedeDeshacer) { Icon(Icons.AutoMirrored.Sharp.Undo, null, Modifier.size(24.dp)) }
         BotonIcono({ editor.rehacer() }, "Rehacer", activo = editor.puedeRehacer) { Icon(Icons.AutoMirrored.Sharp.Redo, null, Modifier.size(24.dp)) }
@@ -210,30 +233,9 @@ private fun icono(h: Herramienta): ImageVector = when (h) {
 private fun BarraAbajo(editor: EditorTinta, cargando: Boolean, onFoto: () -> Unit) {
     val c = Marca.colores
     val h = Estuche.herramienta
-    var eligiendo by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().background(c.vitela100).navigationBarsPadding().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), horizontalAlignment = Alignment.CenterHorizontally) {
         if (h == Herramienta.FOTO) OpcionesFoto(editor, cargando, onFoto)
-        else if (h != Herramienta.MANO) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            val color = Estuche.color(h)
-            for (nivel in 0..2) {
-                Muestra("Grosor ${nivel + 1} de 3", Estuche.nivelGrosor(h) == nivel, { Estuche.ponerGrosor(h, nivel) }) {
-                    drawCircle(if (h == Herramienta.GOMA) c.tintaSuave else c.tinta, (3 + nivel * 3).dp.toPx())
-                }
-            }
-            if (h.util != null) {
-                Spacer(Modifier.size(12.dp))
-                val lista = if (h == Herramienta.SUBRAYADOR) COLORES_SUBRAYADOR else COLORES_TINTA
-                for (argb in lista) Muestra("Color ${nombreColor(argb)}", argb == color, { Estuche.ponerColor(h, argb) }) { gota(argb) }
-                Muestra("Otro color", color !in lista, { eligiendo = true }) {
-                    if (color in lista) {
-                        val r = 11.dp.toPx()
-                        drawCircle(c.oro, r, style = Stroke(1.5.dp.toPx()))
-                        drawLine(c.oro, center - Offset(r / 2, 0f), center + Offset(r / 2, 0f), 2.dp.toPx())
-                        drawLine(c.oro, center - Offset(0f, r / 2), center + Offset(0f, r / 2), 2.dp.toPx())
-                    } else gota(color)
-                }
-            }
-        }
+        else if (h != Herramienta.MANO) OpcionesTrazo(h)
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for (x in Herramienta.entries) {
                 val elegida = x == h
@@ -247,9 +249,6 @@ private fun BarraAbajo(editor: EditorTinta, cargando: Boolean, onFoto: () -> Uni
                 ) { Icon(icono(x), null, Modifier.size(24.dp), tint = if (elegida) c.oro else c.tintaSuave) }
             }
         }
-    }
-    if (eligiendo) {
-        SelectorColorDialog("Color de ${h.etiqueta.lowercase()}", Estuche.color(h), onElegir = { Estuche.ponerColor(h, it) }, onDismiss = { eligiendo = false })
     }
 }
 
@@ -271,36 +270,6 @@ private fun OpcionesFoto(editor: EditorTinta, cargando: Boolean, onFoto: () -> U
             }
             BotonIcono({ editor.quitarFoto() }, "Quitar la foto de la nota") { Icon(Icons.Sharp.Delete, null, Modifier.size(24.dp), tint = c.sangre) }
         }
-    }
-}
-
-private fun DrawScope.gota(argb: Int) {
-    drawCircle(COLOR_PAPEL, 12.dp.toPx())
-    drawCircle(Color(argb), 10.dp.toPx())
-}
-
-private fun nombreColor(argb: Int): String = when (argb) {
-    COLORES_TINTA[0] -> "sepia"
-    COLORES_TINTA[1] -> "sangre"
-    COLORES_TINTA[2] -> "azul"
-    COLORES_TINTA[3], COLORES_SUBRAYADOR[1] -> "verde"
-    COLORES_TINTA[4] -> "violeta"
-    COLORES_TINTA[5] -> "cobre"
-    COLORES_TINTA[6] -> "gris"
-    COLORES_SUBRAYADOR[0] -> "amarillo"
-    COLORES_SUBRAYADOR[2] -> "celeste"
-    COLORES_SUBRAYADOR[3] -> "rosa"
-    else -> "naranja"
-}
-
-@Composable
-private fun Muestra(descripcion: String, elegida: Boolean, onClick: () -> Unit, dibujo: DrawScope.() -> Unit) {
-    val c = Marca.colores
-    Canvas(
-        Modifier.size(44.dp).clickable(role = Role.RadioButton, onClick = onClick).semantics { contentDescription = descripcion; selected = elegida }
-    ) {
-        dibujo()
-        if (elegida) drawCircle(c.oro, 16.dp.toPx(), style = Stroke(2.dp.toPx()))
     }
 }
 
@@ -329,15 +298,16 @@ private fun Pagina(editor: EditorTinta, almacen: AlmacenImagenes) {
         Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
             enPagina {
                 pintarFondo(editor.papel, editor.imagenes, pintores, editor.alto, editor.visible)
-                pintarTrazos(editor.trazos, editor.visible)
+                pintarTrazos(editor.trazos, editor.visible, editor.escala)
             }
         }
         if (Estuche.herramienta == Herramienta.FOTO && editor.elegida != null) Canvas(Modifier.fillMaxSize()) { pintarTiradores(editor) }
         Canvas(Modifier.fillMaxSize().graphicsLayer()) {
             editor.pulsoVivo
             val h = editor.enCurso ?: return@Canvas
-            enPagina { pintarVivo(h, editor.puntosVivos, editor.escala) }
+            enPagina { pintarVivo(h, editor) }
         }
+        if (Estuche.ajustando) Canvas(Modifier.fillMaxSize()) { pintarMuestra(Estuche.herramienta, editor.escala) }
     }
 }
 
@@ -357,16 +327,29 @@ private fun DrawScope.pintarTiradores(editor: EditorTinta) {
     }
 }
 
-private fun DrawScope.pintarVivo(h: Herramienta, p: FloatArray, escala: Float) {
+private fun DrawScope.pintarVivo(h: Herramienta, editor: EditorTinta) {
+    val grafito = editor.grafitoVivo
+    if (grafito != null && conGrano(Estuche.grosor(h), editor.escala)) return grafito.pintar(drawContext.canvas)
+    val p = editor.puntosVivos
     if (p.isEmpty()) return
     val grosor = Estuche.grosor(h)
     if (h.util == null) {
-        drawCircle(Color(0x66000000), grosor, Offset(p[0], p[1]), style = Stroke(1.5f / escala))
+        drawCircle(Color(0x66000000), grosor / 2, Offset(p[0], p[1]), style = Stroke(1.5f / editor.escala))
         return
     }
     val muestra = Trazo(h.util, Estuche.color(h), grosor, floatArrayOf(p[0], p[1]), floatArrayOf(p[2]))
-    val alfa = when (h.util) { Util.PLUMA -> 1f; Util.LAPIZ -> 0.65f; Util.SUBRAYADOR -> ALFA_SUBRAYADOR }
+    val alfa = when (h.util) { Util.PLUMA -> 1f; Util.LAPIZ -> ALFA_LAPIZ_LISO; Util.SUBRAYADOR -> ALFA_SUBRAYADOR }
     drawPath(contorno(p, muestra::radio), Color(muestra.color).copy(alpha = alfa))
+}
+
+/** En medio de la página, el tamaño de verdad de lo que se está eligiendo en la barra. */
+private fun DrawScope.pintarMuestra(h: Herramienta, escala: Float) {
+    val radio = Estuche.grosor(h) / 2 * escala
+    if (h.util != null) drawCircle(Color(Estuche.color(h)).copy(alpha = if (h == Herramienta.SUBRAYADOR) ALFA_SUBRAYADOR else 0.8f), radio)
+    // Un aro claro y otro oscuro: se ve sobre cualquier cosa, y también uno diminuto se encuentra
+    val aro = maxOf(radio, 6.dp.toPx()) + 2.dp.toPx()
+    drawCircle(Color.White, aro, style = Stroke(3.dp.toPx()))
+    drawCircle(Color(0xFF2B2118), aro, style = Stroke(1.dp.toPx()))
 }
 
 /** Un gesto entero: escribir, borrar, colocar una foto, o mover y ampliar la página. */

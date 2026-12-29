@@ -4,6 +4,7 @@ import io.github.pauverblom.cronicas.web.jsGuardarLocal
 import io.github.pauverblom.cronicas.web.jsLeerLocal
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 
 /** Ajustes de la versión web, en localStorage. */
@@ -44,6 +45,11 @@ class AjustesRepository {
         jsGuardarLocal(CLAVE_SIN_CAMPANA, solos.value.joinToString(","))
     }
 
+    /** La paleta, los colores y los grosores de escribir a mano (ver Estuche), o null si nunca se han cambiado. */
+    val estuche: Flow<String?> = flow { emit(jsLeerLocal(CLAVE_ESTUCHE)) }
+
+    suspend fun setEstuche(texto: String) = jsGuardarLocal(CLAVE_ESTUCHE, texto)
+
     suspend fun setTema(t: Tema) {
         jsGuardarLocal(CLAVE_TEMA, t.name)
         estado.update { it.copy(tema = t) }
@@ -70,6 +76,7 @@ class AjustesRepository {
         const val CLAVE_TEMA = "cronicas.ajustes.tema"
         const val CLAVE_MODO = "cronicas.ajustes.modo"
         const val CLAVE_NOVEDADES = "cronicas.novedadesVistas"
+        const val CLAVE_ESTUCHE = "cronicas.estuche"
         const val CLAVE_SIN_CAMPANA = "cronicas.sinCampana"
     }
 }

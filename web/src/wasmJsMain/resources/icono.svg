@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="21 21 66 66">
+<!-- El icono de la app Android (ic_launcher_fondo e ic_launcher_frente) -->
+<defs>
+<radialGradient id="n" gradientUnits="userSpaceOnUse" cx="54" cy="50" r="70"><stop offset="0" stop-color="#1E2E6A"/><stop offset=".5" stop-color="#0F1430"/><stop offset="1" stop-color="#07080E"/></radialGradient>
+<radialGradient id="r" gradientUnits="userSpaceOnUse" cx="54" cy="58" r="24"><stop offset="0" stop-color="#FF8A2A" stop-opacity=".4"/><stop offset="1" stop-color="#FF8A2A" stop-opacity="0"/></radialGradient>
+<linearGradient id="m" gradientUnits="userSpaceOnUse" x1="26" y1="26" x2="82" y2="82"><stop offset="0" stop-color="#F6DC9A"/><stop offset=".5" stop-color="#7D5A22"/><stop offset="1" stop-color="#F6DC9A"/></linearGradient>
+<linearGradient id="l" gradientUnits="userSpaceOnUse" x1="12" y1="22" x2="12" y2=".67"><stop offset="0" stop-color="#FFD27A"/><stop offset=".5" stop-color="#FF8A2A"/><stop offset="1" stop-color="#A8380A"/></linearGradient>
+</defs>
+<circle cx="54" cy="54" r="32.5" fill="url(#n)"/>
+<circle cx="54" cy="54" r="24" fill="url(#r)"/>
+<circle cx="54" cy="54" r="28" fill="none" stroke="url(#m)" stroke-width="2.4"/>
+<circle cx="54" cy="54" r="24.5" fill="none" stroke="#D4A553" stroke-width="1.1"/>
+<path fill="#F6DC9A" d="M54,22.5l3,3.5l-3,3.5l-3,-3.5zM54,78.5l3,3.5l-3,3.5l-3,-3.5zM22.5,54l3.5,-3l3.5,3l-3.5,3zM78.5,54l3.5,-3l3.5,3l-3.5,3z"/>
+<path transform="translate(37.2 39) scale(1.4)" fill="url(#l)" d="M13.5,0.67s0.74,2.65 0.74,4.8c0,2.06 -1.35,3.73 -3.41,3.73 -2.07,0 -3.63,-1.67 -3.63,-3.73l0.03,-0.36C5.21,7.51 4,10.62 4,14c0,4.42 3.58,8 8,8s8,-3.58 8,-8C20,8.61 17.41,3.8 13.5,0.67z"/>
+</svg>

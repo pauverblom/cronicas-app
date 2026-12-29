@@ -3,7 +3,6 @@ package io.github.pauverblom.cronicas.ui.tinta
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
@@ -19,6 +18,7 @@ import io.github.pauverblom.cronicas.data.Tinta
 import io.github.pauverblom.cronicas.data.Util
 import io.github.pauverblom.cronicas.data.colocadas
 import io.github.pauverblom.cronicas.data.listaImagenes
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.sqrt
@@ -32,45 +32,9 @@ enum class Herramienta(val etiqueta: String, val util: Util?) {
     FOTO("Fotos", null)
 }
 
-/** Lo elegido en la barra; se recuerda de una nota a otra mientras la app siga abierta. */
-object Estuche {
-    var herramienta by mutableStateOf(Herramienta.PLUMA)
-    /** Con la que dibuja el lápiz aunque esté elegida la mano. */
-    var ultima by mutableStateOf(Herramienta.PLUMA)
-    /** Si un dedo dibuja o mueve la página. Al usar un lápiz por primera vez, los dedos pasan a mover. */
-    var dedoDibuja by mutableStateOf(true)
-    private var lapizVisto = false
-
-    private val colores = mutableStateMapOf(
-        Herramienta.PLUMA to COLORES_TINTA[0], Herramienta.LAPIZ to 0xFF3D3A38.toInt(), Herramienta.SUBRAYADOR to COLORES_SUBRAYADOR[0]
-    )
-    private val grosores = mutableStateMapOf(Herramienta.PLUMA to 1, Herramienta.LAPIZ to 1, Herramienta.SUBRAYADOR to 1, Herramienta.GOMA to 1)
-
-    fun elegir(h: Herramienta) {
-        herramienta = h
-        if (h != Herramienta.MANO && h != Herramienta.FOTO) ultima = h
-    }
-
-    fun color(h: Herramienta): Int = colores[h] ?: COLORES_TINTA[0]
-    fun ponerColor(h: Herramienta, argb: Int) { colores[h] = argb }
-    fun nivelGrosor(h: Herramienta): Int = grosores[h] ?: 1
-    fun ponerGrosor(h: Herramienta, nivel: Int) { grosores[h] = nivel }
-
-    /** Grosor en unidades de página; en la goma, su radio. */
-    fun grosor(h: Herramienta, nivel: Int = nivelGrosor(h)): Float = when (h) {
-        Herramienta.PLUMA -> floatArrayOf(2.5f, 4.5f, 8f)[nivel]
-        Herramienta.LAPIZ -> floatArrayOf(2.5f, 4f, 9f)[nivel]
-        Herramienta.SUBRAYADOR -> floatArrayOf(16f, 28f, 44f)[nivel]
-        else -> floatArrayOf(6f, 14f, 32f)[nivel]
-    }
-
-    fun usarLapiz() {
-        if (!lapizVisto) { lapizVisto = true; dedoDibuja = false }
-    }
+internal enum class Guardado(val etiqueta: String) {
+    FALTA("Sin guardar"), EN_MARCHA("Guardando…"), HECHO("Guardado"), FALLO("No se pudo guardar")
 }
-
-internal val COLORES_TINTA = listOf(0xFF2B2118, 0xFF7A1F17, 0xFF2848A8, 0xFF2E7D5B, 0xFF6A3FA0, 0xFFB5651D, 0xFF7B7369).map { it.toInt() }
-internal val COLORES_SUBRAYADOR = listOf(0xFFFFC93C, 0xFF7FCB7A, 0xFF6FB7F2, 0xFFF58FB0, 0xFFF39A4A).map { it.toInt() }
 
 /** El tirador de girar una foto; los de 0 a 3 son sus esquinas. */
 internal const val GIRAR = 4
@@ -100,8 +64,38 @@ class EditorTinta(nota: Nota, private val otrasNotas: Int) {
     /** Cambia con cada cambio por guardar. */
     var revision by mutableIntStateOf(0)
         private set
-    private var guardada = 0
+    private var guardada by mutableIntStateOf(0)
     val sucio: Boolean get() = revision != guardada
+    /** La nota ya existe fuera del lienzo: aunque se quede vacía hay que guardarla. */
+    private var existe = nota.id != 0L
+    val porGuardar: Boolean get() = sucio && (existe || !enBlanco)
+    private var escribiendo by mutableIntStateOf(0)
+    private var fallo by mutableStateOf(false)
+    internal val guardado: Guardado
+        get() = when {
+            escribiendo > 0 -> Guardado.EN_MARCHA
+            fallo -> Guardado.FALLO
+            porGuardar || (enBlanco && !existe) -> Guardado.FALTA
+            else -> Guardado.HECHO
+        }
+
+    /** Hace con [escribir] lo que haga falta para dejar guardado lo último de [paraGuardar], y cuenta cómo va. */
+    suspend fun alGuardar(escribir: suspend () -> Unit) {
+        escribiendo++
+        try {
+            escribir()
+            existe = true
+            fallo = false
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Sigue sin guardar: se puede volver a intentar
+            fallo = true
+            guardada = -1
+        } finally {
+            escribiendo--
+        }
+    }
 
     /** Ya no cabe más tinta en las notas de este personaje (ver [TINTA_MAXIMA]). */
     var lleno by mutableStateOf(false)
@@ -350,6 +344,9 @@ class EditorTinta(nota: Nota, private val otrasNotas: Int) {
     private var ultimoCrudo = Offset.Zero
 
     internal val puntosVivos: FloatArray get() = vivos.toFloatArray()
+    /** El trazo en curso, si es de lápiz: crece con cada punto. */
+    internal var grafitoVivo: Grafito? = null
+        private set
 
     fun empezar(h: Herramienta, p: Offset, ms: Long, presion: Float?) {
         if (ilegible || escala == 0f || (lleno && h != Herramienta.GOMA)) return
@@ -359,6 +356,7 @@ class EditorTinta(nota: Nota, private val otrasNotas: Int) {
         ultimoCrudo = q
         ultimoMs = ms
         vivos.add(q.x); vivos.add(q.y); vivos.add(presion ?: 0.45f)
+        grafitoVivo = if (h == Herramienta.LAPIZ) Grafito(Estuche.grosor(h), Estuche.color(h)).apply { seguir(q.x, q.y, vivos[2]) } else null
         if (h == Herramienta.GOMA) {
             antesDeBorrar = trazos
             borrar(q, q)
@@ -384,11 +382,12 @@ class EditorTinta(nota: Nota, private val otrasNotas: Int) {
         if (largo * escala < 0.5f) return
         // Sin presión de verdad, se imita: rápido, fino; despacio, grueso
         val fuerza = presion ?: (0.62f - largo * escala / (ms - ultimoMs).coerceAtLeast(1) * 0.09f).coerceIn(0.2f, 0.62f)
-        // Un filtro suave quita el temblor; con lápiz, menos
-        val f = if (presion != null) 0.8f else 0.65f
+        // Un filtro suave quita el temblor; con lápiz de verdad, menos, y al dibujar con el de grafito casi nada
+        val f = if (h == Herramienta.LAPIZ) 0.9f else if (presion != null) 0.8f else 0.65f
         vivos.add(vivos[n - 3] + (q.x - vivos[n - 3]) * f)
         vivos.add(vivos[n - 2] + (q.y - vivos[n - 2]) * f)
         vivos.add(vivos[n - 1] + (fuerza - vivos[n - 1]) * 0.35f)
+        grafitoVivo?.seguir(vivos[n], vivos[n + 1], vivos[n + 2])
         ultimoCrudo = q
         ultimoMs = ms
         pulsoVivo++
@@ -405,11 +404,14 @@ class EditorTinta(nota: Nota, private val otrasNotas: Int) {
         } else {
             // El filtro va un poco por detrás: el trazo acaba donde se levantó
             vivos.add(ultimoCrudo.x); vivos.add(ultimoCrudo.y); vivos.add(vivos[vivos.size - 3])
-            // Tolerancia de algo menos de un píxel en la pantalla: al soltar no se nota el cambio
-            val t = AjusteCurvas.trazo(h.util!!, Estuche.color(h), Estuche.grosor(h), puntosVivos, (0.8f / escala).coerceIn(0.15f, 1.2f))
+            // Tolerancia de algo menos de un píxel en la pantalla: al soltar no se nota el cambio. El lápiz no se alisa:
+            // sus curvas solo guardan por dónde ha pasado la punta, con el pulso de la mano
+            val tolerancia = if (h == Herramienta.LAPIZ) (0.3f / escala).coerceIn(0.05f, 0.4f) else (0.8f / escala).coerceIn(0.15f, 1.2f)
+            val t = AjusteCurvas.trazo(h.util!!, Estuche.color(h), Estuche.grosor(h), puntosVivos, tolerancia)
             cambiar(trazos + TrazoPintado(t))
         }
         vivos.clear()
+        grafitoVivo = null
         pulsoVivo++
     }
 
@@ -419,11 +421,12 @@ class EditorTinta(nota: Nota, private val otrasNotas: Int) {
         antesDeBorrar = null
         enCurso = null
         vivos.clear()
+        grafitoVivo = null
         pulsoVivo++
     }
 
     private fun borrar(a: Offset, b: Offset) {
-        val r = Estuche.grosor(Herramienta.GOMA)
+        val r = Estuche.grosor(Herramienta.GOMA) / 2
         val quedan = trazos.filterNot { it.trazo.toca(a.x, a.y, b.x, b.y, r) }
         if (quedan.size != trazos.size) trazos = quedan
     }

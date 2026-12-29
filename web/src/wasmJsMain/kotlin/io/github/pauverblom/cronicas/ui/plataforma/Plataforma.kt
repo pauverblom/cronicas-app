@@ -1,5 +1,17 @@
 package io.github.pauverblom.cronicas.ui.plataforma
 
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.asComposeImageBitmap
+import androidx.compose.ui.graphics.nativeCanvas
+import io.github.pauverblom.cronicas.ui.tinta.Malla
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.BlendMode
+import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorType
+import org.jetbrains.skia.ImageInfo
+import org.jetbrains.skia.VertexMode
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.buildJsonObject
 import io.github.pauverblom.cronicas.web.jsEditorPoner
@@ -332,3 +344,20 @@ private fun cssColor(c: Color): String {
 /** Lee un archivo elegido desde un componente, sin pasar por un ViewModel. */
 @Composable
 fun rememberLeerArchivo(): suspend (Archivo) -> ByteArray = remember { { archivo -> archivo.bytes } }
+
+// ── El lápiz ──
+
+val mallasDisponibles: Boolean get() = true
+
+/** Pinta los triángulos de [m]: el color de cada vértice por la textura de [pintura]. */
+fun Canvas.dibujarMalla(m: Malla, pintura: Paint) {
+    nativeCanvas.drawVertices(VertexMode.TRIANGLES, m.posiciones, m.colores, m.textura, m.indices, BlendMode.MODULATE, pintura.asFrameworkPaint())
+}
+
+/** Una imagen cuadrada blanca, con la opacidad de cada píxel en [alfa]. */
+fun imagenBlanca(lado: Int, alfa: ByteArray): ImageBitmap {
+    val mapa = Bitmap()
+    // Blanco ya multiplicado por su opacidad: los cuatro canales valen lo mismo
+    mapa.installPixels(ImageInfo(lado, lado, ColorType.RGBA_8888, ColorAlphaType.PREMUL), ByteArray(alfa.size * 4) { alfa[it / 4] }, lado * 4)
+    return mapa.asComposeImageBitmap()
+}

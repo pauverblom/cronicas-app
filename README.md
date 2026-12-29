@@ -31,8 +31,10 @@ table; the app keeps the sheet and fills in everything the rules derive.
 - **Made for big windows too:** from 1000 dp wide, large cards, a three-column sheet, and all species, classes and
   catalogue items in view at once (`ui/common/Amplia.kt`).
 - **Handwritten notes:** the pencil button in *Notas* opens a page to write and draw on with pen, pencil, highlighter
-  and eraser, undo, zoom and several papers. Strokes are smoothed into Bézier curves and follow the pressure of a
-  stylus; once a stylus is used, fingers pan instead of drawing.
+  and eraser, undo, zoom and several papers. The pen is smoothed into Bézier curves; the pencil is a real brush: hundreds
+  of irregular, nearly transparent dabs that leave graphite in the grain of the paper, so pressing or going over a line
+  darkens it (`ui/tinta/Grafito.kt`). Both follow the pressure of a stylus. Sizes go from 0.5 to 500 (half a page), and
+  the quick colors can be changed, added and removed. A save button shows whether what you wrote is already saved.
 - **Photos in notes:** the image button in *Notas* makes a note out of a photo. Inside a handwritten page, the photo tool
   adds photos and moves, rotates and resizes them (with one or two fingers, or by their handles). Ink always goes on top.
 - **Images from the game master:** sent to a campaign, each one pops up full screen for the players who have the app

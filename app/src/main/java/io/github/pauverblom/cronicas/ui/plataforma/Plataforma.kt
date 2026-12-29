@@ -1,5 +1,12 @@
 package io.github.pauverblom.cronicas.ui.plataforma
 
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.nativeCanvas
+import io.github.pauverblom.cronicas.ui.tinta.Malla
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -207,3 +214,18 @@ class EditorNativo private constructor() {
 @Suppress("UNUSED_PARAMETER")
 @Composable
 fun rememberEditorNativo(interaccion: MutableInteractionSource): EditorNativo? = null
+
+// ── El lápiz ──
+
+/** Si [dibujarMalla] pinta algo: Android no dibuja triángulos con la aceleración gráfica hasta la versión 10. */
+val mallasDisponibles: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+
+/** Pinta los triángulos de [m]: el color de cada vértice por la textura de [pintura]. */
+fun Canvas.dibujarMalla(m: Malla, pintura: Paint) = nativeCanvas.drawVertices(
+    android.graphics.Canvas.VertexMode.TRIANGLES, m.posiciones.size, m.posiciones, 0, m.textura, 0, m.colores, 0,
+    m.indices, 0, m.indices.size, pintura.asFrameworkPaint()
+)
+
+/** Una imagen cuadrada blanca, con la opacidad de cada píxel en [alfa]. */
+fun imagenBlanca(lado: Int, alfa: ByteArray): ImageBitmap =
+    Bitmap.createBitmap(IntArray(alfa.size) { (alfa[it].toInt() shl 24) or 0xFFFFFF }, lado, lado, Bitmap.Config.ARGB_8888).asImageBitmap()

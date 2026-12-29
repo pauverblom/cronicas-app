@@ -38,7 +38,7 @@ import io.github.pauverblom.cronicas.data.Util
 import io.github.pauverblom.cronicas.data.colocadas
 import io.github.pauverblom.cronicas.data.listaImagenes
 import io.github.pauverblom.cronicas.ui.hud.formaCortada
-import kotlin.math.sin
+import io.github.pauverblom.cronicas.ui.plataforma.mallasDisponibles
 import kotlin.math.sqrt
 import androidx.compose.ui.unit.dp
 
@@ -64,45 +64,30 @@ internal class TrazoPintado(val trazo: Trazo) {
         }
     }
     private val borde: Path by lazy { contorno(trazo.puntos, trazo::radio) }
-    private val granos: List<Path> by lazy { listOf(grano(trazo.puntos, 0.45f, 0f), grano(trazo.puntos, -0.5f, 2f)) }
+    private val toques: Grafito by lazy { grafito(trazo.puntos, trazo.grosor, trazo.color) }
 
     fun seVe(r: Rect): Boolean = trazo.limites.let { it[0] <= r.right && it[2] >= r.left && it[1] <= r.bottom && it[3] >= r.top }
 
-    fun DrawScope.pintar() {
+    /** [escala]: píxeles por unidad de página. */
+    fun DrawScope.pintar(escala: Float) {
         when (trazo.util) {
             Util.SUBRAYADOR ->
                 if (trazo.curvas == 0) drawCircle(color.copy(alpha = ALFA_SUBRAYADOR), trazo.grosor / 2, Offset(trazo.curva[0], trazo.curva[1]))
                 else drawPath(centro, color.copy(alpha = ALFA_SUBRAYADOR), style = Stroke(trazo.grosor, cap = StrokeCap.Round, join = StrokeJoin.Round))
             Util.PLUMA -> drawPath(borde, color)
-            Util.LAPIZ -> {
-                drawPath(borde, color.copy(alpha = 0.42f))
-                granos.forEach { drawPath(it, color.copy(alpha = 0.38f), style = Stroke(trazo.grosor * 0.3f, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
-            }
-        }
-    }
-
-    /** Una hebra de grafito que serpentea dentro del trazo: le da la textura del lápiz. */
-    private fun grano(p: FloatArray, lado: Float, fase: Float) = Path().apply {
-        var recorrido = 0f
-        for (i in p.indices step 3) {
-            val j = if (i + 3 < p.size) i else i - 3
-            var nx = 0f
-            var ny = 0f
-            if (j >= 0) {
-                val dx = p[j + 3] - p[j]
-                val dy = p[j + 4] - p[j + 1]
-                val l = sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
-                nx = -dy / l
-                ny = dx / l
-                recorrido += l
-            }
-            val d = trazo.grosor * 0.5f * lado * (0.6f + 0.4f * sin(recorrido * 0.35f + fase))
-            if (i == 0) moveTo(p[0] + nx * d, p[1] + ny * d) else lineTo(p[i] + nx * d, p[i + 1] + ny * d)
+            Util.LAPIZ -> if (conGrano(trazo.grosor, escala)) toques.pintar(drawContext.canvas) else drawPath(borde, color.copy(alpha = ALFA_LAPIZ_LISO))
         }
     }
 }
 
 internal const val ALFA_SUBRAYADOR = 0.38f
+internal const val ALFA_LAPIZ_LISO = 0.65f
+
+/**
+ * Si el lápiz se pinta toque a toque. Más fino que un par de píxeles no se distingue el grano, y los toques, que no
+ * tienen bordes suaves, dejarían una línea a trozos: ahí, y en los Android que no saben pintarlos, va liso.
+ */
+internal fun conGrano(grosor: Float, escala: Float): Boolean = mallasDisponibles && grosor * escala >= 1.8f
 
 /**
  * La silueta de un trazo de ancho variable: una cinta a los dos lados del camino [p] (x, y, presión), con un círculo en
@@ -128,6 +113,30 @@ internal fun contorno(p: FloatArray, radio: (Float) -> Float): Path {
         val y = p[i * 3 + 4] - p[i * 3 + 1]
         val l = sqrt(x * x + y * y)
         if (l > 1e-4f) { dx[i] = x / l; dy[i] = y / l } else if (i > 0) { dx[i] = dx[i - 1]; dy[i] = dy[i - 1] }
+    }
+    // Un trazo ancho en una curva cerrada se dobla sobre sí mismo, y una cinta seguida dejaría huecos: tramo a tramo no
+    if (radio(1f) > 12f) {
+        var ultimo = 0
+        for (i in 1 until n) {
+            val x = p[i * 3] - p[ultimo * 3]
+            val y = p[i * 3 + 1] - p[ultimo * 3 + 1]
+            val l = sqrt(x * x + y * y)
+            val r0 = radio(p[ultimo * 3 + 2])
+            val r1 = radio(p[i * 3 + 2])
+            if (l < r1 * 0.12f && i < n - 1) continue
+            if (l > 1e-4f) {
+                val nx = -y / l
+                val ny = x / l
+                forma.moveTo(p[ultimo * 3] - nx * r0, p[ultimo * 3 + 1] - ny * r0)
+                forma.lineTo(p[i * 3] - nx * r1, p[i * 3 + 1] - ny * r1)
+                forma.lineTo(p[i * 3] + nx * r1, p[i * 3 + 1] + ny * r1)
+                forma.lineTo(p[ultimo * 3] + nx * r0, p[ultimo * 3 + 1] + ny * r0)
+                forma.close()
+            }
+            circulo(i)
+            ultimo = i
+        }
+        return forma
     }
     fun cinta(a: Int, b: Int) {
         val nx = FloatArray(b - a + 1)
@@ -194,9 +203,9 @@ internal fun DrawScope.pintarFondo(papel: Papel, imagenes: List<ImagenNota>, pin
 }
 
 /** Los trazos: el subrayador siempre por debajo de lo escrito. */
-internal fun DrawScope.pintarTrazos(trazos: List<TrazoPintado>, visible: Rect) {
+internal fun DrawScope.pintarTrazos(trazos: List<TrazoPintado>, visible: Rect, escala: Float) {
     for (debajo in listOf(true, false)) {
-        for (t in trazos) if ((t.trazo.util == Util.SUBRAYADOR) == debajo && t.seVe(visible)) with(t) { pintar() }
+        for (t in trazos) if ((t.trazo.util == Util.SUBRAYADOR) == debajo && t.seVe(visible)) with(t) { pintar(escala) }
     }
 }
 
@@ -230,7 +239,7 @@ internal fun MiniaturaPagina(nota: Nota, almacen: AlmacenImagenes, modifier: Mod
         val visible = Rect(0f, 0f, ANCHO_PAGINA, alto)
         scale(e, e, Offset.Zero) {
             pintarFondo(tinta.papel, imagenes, pintores, alto, visible)
-            pintarTrazos(trazos, visible)
+            pintarTrazos(trazos, visible, e)
         }
     }
 }

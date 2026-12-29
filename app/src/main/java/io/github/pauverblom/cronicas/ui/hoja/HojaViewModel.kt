@@ -1,5 +1,9 @@
 package io.github.pauverblom.cronicas.ui.hoja
 
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.Dispatchers
 import io.github.pauverblom.cronicas.data.Tema
@@ -280,6 +284,17 @@ class HojaViewModel(app: Application, savedState: SavedStateHandle) : AndroidVie
         else -> repo.updateNota(n.copy(uid = nuevoUidNota(), timestamp = ahora()))
     }
 
+    init {
+        // La paleta y los grosores del lienzo: se leen al abrir la ficha y se guardan poco después de cada cambio
+        lanzar {
+            Estuche.leer(ajustesRepo.estuche.first())
+            snapshotFlow { Estuche.escribir() }.drop(1).collectLatest {
+                delay(400)
+                ajustesRepo.setEstuche(it)
+            }
+        }
+    }
+
     /** La nota abierta en el lienzo, si hay una. */
     var lienzo by mutableStateOf<EditorTinta?>(null)
         private set
@@ -300,7 +315,7 @@ class HojaViewModel(app: Application, savedState: SavedStateHandle) : AndroidVie
         val e = lienzo ?: return
         if (!e.sucio || (e.enBlanco && ui.value?.notas.orEmpty().none { it.uid == e.nota.uid })) return
         val nota = e.paraGuardar(ahora())
-        lanzar { repo.guardarNota(nota) }
+        lanzar { e.alGuardar { repo.guardarNota(nota) } }
     }
 
     fun cerrarLienzo() {

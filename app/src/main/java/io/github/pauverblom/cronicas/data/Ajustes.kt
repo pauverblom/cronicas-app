@@ -18,6 +18,7 @@ class AjustesRepository(private val context: Context) {
     private val marcoKey = intPreferencesKey("marco")
     private val fondoKey = intPreferencesKey("fondo")
     private val novedadesKey = stringPreferencesKey("novedades_vistas")
+    private val estucheKey = stringPreferencesKey("estuche")
     private val sinCampanaKey = stringSetPreferencesKey("sin_campana")
 
     val ajustes: Flow<AjustesApp> = context.dataStore.data.map { prefs ->
@@ -39,6 +40,11 @@ class AjustesRepository(private val context: Context) {
     val sinCampana: Flow<Set<String>> = context.dataStore.data.map { it[sinCampanaKey].orEmpty() }
 
     suspend fun setSinCampana(pid: Long) = context.dataStore.edit { it[sinCampanaKey] = it[sinCampanaKey].orEmpty() + pid.toString() }
+
+    /** La paleta, los colores y los grosores de escribir a mano (ver Estuche), o null si nunca se han cambiado. */
+    val estuche: Flow<String?> = context.dataStore.data.map { it[estucheKey] }
+
+    suspend fun setEstuche(texto: String) = context.dataStore.edit { it[estucheKey] = texto }
 
     suspend fun setTema(t: Tema) = context.dataStore.edit { it[temaKey] = t.name }
     suspend fun setModo(m: Modo) = context.dataStore.edit { it[modoKey] = m.name }

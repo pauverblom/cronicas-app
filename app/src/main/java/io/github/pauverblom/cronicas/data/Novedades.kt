@@ -11,6 +11,16 @@ data class Novedad(val version: String, val fecha: String, val cambios: List<Str
 object Novedades {
     val lista: List<Novedad> = listOf(
         Novedad(
+            "1.0.0", "29/12/2026", listOf(
+                "Rueda de ambientación para el DM: desde su campaña elige Batalla (llamas y chispas), Oscuridad (sombras que se cierran) o Bosque feérico (niebla y luciérnagas), y las fichas de los jugadores cambian al momento. Al quitarla, cada ficha recupera su tema.",
+                "El lápiz ahora es un lápiz: deja grafito en el grano del papel y se oscurece al apretar o repasar. Lo que ya tenías dibujado a lápiz también se ve así.",
+                "Grosores de un pelo a media página para la pluma, el lápiz, el subrayador y la goma, con una barra que enseña el tamaño real mientras lo eliges.",
+                "Tu propia paleta: toca el color elegido para cambiarlo, o el botón de la paleta para añadir y quitar colores.",
+                "Botón de guardar en las notas a mano, que dice si lo escrito ya está guardado. Se sigue guardando solo.",
+                "La web tiene el icono de la app en la pestaña del navegador y en la pantalla de inicio."
+            )
+        ),
+        Novedad(
             "0.9.0", "29/12/2026", listOf(
                 "Fotos en las notas: el botón de la imagen, en Notas, crea una nota con una foto tuya.",
                 "También dentro de las notas a mano: con la herramienta de fotos las añades, las mueves, las giras y cambias su tamaño, con los dedos o desde sus esquinas. Lo que escribes queda siempre por encima.",
