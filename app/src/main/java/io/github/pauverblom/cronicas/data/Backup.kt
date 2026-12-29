@@ -17,7 +17,8 @@ object Backup {
     internal val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     /** La ficha entera de [pid]; con [conRetrato], también la foto en base64. */
-    suspend fun instantanea(repo: Repository, pid: Long, conRetrato: Boolean = true): PersonajeExportado {
+    suspend fun instantanea(repo: Repository, pid: Long, conRetrato: Boolean = true): PersonajeExportado = repo.database.withTransaction {
+        // En una transacción: si no, un cambio a medio leer se subiría a la nube como una ficha que nunca existió
         val db = repo.database
         val p = db.personajeDao().getById(pid) ?: error("Personaje $pid no existe")
         val conjuros = db.conjuroDao().getDePersonaje(pid)
@@ -25,7 +26,7 @@ object Backup {
         val objetos = db.objetoDao().getAll(pid)
         val retrato = if (!conRetrato) null else p.fotoPath?.let { File(it) }?.takeIf { it.exists() }
             ?.let { Base64.encodeToString(it.readBytes(), Base64.NO_WRAP) }
-        return PersonajeExportado(
+        PersonajeExportado(
             personaje = p.copy(fotoPath = null),
             caracteristicas = db.caracteristicasDao().get(pid),
             estado = db.estadoDao().get(pid),

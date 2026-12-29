@@ -369,9 +369,9 @@ class CampanasTest {
         val mirando = scope.launch { dm.campanas.seguirPersonajes(CODIGO) {} }
         val copia = esperar(dm.campanas.personajes(CODIGO)) { it.isNotEmpty() }.single()
         val copiaId = copia.personaje.id
+        // No es un personaje de quien dirige, ni recibe las imágenes. Se espera: mientras se crea, aún parece propio
+        esperar(dm.campanas.propios) { it.isEmpty() }
         assertTrue(dm.campanas.esCopia(copiaId))
-        // No es un personaje de quien dirige, ni recibe las imágenes
-        assertTrue(dm.campanas.propios.first().isEmpty())
 
         dm.repo.upsertEstado(dm.repo.getEstado(copiaId)!!.copy(pgActuales = 3))
         assertEquals(3, esperar(jugador.repo.estado(pid)) { it?.pgActuales == 3 }!!.pgActuales)

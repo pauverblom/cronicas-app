@@ -440,10 +440,16 @@ class Campanas(
     suspend fun expulsar(pid: Long) {
         val personaje = fichas.vinculos.value[pid]
         val codigo = repo.getPersonaje(pid)?.mesa
-        conFichas {
-            repo.setMesa(pid, null)
-            if (personaje != null) fichas.subir(pid)
+        val fuera = conFichas {
+            // Un cambio del jugador que llegue entre las dos líneas lo devuelve a la campaña: se repite
+            (1..5).any {
+                repo.setMesa(pid, null)
+                if (personaje != null) fichas.subir(pid)
+                repo.getPersonaje(pid)?.mesa == null
+            }
         }
+        // Sigue en la campaña y en su lista: se puede volver a intentar
+        if (!fuera) return
         // Sin conexión lo hace el dispositivo del jugador, al recibir su ficha
         if (personaje != null && codigo != null) intentar("Baja de un personaje") { nube.darDeBaja(codigo, personaje) }
     }
