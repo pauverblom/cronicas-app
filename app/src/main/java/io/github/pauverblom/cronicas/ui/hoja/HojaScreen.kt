@@ -50,7 +50,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import io.github.pauverblom.cronicas.ui.campana.ConAmbiente
 import io.github.pauverblom.cronicas.ui.campana.ElegirCampanaDialog
+import io.github.pauverblom.cronicas.ui.campana.FondoAmbiente
+import io.github.pauverblom.cronicas.ui.campana.FrenteAmbiente
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import io.github.pauverblom.cronicas.ui.hud.encogido
@@ -87,8 +90,17 @@ fun HojaScreen(ajustes: AjustesApp, onVolver: () -> Unit, vm: HojaViewModel = vi
     var cargada by remember { mutableStateOf(false) }
     LaunchedEffect(ui == null) { if (ui != null) cargada = true else if (cargada) onVolver() }
     // Antes de cargar, el tema del personaje tal como venía de la lista: así la ficha no cambia de color al cargarse
-    CronicasMarcaTheme(ajustes.paraPersonaje(previa ?: ui?.personaje ?: vm.previa)) {
-        Noche { HojaContenido(ui, vm, ajustes, onPrevia = { previa = it }, onVolver) }
+    val propios = ajustes.paraPersonaje(previa ?: ui?.personaje ?: vm.previa)
+    val ambiente by remember(vm) { vm.ambiente }.collectAsState(vm.ambienteAhora())
+    // La ambientación que ponga quien dirige sustituye al tema, menos mientras se elige uno
+    ConAmbiente(ambiente.takeIf { previa == null }) { puesto ->
+        CronicasMarcaTheme(puesto?.ajustes(propios) ?: propios) {
+            Noche {
+                FondoAmbiente(puesto, Modifier.matchParentSize())
+                HojaContenido(ui, vm, ajustes, onPrevia = { previa = it }, onVolver)
+                FrenteAmbiente(puesto, Modifier.matchParentSize())
+            }
+        }
     }
 }
 

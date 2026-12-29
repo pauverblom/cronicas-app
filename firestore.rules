@@ -80,11 +80,13 @@ service cloud.firestore {
     match /campanas/{codigo} {
       function campanaValida() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['nombre', 'icono', 'color', 'imagen', 'master', 'creado'])
+        return d.keys().hasOnly(['nombre', 'icono', 'color', 'imagen', 'master', 'creado', 'ambiente'])
           && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 80
           && d.icono is string && d.icono.size() <= 40
           && d.master is string
           && (d.color == null || d.color is int)
+          // La ambientación de las fichas de los jugadores; las campañas de antes no la tienen
+          && (d.get('ambiente', null) == null || (d.ambiente is string && d.ambiente.size() <= 20))
           && (d.imagen == null || (d.imagen is string && d.imagen.size() < 200000));
       }
       allow get: if request.auth != null;

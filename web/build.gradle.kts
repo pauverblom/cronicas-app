@@ -21,6 +21,7 @@ val compartidos = listOf(
     "data/Modelo.kt",
     "data/Tinta.kt",
     "data/ImagenesNota.kt",
+    "data/campana/Ambiente.kt",
     "data/campana/Campanas.kt",
     "data/cuenta/Cuenta.kt",
     "data/Actualizaciones.kt",

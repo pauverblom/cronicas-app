@@ -28,9 +28,10 @@ class NubeCampanasWeb(override val disponible: Boolean) : NubeCampanas {
 
     @Serializable
     private class CampanaLeida(
-        val codigo: String, val nombre: String, val icono: String, val color: Int?, val imagen: String?, val dirigida: Boolean
+        val codigo: String, val nombre: String, val icono: String, val color: Int?, val imagen: String?, val dirigida: Boolean,
+        val ambiente: String?
     ) {
-        fun campana() = Campana(codigo, nombre, icono, color, imagen, dirigida)
+        fun campana() = Campana(codigo, nombre, icono, color, imagen, dirigida, ambiente = ambiente)
     }
 
     private fun json(c: Campana) = Json.encodeToString(CampanaJs.serializer(), CampanaJs(c.nombre, c.icono, c.color, c.imagen))
@@ -38,6 +39,7 @@ class NubeCampanasWeb(override val disponible: Boolean) : NubeCampanas {
     override suspend fun sesion() = Nube.exigirSesion()
     override suspend fun crear(c: Campana) = withTimeout(20_000) { Nube.crearCampana(c.codigo, json(c)) }
     override suspend fun actualizar(c: Campana) = withTimeout(20_000) { Nube.actualizarCampana(c.codigo, json(c)) }
+    override suspend fun ambientar(codigo: String, ambiente: String?) = withTimeout(20_000) { Nube.ambientar(codigo, ambiente) }
     override suspend fun borrar(codigo: String) = withTimeout(120_000) { Nube.borrarCampana(codigo) }
     override suspend fun leer(codigo: String): Campana? =
         withTimeout(20_000) { Nube.leerCampana(codigo) }?.let { Json.decodeFromString<CampanaLeida>(it).campana() }

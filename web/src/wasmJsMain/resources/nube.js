@@ -20,7 +20,7 @@ async function iniciar() {
     const yo = () => auth.currentUser?.uid ?? null;
     const campana = (s) => ({
         codigo: s.id, nombre: s.get("nombre") ?? "", icono: s.get("icono") ?? "", color: s.get("color") ?? null, imagen: s.get("imagen") ?? null,
-        dirigida: s.get("master") === yo()
+        dirigida: s.get("master") === yo(), ambiente: s.get("ambiente") ?? null
     });
     const ficha = (s) => JSON.stringify({
         formato: s.get("formato") ?? 0, datos: s.get("datos") ?? "", retratoHash: s.get("retratoHash") ?? "",
@@ -136,6 +136,7 @@ async function iniciar() {
             return true;
         },
         actualizarCampana: async (codigo, datos) => { await fs.updateDoc(refCampana(codigo), JSON.parse(datos)); return true; },
+        ambientar: async (codigo, ambiente) => { await fs.updateDoc(refCampana(codigo), { ambiente: ambiente ?? null }); return true; },
         // La campaña, al final: mientras existe, las reglas saben quién la dirige
         borrarCampana: async (codigo) => {
             for (const c of [imagenesCampana(codigo), personajesCampana(codigo)]) {

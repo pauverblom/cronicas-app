@@ -24,6 +24,9 @@ table; the app keeps the sheet and fills in everything the rules derive.
 - **Campaigns:** the game master creates a campaign with its name, icon, color or picture, and shares its code. A
   character can join one when it is created, when it is opened or from its menu, or go on without a campaign. The game
   master sees each player's sheet live and can change it. See [Campaigns](#campaigns).
+- **Mood wheel:** the round button in a campaign opens a wheel where the game master picks a mood: battle (flames and
+  sparks), darkness (shadows closing in) or fey forest (mist and fireflies). The players' sheets change at once; when it
+  is removed, each one gets its own theme back.
 - **Google account:** sign in with Google and your characters and campaigns are on every device you use, live, last
   change wins. Works offline and catches up when back online. See [Accounts and sync](#accounts-and-sync).
 - **Note folders:** the folder button in *Notas* creates one; drag notes in and out (long press on touch screens), or use
@@ -215,7 +218,8 @@ and stack the images at the top, but they keep it when they save the note.
 
 ### Campaigns
 
-A campaign is `campanas/{code}`: name, icon, color, picture and the user who created it (`master`). Its characters are
+A campaign is `campanas/{code}`: name, icon, color, picture, mood (`ambiente`, optional) and the user who created it
+(`master`). Its characters are
 `campanas/{code}/personajes/{character code}` and its images `campanas/{code}/imagenes/{id}`. Only the account that
 created the campaign can change it, delete it, send images or list its characters; anyone with the code can join it and
 see its images.
@@ -231,7 +235,11 @@ In v0.7 campaigns were *mesas* (`mesas/{code}`). The game master's device publis
 the same code the first time v0.8 runs, so players stay in them, but a v0.7 device doesn't receive images sent to a
 campaign.
 
-Accounts and campaigns need the current [`firestore.rules`](firestore.rules): publish them **before** releasing v0.8.
+The mood is only painted over the sheet (`data/campana/Ambiente.kt`, `ui/campana/Ambientacion.kt`): it is never saved in
+the character. The game master sees the sheets as usual.
+
+Accounts and campaigns need the current [`firestore.rules`](firestore.rules): publish them **before** releasing v0.8, and again
+before v1.0 (the mood is a new field).
 v0.7 devices keep working with them. To test the rules, download the Firestore emulator (`firebase
 setup:emulators:firestore`), run it on port 8080 and then:
 

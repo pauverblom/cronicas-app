@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.pauverblom.cronicas.CronicasApp
 import io.github.pauverblom.cronicas.data.ImagenLista
+import io.github.pauverblom.cronicas.data.campana.Ambiente
 import io.github.pauverblom.cronicas.data.campana.ImagenCampana
 import io.github.pauverblom.cronicas.data.prepararImagen
 import io.github.pauverblom.cronicas.ui.plataforma.Archivo
@@ -23,6 +24,8 @@ class DmViewModel(app: Application) : AndroidViewModel(app) {
     fun enviadas(codigo: String, onError: () -> Unit): Flow<List<ImagenCampana>> = campanas.enviadas(codigo).catch { onError() }
 
     fun borrar(codigo: String, onFin: (Boolean) -> Unit) = hacer(onFin) { campanas.borrar(codigo) }
+
+    fun ambientar(codigo: String, ambiente: Ambiente?, onFin: (Boolean) -> Unit) = hacer(onFin) { campanas.ambientar(codigo, ambiente) }
 
     fun expulsar(pid: Long) = viewModelScope.launch { campanas.expulsar(pid) }
 
