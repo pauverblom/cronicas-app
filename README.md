@@ -246,7 +246,8 @@ the character. The game master sees the sheets as usual.
 
 Accounts and campaigns need the current [`firestore.rules`](firestore.rules): publish them **before** releasing v0.8, and again
 before v1.0 (the mood is a new field) and before the version with the Crónica (`relatos`, `cronica/mapa`).
-v0.7 devices keep working with them. To test the rules, download the Firestore emulator (`firebase
+v0.7 devices keep working with them. With the Firebase CLI signed in (`npx firebase-tools login`), `npx firebase-tools deploy --only firestore:rules` publishes them.
+To test the rules, download the Firestore emulator (`firebase
 setup:emulators:firestore`), run it on port 8080 and then:
 
 ```bash
