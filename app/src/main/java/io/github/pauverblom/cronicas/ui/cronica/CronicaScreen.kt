@@ -195,7 +195,7 @@ fun CronicaScreen(onVolver: () -> Unit, vm: CronicaViewModel = viewModel()) {
     }
     val mapa = @Composable { m: Modifier ->
         Box(m) {
-            MapaMarca(vm.camara, relatos, diario.campanas, vm.destino ?: vm.hex, vm.resaltado, vm::tocar, Modifier.fillMaxSize())
+            MapaMarca(vm.camara, relatos, diario.campanas, vm.destino ?: vm.hex, vm.resaltado, vm.naciones, vm::tocar, Modifier.fillMaxSize())
             vm.resaltado?.let { que ->
                 CartelResaltado(que, vm.hex, { vm.tocar(it); volarA(it.x, it.y) }, { vm.resaltar(null) }, Modifier.align(Alignment.TopCenter))
             }
@@ -256,6 +256,7 @@ fun CronicaScreen(onVolver: () -> Unit, vm: CronicaViewModel = viewModel()) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 mapa(Modifier.fillMaxSize())
                 BotonesMapa(vm, scope, anima, relatos, Modifier.align(Alignment.BottomEnd).padding(24.dp))
+                SelectorVista(vm.naciones, { vm.naciones = it }, Modifier.align(Alignment.BottomStart).padding(24.dp))
             }
         } else if (buscando) {
             Campo(consulta, { consulta = it }, null, Modifier.padding(horizontal = 16.dp), marcador = "Lugar, historia o «ruinas en Ofir»", enfocarAlAbrir = true)
@@ -272,14 +273,17 @@ fun CronicaScreen(onVolver: () -> Unit, vm: CronicaViewModel = viewModel()) {
                 if (h == null) {
                     LaunchedEffect(Unit) { vm.camara.tapado = 0f }
                     BotonesMapa(vm, scope, anima, relatos, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp))
-                    if (diario.vacio && !cargando && vm.colocando == null && vm.resaltado == null) Placa(
+                    Column(
                         Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 16.dp, bottom = 16.dp, end = 88.dp),
-                        relleno = SolidColor(Marca.colores.vitela100)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Toca un hexágono para contar qué pasó allí, o trae las historias del diario de siempre.", style = Tipos.cuerpoSm, color = Marca.colores.tinta)
-                            Boton("Importar copia", importar, variante = Variante.DORADO)
+                        if (diario.vacio && !cargando && vm.colocando == null && vm.resaltado == null) Placa(Modifier, relleno = SolidColor(Marca.colores.vitela100)) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Toca un hexágono para contar qué pasó allí, o trae las historias del diario de siempre.", style = Tipos.cuerpoSm, color = Marca.colores.tinta)
+                                Boton("Importar copia", importar, variante = Variante.DORADO)
+                            }
                         }
+                        SelectorVista(vm.naciones, { vm.naciones = it }, Modifier)
                     }
                 } else {
                     var entero by remember { mutableStateOf(false) }
@@ -382,6 +386,23 @@ private fun BotonesMapa(vm: CronicaViewModel, scope: kotlinx.coroutines.Coroutin
         boton(Icons.Sharp.Add, "Acercar") { vm.camara.ampliar(scope, 1.6f, anima) }
         boton(Icons.Sharp.Remove, "Alejar") { vm.camara.ampliar(scope, 1 / 1.6f, anima) }
         if (relatos.isNotEmpty()) boton(Icons.Sharp.CropFree, "Ver todas las historias") { vm.camara.parar(); vm.camara.encuadrar(relatos.map { it.hex }) }
+    }
+}
+
+/** Cómo se ve el mapa: tal cual, o cada nación de un color. */
+@Composable
+private fun SelectorVista(naciones: Boolean, onElegir: (Boolean) -> Unit, modifier: Modifier) {
+    val c = Marca.colores
+    Row(modifier.clip(androidx.compose.foundation.shape.CutCornerShape(8.dp)).background(c.vitela100)) {
+        for ((texto, valor) in listOf("Mapa" to false, "Naciones" to true)) {
+            val elegida = valor == naciones
+            Box(
+                Modifier.heightIn(min = 48.dp).tocable { onElegir(valor) }.semantics { selected = elegida }
+                    .drawBehind { if (elegida) drawRect(c.oro, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - 3.dp.toPx()), size = size.copy(height = 3.dp.toPx())) }
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center
+            ) { Text(texto, style = Tipos.ui, color = if (elegida) c.oro else c.tintaSuave) }
+        }
     }
 }
 

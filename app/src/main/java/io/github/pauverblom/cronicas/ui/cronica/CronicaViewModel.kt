@@ -48,6 +48,8 @@ class CronicaViewModel(app: Application) : AndroidViewModel(app) {
 
     /** La única campaña que se ve, o null para verlas todas. */
     var filtro by mutableStateOf<String?>(null)
+    /** El mapa se ve por naciones. */
+    var naciones by mutableStateOf(false)
     var enLista by mutableStateOf(false)
     var hex by mutableStateOf<Hex?>(null)
         private set

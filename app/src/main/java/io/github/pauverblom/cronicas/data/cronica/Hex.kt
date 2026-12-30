@@ -31,6 +31,19 @@ data class Hex(val k: Int, val r: Int) {
             return "$grande-${dentro.indexOf(this) + 1}"
         }
 
+    /** El que hay al otro lado del lado [i]: 0, abajo a la derecha; los demás siguen hacia abajo y dan la vuelta. */
+    fun vecino(i: Int): Hex {
+        val baja = k and 1
+        return when (i) {
+            0 -> Hex(k + 1, r + baja)
+            1 -> Hex(k, r + 1)
+            2 -> Hex(k - 1, r + baja)
+            3 -> Hex(k - 1, r + baja - 1)
+            4 -> Hex(k, r - 1)
+            else -> Hex(k + 1, r + baja - 1)
+        }
+    }
+
     companion object {
         /** Del centro a la punta. */
         const val RADIO = 27.9f

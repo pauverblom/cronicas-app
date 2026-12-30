@@ -157,7 +157,7 @@ private fun LoDelMapa(m: EnMapa) {
             escudo?.let { Image(it, "Escudo de ${m.reino}", Modifier.fillMaxSize(), filterQuality = FilterQuality.High) }
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(partes.first(), style = Tipos.encabezado.copy(letterSpacing = Tipos.tituloLg.letterSpacing), color = c.tinta)
+            if (partes.isNotEmpty()) Text(partes.first(), style = Tipos.encabezado.copy(letterSpacing = Tipos.tituloLg.letterSpacing), color = c.tinta)
             if (partes.size > 1) Text(partes.drop(1).joinToString(" · "), style = Tipos.uiSm, color = c.tintaSuave)
             if (m.reino != null) Text(m.reino, style = Tipos.ui, color = c.oro)
         }
