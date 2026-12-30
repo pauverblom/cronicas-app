@@ -7,10 +7,12 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.pauverblom.cronicas.CronicasApp
+import io.github.pauverblom.cronicas.data.cronica.Conjunto
 import io.github.pauverblom.cronicas.data.cronica.Diario
 import io.github.pauverblom.cronicas.data.cronica.Hex
 import io.github.pauverblom.cronicas.data.cronica.Lugar
 import io.github.pauverblom.cronicas.data.cronica.Relato
+import io.github.pauverblom.cronicas.data.cronica.distancia2
 import io.github.pauverblom.cronicas.data.cuenta.Sesion
 import io.github.pauverblom.cronicas.ui.plataforma.Archivo
 import io.github.pauverblom.cronicas.ui.plataforma.ahora
@@ -58,6 +60,10 @@ class CronicaViewModel(app: Application) : AndroidViewModel(app) {
     var destino by mutableStateOf<Hex?>(null)
         private set
 
+    /** Lo que se ha buscado por tipo y se ve resaltado en el mapa; los sitios, del más cercano a lo que se veía al más lejano. */
+    var resaltado by mutableStateOf<Conjunto?>(null)
+        private set
+
     fun visibles(d: Diario): List<Relato> = d.de(filtro)
 
     fun tocar(h: Hex) {
@@ -86,7 +92,18 @@ class CronicaViewModel(app: Application) : AndroidViewModel(app) {
         hex = null
     }
 
+    fun resaltar(c: Conjunto?) {
+        val (x, y) = camara.x to camara.y
+        resaltado = c?.let { Conjunto(it.nombre, it.clase, it.hexes.sortedBy { h -> distancia2(h.x, h.y, x, y) }) }
+        if (c == null) return
+        soltar()
+        enLista = false
+        camara.parar()
+        camara.encuadrar(c.hexes)
+    }
+
     fun colocar(que: Colocando) {
+        resaltado = null
         colocando = que
         destino = null
         enLista = false

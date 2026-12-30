@@ -31,12 +31,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.sharp.ArrowBack
 import androidx.compose.material.icons.sharp.Add
 import androidx.compose.material.icons.sharp.AutoStories
+import androidx.compose.material.icons.sharp.Castle
+import androidx.compose.material.icons.sharp.ChevronLeft
+import androidx.compose.material.icons.sharp.ChevronRight
 import androidx.compose.material.icons.sharp.Close
 import androidx.compose.material.icons.sharp.CropFree
+import androidx.compose.material.icons.sharp.Explore
 import androidx.compose.material.icons.sharp.MoreVert
 import androidx.compose.material.icons.sharp.Place
 import androidx.compose.material.icons.sharp.Remove
 import androidx.compose.material.icons.sharp.Search
+import androidx.compose.material.icons.sharp.Shield
+import androidx.compose.material.icons.sharp.Terrain
 import androidx.compose.material.icons.sharp.UnfoldLess
 import androidx.compose.material.icons.sharp.UnfoldMore
 import androidx.compose.material3.DropdownMenuItem
@@ -66,10 +72,16 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.pauverblom.cronicas.data.cronica.CONJUNTOS
+import io.github.pauverblom.cronicas.data.cronica.Clase
+import io.github.pauverblom.cronicas.data.cronica.Conjunto
 import io.github.pauverblom.cronicas.data.cronica.Diario
+import io.github.pauverblom.cronicas.data.cronica.Hex
 import io.github.pauverblom.cronicas.data.cronica.LUGARES
 import io.github.pauverblom.cronicas.data.cronica.Lugar
 import io.github.pauverblom.cronicas.data.cronica.Relato
+import io.github.pauverblom.cronicas.data.cronica.buscarEnMapa
+import io.github.pauverblom.cronicas.data.cronica.paraBuscar
 import io.github.pauverblom.cronicas.ui.common.ConfirmarDialog
 import io.github.pauverblom.cronicas.ui.common.animacionesActivas
 import io.github.pauverblom.cronicas.ui.common.esAmplia
@@ -158,6 +170,14 @@ fun CronicaScreen(onVolver: () -> Unit, vm: CronicaViewModel = viewModel()) {
         volarA(h.x, h.y, cerca = !l.region)
     }
 
+    fun resaltar(que: Conjunto) {
+        buscando = false
+        vm.resaltar(que)
+        // Si solo hay uno, no hace falta elegir
+        if (que.clase == Clase.SITIO) que.hexes.singleOrNull()?.let { vm.tocar(it); volarA(it.x, it.y) }
+    }
+
+    ManejarAtras(vm.resaltado != null) { vm.resaltar(null) }
     ManejarAtras(vm.hex != null) { vm.cerrar() }
     ManejarAtras(vm.colocando != null) { vm.terminarColocar(false) }
     ManejarAtras(buscando) { buscando = false }
@@ -175,7 +195,10 @@ fun CronicaScreen(onVolver: () -> Unit, vm: CronicaViewModel = viewModel()) {
     }
     val mapa = @Composable { m: Modifier ->
         Box(m) {
-            MapaMarca(vm.camara, relatos, diario.campanas, vm.destino ?: vm.hex, vm::tocar, Modifier.fillMaxSize())
+            MapaMarca(vm.camara, relatos, diario.campanas, vm.destino ?: vm.hex, vm.resaltado, vm::tocar, Modifier.fillMaxSize())
+            vm.resaltado?.let { que ->
+                CartelResaltado(que, vm.hex, { vm.tocar(it); volarA(it.x, it.y) }, { vm.resaltar(null) }, Modifier.align(Alignment.TopCenter))
+            }
             vm.colocando?.let { que ->
                 CartelColocar(que, vm.destino?.let(diario::nombreDe), { vm.terminarColocar(true) }, { vm.terminarColocar(false) }, Modifier.align(Alignment.TopCenter))
             }
@@ -217,11 +240,11 @@ fun CronicaScreen(onVolver: () -> Unit, vm: CronicaViewModel = viewModel()) {
         if (amplia) Row(Modifier.fillMaxSize()) {
             Column(Modifier.width(460.dp).fillMaxHeight()) {
                 if (vm.hex == null) {
-                    Campo(consulta, { consulta = it }, null, Modifier.padding(horizontal = 16.dp), marcador = "Buscar un lugar o una historia")
+                    Campo(consulta, { consulta = it }, null, Modifier.padding(horizontal = 16.dp), marcador = "Lugar, historia o «ruinas en Ofir»")
                     if (consulta.isBlank()) {
                         chips()
                         if (relatos.isEmpty()) vacio(Modifier.fillMaxSize()) else ListaRelatos(diario, relatos, vm.abierto, lista, ::abrir, Modifier.weight(1f))
-                    } else Resultados(consulta, diario, ::irA, ::abrir, Modifier.weight(1f))
+                    } else Resultados(consulta, diario, ::irA, ::abrir, ::resaltar, Modifier.weight(1f))
                 } else {
                     CabeceraDetalle(diario.nombreDe(vm.hex!!), vm::cerrar, volver = true)
                     key(vm.hex, vm.abierto) {
@@ -235,8 +258,8 @@ fun CronicaScreen(onVolver: () -> Unit, vm: CronicaViewModel = viewModel()) {
                 BotonesMapa(vm, scope, anima, relatos, Modifier.align(Alignment.BottomEnd).padding(24.dp))
             }
         } else if (buscando) {
-            Campo(consulta, { consulta = it }, null, Modifier.padding(horizontal = 16.dp), marcador = "Buscar un lugar o una historia", enfocarAlAbrir = true)
-            Resultados(consulta, diario, ::irA, ::abrir, Modifier.weight(1f).imePadding())
+            Campo(consulta, { consulta = it }, null, Modifier.padding(horizontal = 16.dp), marcador = "Lugar, historia o «ruinas en Ofir»", enfocarAlAbrir = true)
+            Resultados(consulta, diario, ::irA, ::abrir, ::resaltar, Modifier.weight(1f).imePadding())
         } else {
             PestanasHoja(listOf("Mapa", "Historias"), if (vm.enLista) 1 else 0, { vm.enLista = it == 1 })
             chips()
@@ -249,7 +272,7 @@ fun CronicaScreen(onVolver: () -> Unit, vm: CronicaViewModel = viewModel()) {
                 if (h == null) {
                     LaunchedEffect(Unit) { vm.camara.tapado = 0f }
                     BotonesMapa(vm, scope, anima, relatos, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp))
-                    if (diario.vacio && !cargando && vm.colocando == null) Placa(
+                    if (diario.vacio && !cargando && vm.colocando == null && vm.resaltado == null) Placa(
                         Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 16.dp, bottom = 16.dp, end = 88.dp),
                         relleno = SolidColor(Marca.colores.vitela100)
                     ) {
@@ -395,25 +418,71 @@ private fun Chip(texto: String, elegido: Boolean, color: Int? = null, onClick: (
 
 // ── Búsqueda ──
 
-/** En minúsculas y sin acentos: «Ôsman» se encuentra con «osman». */
-internal fun paraBuscar(t: String): String = t.lowercase().map { ch ->
-    when (ch) { 'á', 'à', 'â', 'ä' -> 'a'; 'é', 'è', 'ê', 'ë' -> 'e'; 'í', 'ì', 'î', 'ï' -> 'i'; 'ó', 'ò', 'ô', 'ö' -> 'o'; 'ú', 'ù', 'û', 'ü' -> 'u'; 'ñ' -> 'n'; else -> ch }
-}.joinToString("")
-
 @Composable
-private fun Resultados(consulta: String, diario: Diario, onLugar: (Lugar) -> Unit, onRelato: (Relato) -> Unit, modifier: Modifier) {
+private fun Resultados(consulta: String, diario: Diario, onLugar: (Lugar) -> Unit, onRelato: (Relato) -> Unit, onConjunto: (Conjunto) -> Unit, modifier: Modifier) {
     val c = Marca.colores
     val q = paraBuscar(consulta.trim())
     // Primero lo que empieza por lo escrito
     val lugares = remember(q) { LUGARES.filter { q in paraBuscar(it.nombre) }.sortedWith(compareBy({ !paraBuscar(it.nombre).startsWith(q) }, { it.nombre })) }
     val relatos = remember(q, diario) { if (q.isEmpty()) emptyList() else diario.de(null).filter { q in paraBuscar(it.titulo) || q in paraBuscar(it.texto) } }
+    val conjuntos = remember(q) { buscarEnMapa(q) }
     LazyColumn(modifier, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
+        if (q.isEmpty()) item { TiposDeSitio(onConjunto) }
+        items(conjuntos, key = { "${it.clase} ${it.nombre}" }) { Resultado(iconoDe(it), it.nombre, detalleDe(it)) { onConjunto(it) } }
         items(relatos, key = { it.id }) { r -> Resultado(Icons.Sharp.AutoStories, r.titulo, "${r.campana}, sesión ${r.sesion}") { onRelato(r) } }
         items(lugares, key = { it.nombre }) { l -> Resultado(Icons.Sharp.Place, l.nombre, l.descripcion) { onLugar(l) } }
-        if (relatos.isEmpty() && lugares.isEmpty()) item {
-            Text("No hay ningún lugar ni historia con «${consulta.trim()}».", style = Tipos.cuerpo, color = c.tintaSuave, modifier = Modifier.padding(vertical = 16.dp))
+        if (relatos.isEmpty() && lugares.isEmpty() && conjuntos.isEmpty()) item {
+            Text("No hay nada en el mapa ni en las historias con «${consulta.trim()}».", style = Tipos.cuerpo, color = c.tintaSuave, modifier = Modifier.padding(vertical = 16.dp))
         }
         item { Box(Modifier.navigationBarsPadding()) }
+    }
+}
+
+/** Los tipos de sitio que más hay, para descubrir que se pueden buscar. */
+@Composable
+private fun TiposDeSitio(onElegir: (Conjunto) -> Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        CONJUNTOS.filter { it.clase == Clase.SITIO }.take(12).forEach { Chip(it.nombre, false) { onElegir(it) } }
+    }
+}
+
+private fun iconoDe(c: Conjunto) = when (c.clase) {
+    Clase.SITIO -> Icons.Sharp.Castle
+    Clase.REINO -> Icons.Sharp.Shield
+    Clase.TERRENO -> Icons.Sharp.Terrain
+    Clase.VIA -> Icons.Sharp.Explore
+}
+
+private fun detalleDe(c: Conjunto): String = when (c.clase) {
+    Clase.SITIO -> "${c.hexes.size} en el mapa"
+    Clase.REINO -> "Reino o región"
+    Clase.TERRENO -> "Terreno"
+    Clase.VIA -> "Caminos y ríos"
+}
+
+/** Lo que se está resaltando. Los sitios se recorren uno a uno, empezando por el más cercano. */
+@Composable
+private fun CartelResaltado(que: Conjunto, elegido: Hex?, onIr: (Hex) -> Unit, onCerrar: () -> Unit, modifier: Modifier) {
+    val c = Marca.colores
+    var actual by remember(que) { mutableStateOf(-1) }
+    fun ir(i: Int) {
+        actual = (i + que.hexes.size) % que.hexes.size
+        onIr(que.hexes[actual])
+    }
+    // Si se toca otro en el mapa, se sigue desde él
+    LaunchedEffect(elegido) { que.hexes.indexOf(elegido).let { if (it >= 0) actual = it } }
+    Placa(modifier.padding(12.dp).widthIn(max = 520.dp), pintura = Pintura.Metal, relleno = SolidColor(c.vitela100)) {
+        Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f, fill = false).padding(end = 8.dp)) {
+                Text(que.nombre, style = Tipos.ui, color = c.tinta)
+                Text(if (que.clase == Clase.SITIO && actual >= 0) "${actual + 1} de ${que.hexes.size}" else detalleDe(que), style = Tipos.uiSm, color = c.tintaSuave)
+            }
+            if (que.clase == Clase.SITIO) {
+                BotonIcono({ ir(if (actual < 0) -1 else actual - 1) }, "Anterior") { Icon(Icons.Sharp.ChevronLeft, null, Modifier.size(24.dp)) }
+                BotonIcono({ ir(actual + 1) }, "Siguiente") { Icon(Icons.Sharp.ChevronRight, null, Modifier.size(24.dp)) }
+            }
+            BotonIcono(onCerrar, "Dejar de resaltar") { Icon(Icons.Sharp.Close, null, Modifier.size(24.dp)) }
+        }
     }
 }
 

@@ -19,8 +19,8 @@ fun enMapa(h: Hex): EnMapa? {
     else EnMapa(sitio, terreno, pasa, REINOS.getOrNull(letra(Reino[i])))
 }
 
-private const val COLUMNAS = 248
-private const val FILAS = 147
+internal const val COLUMNAS = 248
+internal const val FILAS = 147
 
 // Los datos se sacaron una vez de la imagen del mapa, comparando cada hexágono con los dibujos de la leyenda. Donde un
 // rótulo tapa el dibujo puede haber algún error. Van por columnas de arriba abajo, una letra por hexágono; el número que

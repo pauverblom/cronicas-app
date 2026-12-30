@@ -29,13 +29,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas as LienzoDe
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
@@ -50,11 +53,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.pauverblom.cronicas.data.cronica.ALTO_MAPA
 import io.github.pauverblom.cronicas.data.cronica.ANCHO_MAPA
+import io.github.pauverblom.cronicas.data.cronica.Clase
+import io.github.pauverblom.cronicas.data.cronica.Conjunto
 import io.github.pauverblom.cronicas.data.cronica.Hex
 import io.github.pauverblom.cronicas.data.cronica.Relato
 import io.github.pauverblom.cronicas.data.cronica.distancia2
@@ -274,13 +281,110 @@ private fun DrawScope.marca(cam: Camara, m: Marcador, elegida: Boolean, c: Palet
     drawText(texto, topLeft = centro - Offset(texto.size.width / 2f, texto.size.height / 2f))
 }
 
+private val PUNTAS = listOf(Hex.RADIO to 0f, 14f to Hex.APOTEMA, -14f to Hex.APOTEMA, -Hex.RADIO to 0f, -14f to -Hex.APOTEMA, 14f to -Hex.APOTEMA)
+
 private fun hexagono(cam: Camara, h: Hex): Path = Path().apply {
-    val puntas = listOf(Hex.RADIO to 0f, 14f to Hex.APOTEMA, -14f to Hex.APOTEMA, -Hex.RADIO to 0f, -14f to -Hex.APOTEMA, 14f to -Hex.APOTEMA)
-    puntas.forEachIndexed { i, (dx, dy) ->
+    PUNTAS.forEachIndexed { i, (dx, dy) ->
         val p = cam.aPantalla(h.x + dx, h.y + dy)
         if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
     }
     close()
+}
+
+// ── Lo resaltado ──
+
+/** Lo que ocupa un conjunto, preparado para dibujarlo muchas veces: miles de hexágonos sueltos irían a tirones. */
+private class Mancha(val hexes: List<Hex>) {
+    /** Los tramos seguidos de cada columna: el primer hexágono y el último. */
+    val tramos: List<Pair<Hex, Hex>> = buildList {
+        for ((_, l) in hexes.groupBy { it.k }) {
+            val filas = l.sortedBy { it.r }
+            var desde = filas[0]
+            for ((a, b) in filas.zipWithNext()) if (b.r != a.r + 1) {
+                add(desde to a)
+                desde = b
+            }
+            add(desde to filas.last())
+        }
+    }
+
+    /** Los lados que dan a un hexágono de fuera, de dos en dos puntos del mapa. */
+    val borde: List<Offset> = buildList {
+        val dentro = hexes.toSet()
+        for (h in hexes) for (i in PUNTAS.indices) {
+            val (ax, ay) = PUNTAS[i]
+            val (bx, by) = PUNTAS[(i + 1) % PUNTAS.size]
+            // Al otro lado, a un paso en la dirección del centro del lado
+            if (Hex.en(h.x + ax + bx, h.y + ay + by) !in dentro) {
+                add(Offset(h.x + ax, h.y + ay))
+                add(Offset(h.x + bx, h.y + by))
+            }
+        }
+    }
+
+    val x0 = hexes.minOf { it.x } - 2 * Hex.RADIO
+    val y0 = hexes.minOf { it.y } - 2 * Hex.RADIO
+
+    /** De lejos se ven miles de lados a la vez: se dibujan una sola vez aquí. */
+    val imagen: ImageBitmap by lazy {
+        val ancho = ((hexes.maxOf { it.x } + 2 * Hex.RADIO - x0) * DETALLE_MANCHA).roundToInt()
+        val alto = ((hexes.maxOf { it.y } + 2 * Hex.RADIO - y0) * DETALLE_MANCHA).roundToInt()
+        ImageBitmap(ancho, alto).also { img ->
+            CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, LienzoDe(img), Size(ancho.toFloat(), alto.toFloat())) {
+                mancha(this@Mancha, { x, y -> Offset((x - x0) * DETALLE_MANCHA, (y - y0) * DETALLE_MANCHA) }, 3f)
+            }
+        }
+    }
+}
+
+private val Oro = Color(0xFFF6D382)
+private val Tinta = Color(0xFF1A0F04)
+
+/** Píxeles por unidad de la imagen con la que se dibuja de lejos. */
+private const val DETALLE_MANCHA = 0.3f
+
+private fun DrawScope.mancha(cam: Camara, m: Mancha) {
+    if (Hex.RADIO * cam.escala > 9.dp.toPx()) mancha(m, cam::aPantalla, 3.dp.toPx())
+    else {
+        val a = cam.aPantalla(m.x0, m.y0)
+        val lado = cam.escala / DETALLE_MANCHA
+        val desde = IntOffset(a.x.roundToInt(), a.y.roundToInt())
+        val tam = IntSize((m.imagen.width * lado).roundToInt(), (m.imagen.height * lado).roundToInt())
+        drawImage(m.imagen, IntOffset.Zero, IntSize(m.imagen.width, m.imagen.height), desde, tam, filterQuality = FilterQuality.Medium)
+    }
+}
+
+/** [a]: del mapa a donde se dibuja. Solo lo que cae dentro. */
+private fun DrawScope.mancha(m: Mancha, a: (Float, Float) -> Offset, grosor: Float) {
+    for ((primero, ultimo) in m.tramos) {
+        // En píxeles enteros, para que entre columnas no se vea una raya
+        val p = a(primero.x - Hex.ANCHO / 2, primero.y - Hex.APOTEMA)
+        val q = a(ultimo.x + Hex.ANCHO / 2, ultimo.y + Hex.APOTEMA)
+        if (q.x < 0 || q.y < 0 || p.x > size.width || p.y > size.height) continue
+        val desde = Offset(p.x.roundToInt().toFloat(), p.y.roundToInt().toFloat())
+        drawRect(Oro.copy(alpha = 0.3f), desde, Size(q.x.roundToInt() - desde.x, q.y.roundToInt() - desde.y))
+    }
+    val lados = ArrayList<Offset>()
+    for (i in m.borde.indices step 2) {
+        val p = a(m.borde[i].x, m.borde[i].y)
+        val q = a(m.borde[i + 1].x, m.borde[i + 1].y)
+        if (maxOf(p.x, q.x) < 0 || maxOf(p.y, q.y) < 0 || minOf(p.x, q.x) > size.width || minOf(p.y, q.y) > size.height) continue
+        lados += p
+        lados += q
+    }
+    // Con las puntas redondas, Android dibuja cada raya como una figura aparte y va a tirones
+    drawPoints(lados, PointMode.Lines, Tinta, grosor, StrokeCap.Square)
+    drawPoints(lados, PointMode.Lines, Oro, grosor / 2, StrokeCap.Square)
+}
+
+/** Un sitio: el hexágono, o un aro que se vea bien desde lejos. */
+private fun DrawScope.aro(cam: Camara, h: Hex) {
+    val centro = cam.aPantalla(h.x, h.y)
+    val radio = maxOf(Hex.RADIO * cam.escala, 8.dp.toPx())
+    if (centro.x < -radio || centro.y < -radio || centro.x > size.width + radio || centro.y > size.height + radio) return
+    drawCircle(Oro.copy(alpha = 0.35f), radio, centro)
+    drawCircle(Tinta, radio, centro, style = Stroke(5.dp.toPx()))
+    drawCircle(Oro, radio, centro, style = Stroke(2.5.dp.toPx()))
 }
 
 // ── El mapa ──
@@ -289,7 +393,8 @@ private fun hexagono(cam: Camara, h: Hex): Path = Path().apply {
  * El mapa con las historias. Se arrastra, se amplía con dos dedos, con la rueda o tocando dos veces. Las marcas se juntan
  * al alejarse; tocar una que reúne varios sitios se acerca a ellos.
  *
- * [relatos], en orden: si son de una sola campaña, una línea une los sitios por los que ha pasado.
+ * [relatos], en orden: si son de una sola campaña, una línea une los sitios por los que ha pasado. [resaltado]: lo que se
+ * ha buscado por tipo.
  */
 @Composable
 fun MapaMarca(
@@ -297,6 +402,7 @@ fun MapaMarca(
     relatos: List<Relato>,
     colores: Map<String, Int>,
     elegido: Hex?,
+    resaltado: Conjunto?,
     onHex: (Hex) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -326,6 +432,8 @@ fun MapaMarca(
     }
     val ruta = remember(relatos) { if (relatos.distinctBy { it.campana }.size == 1) relatos.map { it.hex } else emptyList() }
 
+    val mancha = remember(resaltado) { resaltado?.takeIf { it.clase != Clase.SITIO }?.let { Mancha(it.hexes) } }
+
     val tocar by rememberUpdatedState { p: Offset ->
         val radio = 24 * densidad.density
         val m = marcadores.minByOrNull { (camara.aPantalla(it.x, it.y) - p).getDistance() }
@@ -347,7 +455,7 @@ fun MapaMarca(
             .semantics { contentDescription = "Mapa de la Marca con ${relatos.size} historias. También están en la lista." }
             .onSizeChanged {
                 camara.medir(it, densidad.density)
-                if (!camara.colocada) camara.encuadrar(relatos.map { r -> r.hex })
+                if (!camara.colocada) camara.encuadrar(resaltado?.hexes ?: relatos.map { r -> r.hex })
             }
             .pointerInput(camara) {
                 var ultimoToque = 0L
@@ -419,6 +527,8 @@ fun MapaMarca(
         val hacen = visibles(camara)
         teselas[Entera]?.let { tesela(camara, Entera, it) }
         for (t in hacen) if (t.nivel > 0) teselas[t]?.let { tesela(camara, t, it) }
+
+        if (mancha != null) mancha(camara, mancha) else resaltado?.hexes?.forEach { aro(camara, it) }
 
         val radioHex = Hex.RADIO * camara.escala
         if (radioHex > 9.dp.toPx()) {

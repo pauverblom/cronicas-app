@@ -37,6 +37,9 @@ data class Hex(val k: Int, val r: Int) {
         /** Del centro al lado de arriba. */
         const val APOTEMA = 24.2f
 
+        /** Lo que avanza cada columna. */
+        const val ANCHO = 41.919f
+
         private const val PASO_X = 41.919
         private const val PASO_Y = 48.407
         private const val X0 = 8.85
