@@ -40,6 +40,8 @@ class CronicaViewModel(app: Application) : AndroidViewModel(app) {
     private val cronica = (app as CronicasApp).cronica
     private val cuenta = (app as CronicasApp).cuenta
     val diario = cronica.diario
+    val cargando = cronica.cargando
+    val fallos = cronica.fallos
     val camara = Camara()
 
     /** La única campaña que se ve, o null para verlas todas. */
@@ -147,7 +149,7 @@ class CronicaViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun importar(copia: Diario) {
-        cronica.cambiar { it.mezclar(copia) }
+        cronica.poner(copia)
         filtro = null
         soltar()
         camara.encuadrar(diario.value.relatos.map { it.hex })

@@ -7,7 +7,8 @@ table; the app keeps the sheet and fills in everything the rules derive.
 
 - **Crónica (prototype):** the third door on the home screen, next to Jugador and DM. The map of the Marca with what each
   campaign did on its hexes: tap a hex to read or write a story, follow a campaign's route, search places and stories.
-  Stories live only on the device for now; they come in and out as the JSON copy of Jorge's *Diario de la Marca*.
+  There is one chronicle for everybody: anyone signed in to the app reads and changes it. It can be imported and exported as
+  the JSON copy of Jorge's *Diario de la Marca*.
 - **Characters:** home screen of portrait cards; step-by-step creation wizard with illustrated carousels from the rulebook (name and portrait, species, class with
   optional multiclass, 3d6 scores and primaries, HP, alignment and deity, starting gold); export and import a
   character (portrait included) as a `.cronicas.json` file.
@@ -244,7 +245,7 @@ The mood is only painted over the sheet (`data/campana/Ambiente.kt`, `ui/campana
 the character. The game master sees the sheets as usual.
 
 Accounts and campaigns need the current [`firestore.rules`](firestore.rules): publish them **before** releasing v0.8, and again
-before v1.0 (the mood is a new field).
+before v1.0 (the mood is a new field) and before the version with the Crónica (`relatos`, `cronica/mapa`).
 v0.7 devices keep working with them. To test the rules, download the Firestore emulator (`firebase
 setup:emulators:firestore`), run it on port 8080 and then:
 

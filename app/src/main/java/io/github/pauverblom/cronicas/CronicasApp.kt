@@ -14,6 +14,7 @@ import io.github.pauverblom.cronicas.data.campana.CampanasGuardadas
 import io.github.pauverblom.cronicas.data.campana.NubeCampanasFirestore
 import io.github.pauverblom.cronicas.data.cronica.Cronica
 import io.github.pauverblom.cronicas.data.cronica.GuardadoCronica
+import io.github.pauverblom.cronicas.data.cronica.NubeCronicaFirestore
 import io.github.pauverblom.cronicas.data.cuenta.Cuenta
 import io.github.pauverblom.cronicas.data.cuenta.NubeCuentaFirebase
 import io.github.pauverblom.cronicas.data.sync.Sincronizador
@@ -21,6 +22,7 @@ import io.github.pauverblom.cronicas.ui.foto.Retratos
 import io.github.pauverblom.cronicas.ui.common.Ilustraciones
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.io.File
@@ -53,7 +55,7 @@ class CronicasApp : Application() {
         Cronica(object : GuardadoCronica {
             override fun leer() = prefs.getString("diario", null)
             override fun escribir(json: String) = prefs.edit().putString("diario", json).apply()
-        })
+        }, NubeCronicaFirestore(this), cuenta.sesion, MainScope()).apply { iniciar() }
     }
 
     lateinit var grupos: GruposRepository

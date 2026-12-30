@@ -166,7 +166,7 @@ fun RelatoAbierto(
         }
         Boton("Añadir otra aquí", onEscribir, Modifier.padding(top = 8.dp), icono = Glifo.MAS, bloque = true)
     }
-    if (borrando) ConfirmarDialog("Borrar historia", "«${r.titulo}» se borrará del diario. No se puede deshacer.", "Borrar", onDismiss = { borrando = false }, onConfirm = onBorrar)
+    if (borrando) ConfirmarDialog("Borrar historia", "«${r.titulo}» se borrará del diario para todo el mundo.", "Borrar", onDismiss = { borrando = false }, onConfirm = onBorrar)
 }
 
 @Composable

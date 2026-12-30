@@ -44,6 +44,7 @@ data class Diario(
     val correcciones: Map<String, Hex> = emptyMap()
 ) {
     val vacio: Boolean get() = relatos.isEmpty() && campanas.isEmpty()
+    val tieneAlgo: Boolean get() = !vacio || correcciones.isNotEmpty()
 
     fun relato(id: String?): Relato? = relatos.firstOrNull { it.id == id }
 
@@ -100,13 +101,19 @@ data class Diario(
             val entradas = raiz["entradas"] as? JsonArray ?: JsonArray(emptyList())
             val leidas = entradas.mapNotNull(::leer)
             saltadas(entradas.size - leidas.size)
-            val relatos = numerar(leidas)
-            val colores = (raiz["campanas"] as? JsonObject).orEmpty().mapNotNull { (n, c) -> colorDe(c.texto())?.let { n to it } }.toMap()
+            fun textos(campo: String) = (raiz[campo] as? JsonObject).orEmpty().mapValues { it.value.texto() }
+            return de(leidas, textos("campanas"), textos("lugares"))
+        }
+
+        /** [campanas]: nombre → «#rrggbb». [lugares]: nombre → clave del hexágono. */
+        fun de(leidos: List<Relato>, campanas: Map<String, String>, lugares: Map<String, String>): Diario {
+            val relatos = numerar(leidos)
+            val colores = campanas.mapNotNull { (n, c) -> colorDe(c)?.let { n to it } }.toMap()
             val huerfanas = relatos.map { it.campana }.toSet() - colores.keys
             return Diario(
                 colores + huerfanas.associateWith { COLOR_SIN_CAMPANA },
                 relatos,
-                (raiz["lugares"] as? JsonObject).orEmpty().mapNotNull { (n, p) -> Hex.deClave(p.texto())?.let { n to it } }.toMap()
+                lugares.mapNotNull { (n, p) -> Hex.deClave(p)?.let { n to it } }.toMap()
             )
         }
 

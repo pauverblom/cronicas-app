@@ -11,7 +11,8 @@ private const val ESPERA_MAXIMA = 5 * 60_000L
 internal suspend fun intentar(que: String, f: suspend () -> Unit): Boolean = try {
     f()
     true
-} catch (e: Exception) {
+} catch (e: Throwable) {
+    // Throwable: en la web, lo que rechaza JavaScript no es una Exception.
     // Un tiempo de espera agotado también es una cancelación, pero no de esta tarea
     currentCoroutineContext().ensureActive()
     println("$que: $e")

@@ -28,6 +28,7 @@ import io.github.pauverblom.cronicas.data.catalogoConjurosDesdeJson
 import io.github.pauverblom.cronicas.data.campana.Campanas
 import io.github.pauverblom.cronicas.data.campana.CampanasGuardadas
 import io.github.pauverblom.cronicas.data.campana.NubeCampanasWeb
+import io.github.pauverblom.cronicas.data.cronica.NubeCronicaWeb
 import io.github.pauverblom.cronicas.data.cuenta.Cuenta
 import io.github.pauverblom.cronicas.data.cuenta.NubeCuentaWeb
 import io.github.pauverblom.cronicas.data.sync.Sincronizador
@@ -67,7 +68,8 @@ fun main() {
             grupos = GruposRepository(),
             imagenes = imagenes,
             campanas = campanas,
-            cuenta = Cuenta(repository, NubeCuentaWeb(nube), sincronizador, campanas, scope)
+            cuenta = Cuenta(repository, NubeCuentaWeb(nube), sincronizador, campanas, scope),
+            nubeCronica = NubeCronicaWeb(nube)
         )
         app.sincronizador.iniciar()
         app.campanas.iniciar()

@@ -208,6 +208,15 @@ private external fun jsNubeBorrarImagen(codigo: String, id: String): Promise<JsA
 @JsFun("(c, d, cb, f) => window.cronicasNube.escucharImagenes(c, d, cb, f)")
 private external fun jsNubeEscucharImagenes(codigo: String, desde: Double, cb: (String) -> Unit, alFallar: (String) -> Unit): Int
 
+@JsFun("(cb, f) => window.cronicasNube.escucharCronica(cb, f)")
+private external fun jsNubeEscucharCronica(cb: (String) -> Unit, alFallar: (String) -> Unit): Int
+
+@JsFun("(d) => window.cronicasNube.subirCronica(d)")
+private external fun jsNubeSubirCronica(diario: String): Promise<JsAny?>
+
+@JsFun("(id) => window.cronicasNube.borrarRelato(id)")
+private external fun jsNubeBorrarRelato(id: String): Promise<JsAny?>
+
 @JsFun("(c) => window.cronicasNube.leerConfirmada(c)")
 private external fun jsNubeLeerConfirmada(codigo: String): Promise<JsString?>
 
@@ -288,6 +297,12 @@ object Nube {
     /** [cb] recibe un JSON con la lista de imágenes. */
     fun escucharImagenes(codigo: String, desde: Long, cb: (String) -> Unit, alFallar: (String) -> Unit): Int =
         jsNubeEscucharImagenes(codigo, desde.toDouble(), cb, alFallar)
+
+    // Crónica, en el JSON de las copias (Diario.kt)
+    /** [cb] recibe además "borrados" (ids) y "confirmada" (si es lo que tiene el servidor). */
+    fun escucharCronica(cb: (String) -> Unit, alFallar: (String) -> Unit): Int = jsNubeEscucharCronica(cb, alFallar)
+    suspend fun subirCronica(diario: String) { jsNubeSubirCronica(diario).await<JsAny?>() }
+    suspend fun borrarRelato(id: String) { jsNubeBorrarRelato(id).await<JsAny?>() }
 }
 
 // ── Editor nativo de los campos (ayudas.js, cronicasEditor) ──

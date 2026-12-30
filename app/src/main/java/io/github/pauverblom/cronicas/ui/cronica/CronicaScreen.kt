@@ -110,9 +110,17 @@ internal fun Modifier.tocable(onClick: () -> Unit): Modifier = composed {
 @Composable
 fun CronicaScreen(onVolver: () -> Unit, vm: CronicaViewModel = viewModel()) {
     val diario by vm.diario.collectAsState()
+    val cargando by vm.cargando.collectAsState()
     val scope = rememberCoroutineScope()
     val anima = animacionesActivas()
     val avisar = rememberAviso()
+    LaunchedEffect(vm) { vm.fallos.collect { avisar(it, true) } }
+    // Si las historias llegan con el mapa ya abierto, se encuadran entonces
+    var esperaba by remember { mutableStateOf(cargando) }
+    LaunchedEffect(cargando) {
+        if (esperaba && !cargando && vm.hex == null) vm.camara.encuadrar(vm.visibles(vm.diario.value).map { it.hex })
+        esperaba = cargando
+    }
     val amplia = esAmplia()
     val densidad = LocalDensity.current.density
     val relatos = remember(diario, vm.filtro) { vm.visibles(diario) }
@@ -178,7 +186,8 @@ fun CronicaScreen(onVolver: () -> Unit, vm: CronicaViewModel = viewModel()) {
     }
     val vacio = @Composable { m: Modifier ->
         Box(m, contentAlignment = Alignment.Center) {
-            if (vm.filtro != null) EstadoVacio("Aún sin historias", "Toca el mapa para contar la primera de ${vm.filtro}.")
+            if (cargando) EstadoVacio("Buscando las historias", "Sin conexión, aparecerán en cuanto vuelva.")
+            else if (vm.filtro != null) EstadoVacio("Aún sin historias", "Toca el mapa para contar la primera de ${vm.filtro}.")
             else EstadoVacio("La crónica está en blanco", "Toca el mapa para contar qué pasó en un sitio, o trae las historias del diario de siempre.") {
                 Boton("Importar copia", importar, variante = Variante.DORADO)
             }
@@ -240,7 +249,7 @@ fun CronicaScreen(onVolver: () -> Unit, vm: CronicaViewModel = viewModel()) {
                 if (h == null) {
                     LaunchedEffect(Unit) { vm.camara.tapado = 0f }
                     BotonesMapa(vm, scope, anima, relatos, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp))
-                    if (diario.vacio && vm.colocando == null) Placa(
+                    if (diario.vacio && !cargando && vm.colocando == null) Placa(
                         Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 16.dp, bottom = 16.dp, end = 88.dp),
                         relleno = SolidColor(Marca.colores.vitela100)
                     ) {

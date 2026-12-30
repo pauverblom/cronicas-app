@@ -17,6 +17,8 @@ async function iniciar() {
     const refCampana = (codigo) => fs.doc(db, "campanas", codigo);
     const imagenesCampana = (codigo) => fs.collection(db, "campanas", codigo, "imagenes");
     const personajesCampana = (codigo) => fs.collection(db, "campanas", codigo, "personajes");
+    const relatos = fs.collection(db, "relatos");
+    const mapaCronica = fs.doc(db, "cronica", "mapa");
     const yo = () => auth.currentUser?.uid ?? null;
     const campana = (s) => ({
         codigo: s.id, nombre: s.get("nombre") ?? "", icono: s.get("icono") ?? "", color: s.get("color") ?? null, imagen: s.get("imagen") ?? null,
@@ -200,6 +202,53 @@ async function iniciar() {
             ));
             return id;
         },
+
+        // ── Crónica (data/cronica/Cronica.kt): los mismos documentos que NubeCronicaFirestore.kt ──
+        escucharCronica: (cb, alFallar) => {
+            const id = ++siguiente;
+            let historias, mapa;
+            const contar = () => {
+                if (!historias || !mapa) return;
+                const vivo = (d) => d.get("borrado") !== true;
+                const campos = ["campana", "titulo", "texto", "pos", "sesion", "orden", "anio", "autor", "fecha", "uid"];
+                cb(JSON.stringify({
+                    entradas: historias.docs.filter(vivo).map((d) => ({ id: d.id, ...Object.fromEntries(campos.map((c) => [c, d.get(c) ?? null])) })),
+                    borrados: historias.docs.filter((d) => !vivo(d)).map((d) => d.id),
+                    campanas: mapa.get("campanas") ?? {}, lugares: mapa.get("lugares") ?? {},
+                    confirmada: !historias.metadata.fromCache && !mapa.metadata.fromCache
+                }));
+            };
+            const mal = (e) => alFallar(String(e));
+            const dejar = [
+                fs.onSnapshot(relatos, { includeMetadataChanges: true }, (s) => { historias = s; contar(); }, mal),
+                fs.onSnapshot(mapaCronica, { includeMetadataChanges: true }, (s) => { mapa = s; contar(); }, mal)
+            ];
+            escuchas.set(id, () => dejar.forEach((f) => f()));
+            return id;
+        },
+        subirCronica: async (diario) => {
+            const { entradas, campanas, lugares } = JSON.parse(diario);
+            const firma = { editor: yo(), actualizado: fs.serverTimestamp() };
+            // Un mapa vacío borraría lo que hay
+            const nombres = {
+                ...(Object.keys(campanas).length ? { campanas } : {}), ...(Object.keys(lugares).length ? { lugares } : {})
+            };
+            if (Object.keys(nombres).length) await fs.setDoc(mapaCronica, { ...nombres, ...firma }, { merge: true });
+            // Un lote admite 500 escrituras
+            for (let i = 0; i < entradas.length; i += 400) {
+                const lote = fs.writeBatch(db);
+                for (const { id, campana, titulo, texto, pos, sesion, orden, anio, autor, fecha, uid } of entradas.slice(i, i + 400)) {
+                    lote.set(fs.doc(relatos, id), {
+                        campana, titulo, texto, pos, sesion: Number(sesion), orden: Number(orden), anio: Number(anio), autor, fecha,
+                        uid: uid ?? null, borrado: false, ...firma
+                    });
+                }
+                await lote.commit();
+            }
+            return true;
+        },
+        borrarRelato: async (id) => { await fs.updateDoc(fs.doc(relatos, id), { borrado: true, editor: yo(), actualizado: fs.serverTimestamp() }); return true; },
+
         // Trae la última ficha del servidor; null si no existe o si hay cambios propios sin confirmar
         leerConfirmada: async (codigo) => {
             const s = await fs.getDocFromServer(ref(codigo));

@@ -16,6 +16,7 @@ const pedir = (ruta, uid, cuerpo, method = cuerpo ? "POST" : "GET") => fetch(BAS
 });
 
 const valor = (v) => v === null ? { nullValue: null } : typeof v === "boolean" ? { booleanValue: v }
+    : typeof v === "object" ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, valor(x)])) } }
     : typeof v === "number" ? { integerValue: String(v) } : { stringValue: v };
 const escritura = ([op, ruta, datos]) => {
     const name = `${DOCS}/${ruta}`;
@@ -162,6 +163,33 @@ await no("los demás no", escribe("ana", ["pone", `campanas/${C}/imagenes/i2`, i
 await si("los jugadores las reciben", lista("ana", `/campanas/${C}`, "imagenes"));
 await no("solo quien dirige borra la campaña", escribe("ana", ["borra", `campanas/${C}`]));
 await si("quien dirige la borra", escribe("dm", ["borra", `campanas/${C}`]));
+
+// La crónica es de todos
+const relato = (uid, mas = {}) => ({
+    campana: "Una", titulo: "T", texto: "Algo", pos: "107,60", sesion: 1, orden: 1, anio: 622, autor: "Ana", fecha: "30/12/2026", uid: null,
+    borrado: false, editor: uid, actualizado: HORA, ...mas
+});
+await si("ana escribe una historia", escribe("ana", ["pone", "relatos/r1", relato("ana")]));
+await si("eva la lee", lista("eva", "", "relatos"));
+await si("eva la cambia", escribe("eva", ["cambia", "relatos/r1", { texto: "Otra cosa", editor: "eva", actualizado: HORA }]));
+await si("eva la borra", escribe("eva", ["cambia", "relatos/r1", { borrado: true, editor: "eva", actualizado: HORA }]));
+await si("y se recupera", escribe("ana", ["pone", "relatos/r1", relato("ana")]));
+await no("nadie la elimina del todo", escribe("ana", ["borra", "relatos/r1"]));
+await no("nadie firma por otro", escribe("eva", ["pone", "relatos/r2", relato("ana")]));
+await no("sin cuenta no se lee", lista(null, "", "relatos"));
+await no("sin cuenta no se escribe", escribe(null, ["pone", "relatos/r2", relato("ana")]));
+await no("ni un texto enorme", escribe("ana", ["pone", "relatos/r2", relato("ana", { texto: "x".repeat(100001) })]));
+await no("ni campos de más", escribe("ana", ["pone", "relatos/r2", relato("ana", { otro: 1 })]));
+await no("ni un sitio que no lo es", escribe("ana", ["pone", "relatos/r2", relato("ana", { pos: "aquí" })]));
+const mapa = (uid, campanas, lugares) => ({ ...(campanas ? { campanas } : {}), ...(lugares ? { lugares } : {}), editor: uid, actualizado: HORA });
+await si("ana crea una campaña", escribe("ana", ["pone", "cronica/mapa", mapa("ana", { Una: "#ff0000" })]));
+await si("eva añade otra y recoloca un lugar", escribe("eva", ["pone", "cronica/mapa", mapa("eva", { Una: "#ff0000", Dos: "#00ff00" }, { Robleda: "10,10" })]));
+await si("y todos lo leen", lee("ana", "cronica/mapa"));
+await no("nadie quita una campaña", escribe("ana", ["pone", "cronica/mapa", mapa("ana", { Una: "#ff0000" }, { Robleda: "10,10" })]));
+await no("ni los lugares", escribe("ana", ["pone", "cronica/mapa", mapa("ana", { Una: "#ff0000", Dos: "#00ff00" })]));
+await no("ni lo elimina", escribe("ana", ["borra", "cronica/mapa"]));
+await no("sin cuenta no se lee", lee(null, "cronica/mapa"));
+await no("no hay más documentos", escribe("ana", ["pone", "cronica/otro", mapa("ana", { Una: "#ff0000" })]));
 
 console.log(fallos ? `${fallos} de ${hechas} comprobaciones mal` : `${hechas} comprobaciones, todas bien`);
 process.exit(fallos ? 1 : 0);

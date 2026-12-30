@@ -50,7 +50,7 @@ class SincronizadorImagenes(
                     }
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     // Un tiempo de espera agotado también llega aquí: se reintenta con el siguiente cambio
-                } catch (e: Exception) {
+                } catch (e: Throwable) {
                     println("Imagen $hash sin sincronizar: $e")
                 } finally {
                     mutex.withLock { enCurso.remove(clave) }
