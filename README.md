@@ -331,8 +331,9 @@ with the file name it expects (e.g. `objeto_estoque.webp`); drop a `.webp` with 
 python3 scripts/extract_ilustraciones.py LORE/Cronicasdelamarca.pdf LORE/caja_roja.pdf app/src/main/assets/ilustraciones
 ```
 
-The tiles of the Crónica map in `app/src/main/assets/mapa/` are made with `scripts/generar_mapa.py` from the 12 images of
-the *Diario de la Marca* map.
+The tiles of the Crónica map in `app/src/main/assets/mapa/` are made with `scripts/generar_mapa.py` from the original
+world map (`PlanoHexagonos_25_88x60_221129.tif`, 10394 x 7087 px, not in the repo). What each hexagon holds
+(`data/cronica/Leyenda.kt`) was read once from that image with the icon legend of the *Anexos del Mapamundi*.
 
 `web/` is the browser build of the same code (see [Web version](#web-version-iphone-desktop)).
 

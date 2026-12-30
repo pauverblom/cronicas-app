@@ -38,10 +38,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.pauverblom.cronicas.data.cronica.Diario
+import io.github.pauverblom.cronicas.data.cronica.EnMapa
 import io.github.pauverblom.cronicas.data.cronica.Hex
 import io.github.pauverblom.cronicas.data.cronica.LUGARES
 import io.github.pauverblom.cronicas.data.cronica.Lugar
 import io.github.pauverblom.cronicas.data.cronica.Relato
+import io.github.pauverblom.cronicas.data.cronica.enMapa
 import io.github.pauverblom.cronicas.ui.common.CampoNumero
 import io.github.pauverblom.cronicas.ui.common.ConfirmarDialog
 import io.github.pauverblom.cronicas.ui.common.Desplegable
@@ -125,11 +127,22 @@ fun HexagonoElegido(h: Hex, diario: Diario, relatos: List<Relato>, onAbrir: (Rel
     val c = Marca.colores
     val lugar = remember(h, diario.correcciones) { LUGARES.firstOrNull { !it.region && diario.hexDe(it) == h } }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        remember(h) { enMapa(h) }?.let { LoDelMapa(it) }
         if (lugar?.descripcion?.isNotEmpty() == true) Text(lugar.descripcion + ".", style = Tipos.lore, color = c.tintaSuave)
         if (relatos.isEmpty()) Text("Aquí todavía no ha pasado nada.", style = Tipos.cuerpo, color = c.tintaSuave)
         relatos.forEach { TarjetaRelato(it, diario, elegida = false, conSitio = false) { onAbrir(it) } }
         Boton("Escribir qué pasó aquí", onEscribir, variante = Variante.DORADO, bloque = true)
         if (lugar != null) Boton("${lugar.nombre} no está aquí", { onRecolocar(lugar) }, variante = Variante.DISCRETO, bloque = true)
+    }
+}
+
+/** Lo que dibuja el mapa en el hexágono: «Ruinas», o el terreno, y lo que lo cruza. */
+@Composable
+private fun LoDelMapa(m: EnMapa) {
+    val partes = listOfNotNull(m.sitio, m.terreno) + m.pasa
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(partes.first(), style = Tipos.encabezado.copy(letterSpacing = Tipos.tituloLg.letterSpacing), color = Marca.colores.tinta)
+        if (partes.size > 1) Text(partes.drop(1).joinToString(" · "), style = Tipos.uiSm, color = Marca.colores.tintaSuave)
     }
 }
 

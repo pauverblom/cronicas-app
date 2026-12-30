@@ -203,7 +203,7 @@ private const val LADO_TESELA = 512
 private const val MAX_TESELAS = 80
 
 /** Píxeles por unidad de cada nivel, como los hace scripts/generar_mapa.py. */
-private val DETALLE = floatArrayOf(0.175f, 0.35f, 0.7f)
+private val DETALLE = floatArrayOf(0.25f, 0.5f, 1f)
 
 private data class Tesela(val nivel: Int, val col: Int, val fila: Int) {
     val archivo: String get() = if (nivel == 0) "n0" else "n${nivel}_${col}_$fila"
@@ -214,7 +214,7 @@ private val Entera = Tesela(0, 0, 0)
 
 private fun visibles(cam: Camara): Set<Tesela> {
     if (cam.escala == 0f) return emptySet()
-    val nivel = when { cam.escala > 0.5f -> 2; cam.escala > 0.22f -> 1; else -> return setOf(Entera) }
+    val nivel = when { cam.escala > 0.6f -> 2; cam.escala > 0.3f -> 1; else -> return setOf(Entera) }
     val lado = LADO_TESELA / DETALLE[nivel]
     val a = cam.aMapa(Offset.Zero)
     val b = cam.aMapa(Offset(cam.tamano.width.toFloat(), cam.tamano.height.toFloat()))
