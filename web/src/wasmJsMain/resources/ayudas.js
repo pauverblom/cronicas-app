@@ -31,6 +31,18 @@ window.cronicasElegirArchivo = function (accept) {
     });
 };
 
+/** El contenido de una dirección, en base64, o null si no se puede bajar. */
+window.cronicasBajar = function (url) {
+    return fetch(url).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) {
+        return b && new Promise(function (bien, mal) {
+            var l = new FileReader();
+            l.onload = function () { bien(l.result.substring(l.result.indexOf(",") + 1)); };
+            l.onerror = mal;
+            l.readAsDataURL(b);
+        });
+    }).catch(function () { return null; });
+};
+
 /** Descarga un archivo con [nombre] (en el iPhone, se abre la hoja de compartir/guardar). */
 window.cronicasDescargar = function (nombre, mime, base64) {
     var bin = atob(base64), bytes = new Uint8Array(bin.length);

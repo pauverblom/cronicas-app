@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.sharp.AutoStories
+import androidx.compose.material.icons.sharp.Map
 import androidx.compose.material.icons.sharp.Person
 import androidx.compose.material.icons.sharp.Settings
 import androidx.compose.material3.Icon
@@ -39,11 +40,12 @@ import io.github.pauverblom.cronicas.ui.hud.TituloPantalla
 import io.github.pauverblom.cronicas.ui.theme.Marca
 import io.github.pauverblom.cronicas.ui.theme.Tipos
 
-/** La pantalla principal: entrar como jugador o como quien dirige. */
+/** La pantalla principal: entrar como jugador, como quien dirige o al diario del grupo. */
 @Composable
-fun InicioScreen(onJugador: () -> Unit, onDm: () -> Unit, onAjustes: () -> Unit, vm: HomeViewModel = viewModel()) {
+fun InicioScreen(onJugador: () -> Unit, onDm: () -> Unit, onCronica: () -> Unit, onAjustes: () -> Unit, vm: HomeViewModel = viewModel()) {
     val personajes by vm.personajes.collectAsState()
     val estado by vm.campanas.estado.collectAsState()
+    val diario by vm.diario.collectAsState()
     val actualizacion by vm.actualizacion.collectAsState()
     val actualizacionDescartada by vm.actualizacionDescartada.collectAsState()
     val novedades by vm.novedades.collectAsState()
@@ -74,16 +76,26 @@ fun InicioScreen(onJugador: () -> Unit, onDm: () -> Unit, onAjustes: () -> Unit,
                     Icons.Sharp.AutoStories, onDm, m
                 )
             }
+            val cronica = @Composable { m: Modifier ->
+                val historias = diario.relatos.size
+                Puerta(
+                    "Crónica", "Lo que ha pasado en la Marca, sobre su mapa.",
+                    when (historias) { 0 -> "Ninguna historia todavía"; 1 -> "1 historia"; else -> "$historias historias" },
+                    Icons.Sharp.Map, onCronica, m
+                )
+            }
             // Lado a lado en pantallas anchas; en un móvil, una encima de la otra
-            if (maxWidth >= 640.dp) {
-                Row(Modifier.widthIn(max = if (maxWidth >= ANCHO_AMPLIA.dp) 1280.dp else 840.dp).padding(24.dp).verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            if (maxWidth >= 760.dp) {
+                Row(Modifier.widthIn(max = if (maxWidth >= ANCHO_AMPLIA.dp) 1440.dp else 960.dp).padding(24.dp).verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     jugador(Modifier.weight(1f))
                     dm(Modifier.weight(1f))
+                    cronica(Modifier.weight(1f))
                 }
             } else {
                 Column(Modifier.widthIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     jugador(Modifier.fillMaxWidth())
                     dm(Modifier.fillMaxWidth())
+                    cronica(Modifier.fillMaxWidth())
                 }
             }
         }
@@ -96,11 +108,11 @@ private fun Puerta(titulo: String, texto: String, detalle: String, icono: ImageV
     val amplia = esAmplia()
     Placa(modifier, pintura = Pintura.Metal, onClick = onClick) {
         Column(
-            Modifier.fillMaxWidth().heightIn(min = if (amplia) 420.dp else 200.dp).padding(horizontal = 24.dp, vertical = 24.dp),
+            Modifier.fillMaxWidth().heightIn(min = if (amplia) 420.dp else 176.dp).padding(horizontal = 24.dp, vertical = if (amplia) 24.dp else 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(if (amplia) 16.dp else 8.dp, Alignment.CenterVertically)
         ) {
-            Icon(icono, null, Modifier.size(if (amplia) 128.dp else 56.dp), tint = c.oro)
+            Icon(icono, null, Modifier.size(if (amplia) 128.dp else 48.dp), tint = c.oro)
             Text(titulo, style = if (amplia) Tipos.tituloXl.copy(fontSize = 44.sp, lineHeight = 52.sp) else Tipos.tituloXl, color = c.tinta, textAlign = TextAlign.Center)
             Text(texto, style = if (amplia) Tipos.cuerpo.copy(fontSize = 20.sp, lineHeight = 28.sp) else Tipos.ui, color = c.tintaSuave, textAlign = TextAlign.Center)
             Text(detalle, style = if (amplia) Tipos.ui else Tipos.uiSm, color = c.oro, textAlign = TextAlign.Center)

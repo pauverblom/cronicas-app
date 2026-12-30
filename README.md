@@ -5,6 +5,9 @@ table; the app keeps the sheet and fills in everything the rules derive.
 
 ## Features
 
+- **Crónica (prototype):** the third door on the home screen, next to Jugador and DM. The map of the Marca with what each
+  campaign did on its hexes: tap a hex to read or write a story, follow a campaign's route, search places and stories.
+  Stories live only on the device for now; they come in and out as the JSON copy of Jorge's *Diario de la Marca*.
 - **Characters:** home screen of portrait cards; step-by-step creation wizard with illustrated carousels from the rulebook (name and portrait, species, class with
   optional multiclass, 3d6 scores and primaries, HP, alignment and deity, starting gold); export and import a
   character (portrait included) as a `.cronicas.json` file.
@@ -291,6 +294,7 @@ app/src/main/java/io/github/pauverblom/cronicas/
 ├── CronicasApp.kt          Application: DB, repository and settings; seeds the spell catalog on first launch
 ├── MainActivity.kt
 ├── data/                   Room entities and DAOs, repository, settings (DataStore), export/import (Backup.kt)
+│   ├── cronica/            Hex numbering, places and the stories of each campaign
 │   ├── cuenta/             Google account and which characters belong to it
 │   ├── sync/               Firebase sync of characters between devices
 │   └── campana/            Campaigns: their characters and the images sent to them
@@ -300,6 +304,7 @@ app/src/main/java/io/github/pauverblom/cronicas/
 └── ui/
     ├── home/               Character gallery
     ├── wizard/             Creation wizard
+    ├── cronica/            Map of the Marca and its stories
     ├── hoja/               Sheet tabs: Resumen, Personaje, Equipo, Magia, Notas
     ├── ajustes/            Theme, mode and account
     ├── cuenta/             Sign-in screen
@@ -323,6 +328,9 @@ with the file name it expects (e.g. `objeto_estoque.webp`); drop a `.webp` with 
 ```bash
 python3 scripts/extract_ilustraciones.py LORE/Cronicasdelamarca.pdf LORE/caja_roja.pdf app/src/main/assets/ilustraciones
 ```
+
+The tiles of the Crónica map in `app/src/main/assets/mapa/` are made with `scripts/generar_mapa.py` from the 12 images of
+the *Diario de la Marca* map.
 
 `web/` is the browser build of the same code (see [Web version](#web-version-iphone-desktop)).
 

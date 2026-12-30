@@ -1,6 +1,7 @@
 package io.github.pauverblom.cronicas.ui.plataforma
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
@@ -229,3 +230,20 @@ fun Canvas.dibujarMalla(m: Malla, pintura: Paint) = nativeCanvas.drawVertices(
 /** Una imagen cuadrada blanca, con la opacidad de cada píxel en [alfa]. */
 fun imagenBlanca(lado: Int, alfa: ByteArray): ImageBitmap =
     Bitmap.createBitmap(IntArray(alfa.size) { (alfa[it].toInt() shl 24) or 0xFFFFFF }, lado, lado, Bitmap.Config.ARGB_8888).asImageBitmap()
+
+// ── El mapa de la crónica ──
+
+/** Lee una tesela de assets/mapa por su nombre; null si no está. */
+@Composable
+fun rememberLectorMapa(): suspend (String) -> ImageBitmap? {
+    val assets = LocalContext.current.applicationContext.assets
+    return remember(assets) {
+        { nombre ->
+            withContext(Dispatchers.IO) {
+                // Sin transparencia, en la mitad de memoria: hay decenas a la vez
+                val opciones = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.RGB_565 }
+                runCatching { assets.open("mapa/$nombre.webp").use { BitmapFactory.decodeStream(it, null, opciones) } }.getOrNull()?.asImageBitmap()
+            }
+        }
+    }
+}

@@ -23,6 +23,7 @@ val compartidos = listOf(
     "data/ImagenesNota.kt",
     "data/campana/Ambiente.kt",
     "data/campana/Campanas.kt",
+    "data/cronica/**",
     "data/cuenta/Cuenta.kt",
     "data/Actualizaciones.kt",
     "data/Novedades.kt",
@@ -44,6 +45,7 @@ val compartidos = listOf(
     "ui/ajustes/**",
     "ui/tinta/**",
     "ui/campana/**",
+    "ui/cronica/**",
     "ui/cuenta/EntrarScreen.kt",
     "ui/foto/RetratoAvatar.kt"
 )
@@ -60,10 +62,11 @@ val copiarRecursos by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("recursos"))
 }
 
-// Ilustraciones del reglamento: archivos estáticos junto a la página, y su lista como código
+// Ilustraciones del reglamento y teselas del mapa: archivos estáticos junto a la página, y su lista como código
 val ilustraciones = rootProject.file("app/src/main/assets/ilustraciones")
 val copiarEstaticos by tasks.registering(Sync::class) {
     from(ilustraciones) { into("ilustraciones") }
+    from(rootProject.file("app/src/main/assets/mapa")) { into("mapa") }
     into(layout.buildDirectory.dir("estaticos"))
 }
 val listarIlustraciones by tasks.registering {

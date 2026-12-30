@@ -4,6 +4,9 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.asComposeImageBitmap
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import io.github.pauverblom.cronicas.web.bajarBase64
+import io.github.pauverblom.cronicas.web.jsBaseUrl
 import androidx.compose.ui.graphics.nativeCanvas
 import io.github.pauverblom.cronicas.ui.tinta.Malla
 import org.jetbrains.skia.Bitmap
@@ -360,4 +363,12 @@ fun imagenBlanca(lado: Int, alfa: ByteArray): ImageBitmap {
     // Blanco ya multiplicado por su opacidad: los cuatro canales valen lo mismo
     mapa.installPixels(ImageInfo(lado, lado, ColorType.RGBA_8888, ColorAlphaType.PREMUL), ByteArray(alfa.size * 4) { alfa[it / 4] }, lado * 4)
     return mapa.asComposeImageBitmap()
+}
+
+// ── El mapa de la crónica ──
+
+/** Las teselas están junto a la página, en mapa/. */
+@Composable
+fun rememberLectorMapa(): suspend (String) -> ImageBitmap? = remember {
+    { nombre -> bajarBase64(jsBaseUrl() + "mapa/$nombre.webp")?.let { org.jetbrains.skia.Image.makeFromEncoded(deBase64(it)).toComposeImageBitmap() } }
 }

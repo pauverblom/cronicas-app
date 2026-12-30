@@ -17,6 +17,7 @@ import io.github.pauverblom.cronicas.ui.home.HomeScreen
 import io.github.pauverblom.cronicas.ui.home.InicioScreen
 import io.github.pauverblom.cronicas.ui.campana.CampanaScreen
 import io.github.pauverblom.cronicas.ui.campana.DmScreen
+import io.github.pauverblom.cronicas.ui.cronica.CronicaScreen
 import io.github.pauverblom.cronicas.ui.wizard.WizardScreen
 import kotlinx.serialization.Serializable
 
@@ -36,6 +37,10 @@ object RutaAjustes
 /** La vista de DM. */
 @Serializable
 object RutaDm
+
+/** El diario del grupo, sobre el mapa. */
+@Serializable
+object RutaCronica
 
 @Serializable
 data class RutaCampana(val codigo: String)
@@ -62,6 +67,7 @@ fun AppNavigation(ajustes: AjustesApp) {
                 InicioScreen(
                     onJugador = { nav.navigate(RutaHome) },
                     onDm = { nav.navigate(RutaDm) },
+                    onCronica = { nav.navigate(RutaCronica) },
                     onAjustes = { nav.navigate(RutaAjustes) }
                 )
             }
@@ -88,6 +94,9 @@ fun AppNavigation(ajustes: AjustesApp) {
             }
             composable<RutaDm> {
                 DmScreen(onVolver = { nav.popBackStack() }, onAbrir = { nav.navigate(RutaCampana(it)) })
+            }
+            composable<RutaCronica> {
+                CronicaScreen(onVolver = { nav.popBackStack() })
             }
             composable<RutaCampana> { entrada ->
                 ConTransicion(this@SharedTransitionLayout, this) {

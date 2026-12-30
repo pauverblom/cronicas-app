@@ -12,6 +12,8 @@ import io.github.pauverblom.cronicas.data.SeedData
 import io.github.pauverblom.cronicas.data.campana.Campanas
 import io.github.pauverblom.cronicas.data.campana.CampanasGuardadas
 import io.github.pauverblom.cronicas.data.campana.NubeCampanasFirestore
+import io.github.pauverblom.cronicas.data.cronica.Cronica
+import io.github.pauverblom.cronicas.data.cronica.GuardadoCronica
 import io.github.pauverblom.cronicas.data.cuenta.Cuenta
 import io.github.pauverblom.cronicas.data.cuenta.NubeCuentaFirebase
 import io.github.pauverblom.cronicas.data.sync.Sincronizador
@@ -45,6 +47,14 @@ class CronicasApp : Application() {
 
     lateinit var cuenta: Cuenta
         private set
+
+    val cronica by lazy {
+        val prefs = getSharedPreferences("cronica", MODE_PRIVATE)
+        Cronica(object : GuardadoCronica {
+            override fun leer() = prefs.getString("diario", null)
+            override fun escribir(json: String) = prefs.edit().putString("diario", json).apply()
+        })
+    }
 
     lateinit var grupos: GruposRepository
         private set

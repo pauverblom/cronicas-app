@@ -7,8 +7,12 @@ import io.github.pauverblom.cronicas.data.AjustesRepository
 import io.github.pauverblom.cronicas.data.GruposRepository
 import io.github.pauverblom.cronicas.data.Repository
 import io.github.pauverblom.cronicas.data.campana.Campanas
+import io.github.pauverblom.cronicas.data.cronica.Cronica
+import io.github.pauverblom.cronicas.data.cronica.GuardadoCronica
 import io.github.pauverblom.cronicas.data.cuenta.Cuenta
 import io.github.pauverblom.cronicas.data.sync.Sincronizador
+import io.github.pauverblom.cronicas.web.jsGuardarLocal
+import io.github.pauverblom.cronicas.web.jsLeerLocal
 
 /** Los servicios de la app en la web (en Android los crea CronicasApp.onCreate). */
 class CronicasApp(
@@ -20,4 +24,11 @@ class CronicasApp(
     val campanas: Campanas,
     val cuenta: Cuenta,
     val actualizador: Actualizador = Actualizador()
-) : Application()
+) : Application() {
+    val cronica by lazy {
+        Cronica(object : GuardadoCronica {
+            override fun leer() = jsLeerLocal("cronicas.cronica")
+            override fun escribir(json: String) { jsGuardarLocal("cronicas.cronica", json) }
+        })
+    }
+}

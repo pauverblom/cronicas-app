@@ -25,6 +25,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val cuenta = (app as CronicasApp).cuenta
     private val imagenes = (app as CronicasApp).imagenes
     val campanas = (app as CronicasApp).campanas
+    val diario = (app as CronicasApp).cronica.diario
     private val gruposRepo = (app as CronicasApp).grupos
     private val actualizador = (app as CronicasApp).actualizador
 

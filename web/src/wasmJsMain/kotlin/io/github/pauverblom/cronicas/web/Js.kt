@@ -77,6 +77,12 @@ private external fun jsPrepararImagen(base64: String, mime: String, lado: Int, p
 suspend fun prepararImagenJs(base64: String, mime: String, lado: Int, peso: Int): String? =
     jsPrepararImagen(base64, mime, lado, peso).await<JsString?>()?.toString()
 
+@JsFun("(url) => window.cronicasBajar(url)")
+private external fun jsBajar(url: String): Promise<JsString?>
+
+/** El contenido de un archivo de la página, en base64; null si no se puede bajar. */
+suspend fun bajarBase64(url: String): String? = jsBajar(url).await<JsString?>()?.toString()
+
 @JsFun("() => window.cronicasPuntero.tipo")
 external fun jsPunteroTipo(): String
 
