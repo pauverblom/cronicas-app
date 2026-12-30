@@ -1,10 +1,12 @@
 package io.github.pauverblom.cronicas.ui.cronica
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -24,12 +26,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -38,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.pauverblom.cronicas.data.cronica.Diario
+import io.github.pauverblom.cronicas.data.cronica.ESCUDOS
 import io.github.pauverblom.cronicas.data.cronica.EnMapa
 import io.github.pauverblom.cronicas.data.cronica.Hex
 import io.github.pauverblom.cronicas.data.cronica.LUGARES
@@ -62,6 +68,7 @@ import io.github.pauverblom.cronicas.ui.hud.Separador
 import io.github.pauverblom.cronicas.ui.hud.Subtitulo
 import io.github.pauverblom.cronicas.ui.hud.Variante
 import io.github.pauverblom.cronicas.ui.hud.encogido
+import io.github.pauverblom.cronicas.ui.plataforma.rememberLectorMapa
 import io.github.pauverblom.cronicas.ui.theme.Marca
 import io.github.pauverblom.cronicas.ui.theme.Tipos
 
@@ -136,13 +143,24 @@ fun HexagonoElegido(h: Hex, diario: Diario, relatos: List<Relato>, onAbrir: (Rel
     }
 }
 
-/** Lo que dibuja el mapa en el hexágono: «Ruinas», o el terreno, y lo que lo cruza. */
+/** Lo que dibuja el mapa en el hexágono: «Ruinas», o el terreno, y lo que lo cruza; y de qué reino es, con su escudo. */
 @Composable
 private fun LoDelMapa(m: EnMapa) {
+    val c = Marca.colores
     val partes = listOfNotNull(m.sitio, m.terreno) + m.pasa
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(partes.first(), style = Tipos.encabezado.copy(letterSpacing = Tipos.tituloLg.letterSpacing), color = Marca.colores.tinta)
-        if (partes.size > 1) Text(partes.drop(1).joinToString(" · "), style = Tipos.uiSm, color = Marca.colores.tintaSuave)
+    val leer = rememberLectorMapa()
+    val archivo = ESCUDOS[m.reino]
+    val escudo by produceState<ImageBitmap?>(null, archivo) { value = archivo?.let { leer("escudo_$it") } }
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        // El hueco se reserva antes de que cargue, para que el texto no salte
+        if (archivo != null) Box(Modifier.size(40.dp, 60.dp)) {
+            escudo?.let { Image(it, "Escudo de ${m.reino}", Modifier.fillMaxSize(), filterQuality = FilterQuality.High) }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(partes.first(), style = Tipos.encabezado.copy(letterSpacing = Tipos.tituloLg.letterSpacing), color = c.tinta)
+            if (partes.size > 1) Text(partes.drop(1).joinToString(" · "), style = Tipos.uiSm, color = c.tintaSuave)
+            if (m.reino != null) Text(m.reino, style = Tipos.ui, color = c.oro)
+        }
     }
 }
 

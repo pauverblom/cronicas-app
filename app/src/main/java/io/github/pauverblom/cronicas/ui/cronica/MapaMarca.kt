@@ -357,11 +357,14 @@ fun MapaMarca(
                     camara.parar()
                     val velocidad = VelocityTracker()
                     var movido = false
+                    var cancelado = false
                     var unDedo = true
                     var recorrido = Offset.Zero
                     var zoomTotal = 1f
                     do {
                         val e = awaitPointerEvent()
+                        // El sistema se queda el gesto (volver deslizando desde el borde): llega como un levantar ya consumido
+                        if (e.changes.any { !it.pressed && it.isConsumed }) cancelado = true
                         val zoom = e.calculateZoom()
                         val pan = e.calculatePan()
                         if (e.changes.count { it.pressed } > 1) unDedo = false
@@ -379,6 +382,7 @@ fun MapaMarca(
                         e.changes.firstOrNull { it.id == abajo.id }?.let { velocidad.addPosition(it.uptimeMillis, it.position) }
                     } while (e.changes.any { it.pressed })
                     when {
+                        cancelado -> Unit
                         movido -> if (unDedo && anima) velocidad.calculateVelocity().let { camara.lanzar(scope, Offset(it.x, it.y)) }
                         !unDedo -> Unit
                         // El primer toque elige sin esperar a ver si hay un segundo

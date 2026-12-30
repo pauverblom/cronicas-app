@@ -333,7 +333,8 @@ python3 scripts/extract_ilustraciones.py LORE/Cronicasdelamarca.pdf LORE/caja_ro
 
 The tiles of the Crónica map in `app/src/main/assets/mapa/` are made with `scripts/generar_mapa.py` from the original
 world map (`PlanoHexagonos_25_88x60_221129.tif`, 10394 x 7087 px, not in the repo). What each hexagon holds
-(`data/cronica/Leyenda.kt`) was read once from that image with the icon legend of the *Anexos del Mapamundi*.
+(`data/cronica/Leyenda.kt`) was read once from that image with the icon legend of the *Anexos del Mapamundi*; the
+realms follow the red borders of the map, and `escudo_*.webp` are the coats of arms of the same PDF.
 
 `web/` is the browser build of the same code (see [Web version](#web-version-iphone-desktop)).
 

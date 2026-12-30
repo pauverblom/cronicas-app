@@ -12,7 +12,7 @@ class LeyendaTest {
     fun diceLoQueDibujaElMapa() {
         assertEquals("Metrópoli", enMapa(Hex(107, 59))?.sitio)
         assertEquals("Mina", enMapa(Hex(110, 68))?.sitio)
-        assertEquals(EnMapa("Puente", "Llanura", listOf("Río")), enMapa(Hex(93, 59)))
+        assertEquals(EnMapa("Puente", "Llanura", listOf("Río"), "Marca del Oeste"), enMapa(Hex(93, 59)))
         assertEquals("Volcán", enMapa(Hex(205, 118))?.terreno)
         assertEquals("Meseta", enMapa(Hex(205, 131))?.terreno)
         assertNull(enMapa(Hex(-1, 5)))
@@ -24,6 +24,18 @@ class LeyendaTest {
     fun losLugaresConNombreTienenSuIcono() {
         val puntos = LUGARES.filter { !it.region }
         assertTrue(puntos.count { enMapa(it.hex)?.sitio != null } >= puntos.size - 1)
+    }
+
+    @Test
+    fun diceDeQueReinoEs() {
+        fun de(lugar: String) = enMapa(LUGARES.first { it.nombre == lugar }.hex)?.reino
+        assertEquals("Marca del Este", de("Robleda"))
+        assertEquals("Marca del Oeste", de("Marvalar"))
+        assertEquals("Las Frondas de los Medianos", de("Casa Pomar"))
+        assertEquals("Ungoloz", de("Augelmir"))
+        val reinos = (0..247).flatMap { k -> (0..146).mapNotNull { enMapa(Hex(k, it))?.reino } }.toSet()
+        assertTrue(reinos.containsAll(ESCUDOS.keys))
+        assertNull("En el mar", enMapa(Hex(0, 60))?.reino)
     }
 
     @Test
