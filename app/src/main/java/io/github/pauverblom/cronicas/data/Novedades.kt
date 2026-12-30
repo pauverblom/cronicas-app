@@ -11,6 +11,15 @@ data class Novedad(val version: String, val fecha: String, val cambios: List<Str
 object Novedades {
     val lista: List<Novedad> = listOf(
         Novedad(
+            "1.1.0", "30/12/2026", listOf(
+                "Crónica: un botón nuevo en el inicio con el diario del grupo sobre el mapa de la Marca. Toca un hexágono para leer qué pasó allí o para contarlo. Lo compartimos todos: cualquiera puede leer, escribir y corregir.",
+                "Las historias del diario de siempre ya están dentro. Se ven en el mapa o en una lista, por campañas, y una línea une los sitios por los que habéis pasado.",
+                "Cada hexágono dice qué hay en él (ruinas, bosque, río, camino…) y de qué reino es, con su escudo.",
+                "Buscador: encuentra lugares e historias, y también tipos de sitio, terrenos y reinos. Prueba con «ruinas en Ofir» y recórrelas una a una.",
+                "Vista por naciones: cambia entre Mapa y Naciones para ver cada reino de un color."
+            )
+        ),
+        Novedad(
             "1.0.0", "29/12/2026", listOf(
                 "Rueda de ambientación para el DM: desde su campaña elige Batalla (llamas y chispas), Oscuridad (sombras que se cierran) o Bosque feérico (niebla y luciérnagas), y las fichas de los jugadores cambian al momento. Al quitarla, cada ficha recupera su tema.",
                 "El lápiz ahora es un lápiz: deja grafito en el grano del papel y se oscurece al apretar o repasar. Lo que ya tenías dibujado a lápiz también se ve así.",
