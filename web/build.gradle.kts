@@ -23,6 +23,7 @@ val compartidos = listOf(
     "data/ImagenesNota.kt",
     "data/Cuaderno.kt",
     "data/documento/Documentos.kt",
+    "data/documento/MesaDm.kt",
     "data/documento/SincronizadorDocumentos.kt",
     "data/campana/Ambiente.kt",
     "data/campana/Campanas.kt",

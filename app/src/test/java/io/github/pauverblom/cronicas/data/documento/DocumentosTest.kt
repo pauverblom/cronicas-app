@@ -178,4 +178,81 @@ class DocumentosTest {
         assertTrue(a.sinc.traer(a.lista().first { it.id == grande.id }))
         assertTrue(a.sinc.traer(a.lista().first { it.id == d.id }))
     }
+
+    private suspend fun Dispositivo.mesa(campana: String = "CAMP") = docs.mesa(campana).first()
+
+    @Test
+    fun loQuePreparaQuienDirigeLlegaASusDispositivos() = runBlocking {
+        val a = Dispositivo("a"); val b = Dispositivo("b")
+        val ghoul = Monstruo("m1", "Ghoul", ca = "14", pg = 9)
+        val foto = a.imagenes.guardar(byteArrayOf(7, 7))
+        a.docs.ponerDm("CAMP", listOf(ghoul, EnEscena("e1", "m1", "Ghoul", 9, 9, 1), ImagenPreparada("i1", "La puerta", foto, 10, 10, 1)))
+        a.docs.ponerDm("OTRA", listOf(NotaDm("n1", "Secreto", "x")))
+        hasta("llega") { b.mesa().monstruos == listOf(ghoul) && b.mesa().enEscena.size == 1 && b.mesa("OTRA").notas.size == 1 }
+        hasta("y la imagen, sin abrir nada") { b.imagenes.leer(foto) != null }
+        assertTrue(foto in b.docs.imagenesEnUso())
+        // Cada uno cambia una cosa a la vez: no se pisan
+        repeat(3) { b.docs.cambiarDm("CAMP", "e1") { (it as EnEscena).copy(pg = it.pg - 1) } }
+        a.docs.ponerDm("CAMP", listOf(ghoul.copy(ca = "15")))
+        hasta("quedan los dos cambios") { listOf(a, b).all { it.mesa().enEscena.single().pg == 6 && it.mesa().monstruos.single().ca == "15" } }
+        a.docs.ponerDm("CAMP", quitar = listOf("e1"))
+        hasta("se quita en el otro") { b.mesa().enEscena.isEmpty() }
+        // Con la campaña se borra todo lo suyo, también las notas a mano, y nada de las demás
+        a.docs.crearNotas("CAMP", "Notas", 1)
+        hasta("llegan las notas") { b.lista().singleOrNull()?.campana == notasDe("CAMP") }
+        b.docs.borrarDe("CAMP")
+        hasta("se borra en a") { a.lista().isEmpty() && a.mesa().monstruos.isEmpty() && a.mesa().imagenes.isEmpty() }
+        assertEquals(1, a.mesa("OTRA").notas.size)
+    }
+
+    @Test
+    fun alActualizarLaAppLlegaLoQueLaDeAntesNoEntendia() = runBlocking {
+        val a = Dispositivo("a")
+        a.docs.ponerDm("CAMP", listOf(NotaDm("n1", "Secreto", "x")))
+        a.sinc.subirTodo()
+        // Un dispositivo con la versión de antes: ha leído hasta el final sin guardar las claves nuevas ni apuntar el formato
+        val b = Dispositivo("b", uid = null)
+        delay(300)
+        b.textosAqui["nube"] = """{"cuenta":"ana","desde":${hora + 120_000_000}}"""
+        val docs = Documentos(b.guardado)
+        docs.cargar()
+        assertEquals(0L, docs.nube.value.desde)
+        assertEquals("ana", docs.nube.value.cuenta)
+        // Y ya no se vuelve a leer desde el principio cada vez
+        docs.recibir(textos.value.getValue("ana").values.toList())
+        assertEquals("Secreto", docs.mesa("CAMP").first().notas.single().titulo)
+        assertTrue(Documentos(b.guardado).let { it.cargar(); it.nube.value.desde } > 0)
+    }
+
+    @Test
+    fun loDeUnaVersionMasNuevaNoSePierdeNiEstorba() = runBlocking {
+        val b = Dispositivo("b", uid = null)
+        val futuro = """{"type":"hechizo","id":"h1","otra":1}"""
+        b.docs.recibir(listOf(CambioNube("dm-CAMP-h1", futuro, 5), CambioNube("dm-CAMP-n1", """{"type":"nota","id":"n1","titulo":"T","texto":"x","nuevo":2}""", 6)))
+        assertEquals(futuro, b.textosAqui["dm-CAMP-h1"])
+        assertEquals("T", b.mesa().notas.single().titulo)
+        val otra = Documentos(b.guardado)
+        otra.cargar()
+        assertEquals(1, otra.mesa("CAMP").first().notas.size)
+    }
+
+    @Test
+    fun loAbiertoSeRecuerdaSoloAqui() = runBlocking {
+        val a = Dispositivo("a", uid = null)
+        a.docs.recordarVista("CAMP", VistaDm(listOf("d1"), "d1", izquierda = "MONSTRUOS"))
+        a.docs.ponerDm("CAMP", listOf(NotaDm("n1", "T", "x")))
+        a.sesion.value = Sesion.Dentro(Usuario("ana", "", ""))
+        hasta("se sube") { textos.value["ana"].orEmpty().isNotEmpty() && !a.sinc.porSubir.first() }
+        assertEquals(setOf("dm-CAMP-n1"), textos.value.getValue("ana").keys)
+        assertEquals("d1", a.docs.vista("CAMP").activa)
+        a.sinc.vaciar()
+        assertEquals(setOf("nube"), a.textosAqui.keys)
+    }
+
+    @Test
+    fun lasCopiasSeNumeran() {
+        assertEquals("Ghoul", nombreCopia("Ghoul", emptyList()))
+        assertEquals("Ghoul 3", nombreCopia("Ghoul", listOf("Ghoul", "Ghoul 2")))
+        assertEquals("Ghoul 2", nombreCopia("Ghoul", listOf("Ghoul", "Ghoul 3")))
+    }
 }

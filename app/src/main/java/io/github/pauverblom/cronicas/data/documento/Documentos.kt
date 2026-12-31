@@ -7,6 +7,9 @@ import io.github.pauverblom.cronicas.data.PaginaPdf
 import io.github.pauverblom.cronicas.data.Papel
 import io.github.pauverblom.cronicas.data.nuevoUidNota
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -75,15 +78,23 @@ internal data class EstadoNube(
     /** PDF que ya no usa ningún documento y siguen en la cuenta. */
     val sobran: Set<String> = emptySet(),
     /** PDF que no caben en la cuenta: solo están aquí. */
-    val soloAqui: Set<String> = emptySet()
-)
+    val soloAqui: Set<String> = emptySet(),
+    /**
+     * Qué claves entendía la app que ha leído hasta [desde]. Las de antes no guardan las `dm-` y no apuntan este campo: con
+     * uno menor que [FORMATO], la cuenta se vuelve a leer entera.
+     */
+    val formato: Int = 0
+) {
+    companion object { const val FORMATO = 1 }
+}
 
 /** Un texto que ha cambiado en la cuenta; vacío, si se ha borrado. */
 class CambioNube(val clave: String, val texto: String, val hora: Long)
 
 /**
  * Los documentos en este dispositivo. Cada uno son varios textos: `doc-{id}`, el índice, y `hoja-{id}-{página}`, lo escrito
- * en cada página. En la cuenta son los mismos, con las mismas claves (ver SincronizadorDocumentos).
+ * en cada página. En la cuenta son los mismos, con las mismas claves (ver SincronizadorDocumentos). También lo demás que
+ * prepara quien dirige: `dm-{campaña}-{id}` (ver MesaDm).
  */
 class Documentos(private val guardado: GuardadoDocumentos) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -93,7 +104,11 @@ class Documentos(private val guardado: GuardadoDocumentos) {
     /** Null mientras se leen. */
     val todos: StateFlow<List<Documento>?> = _todos.asStateFlow()
 
-    private val _nube = MutableStateFlow(EstadoNube())
+    /** Lo que prepara quien dirige, por su clave. */
+    private val _dm = MutableStateFlow<Map<String, ElementoDm>>(emptyMap())
+    internal val dm: StateFlow<Map<String, ElementoDm>> = _dm.asStateFlow()
+
+    private val _nube = MutableStateFlow(EstadoNube(formato = EstadoNube.FORMATO))
     internal val nube: StateFlow<EstadoNube> = _nube.asStateFlow()
 
     private val _llegadas = MutableSharedFlow<String>(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -102,12 +117,18 @@ class Documentos(private val guardado: GuardadoDocumentos) {
 
     private fun claveDoc(id: String) = "$DOC$id"
     private fun claveHoja(doc: String, hoja: String) = "$HOJA$doc-$hoja"
+    private fun claveDm(campana: String, id: String) = "$DM$campana-$id"
 
     suspend fun cargar() = mutex.withLock { leerTodos(); Unit }
 
     private suspend fun leerTodos(): List<Documento> = _todos.value ?: run {
-        guardado.leer(NUBE)?.let { _nube.value = json.decodeFromString(EstadoNube.serializer(), it) }
-        val l = guardado.claves().filter { it.startsWith(DOC) }
+        guardado.leer(NUBE)?.let { t ->
+            val n = json.decodeFromString(EstadoNube.serializer(), t)
+            _nube.value = if (n.formato < EstadoNube.FORMATO) n.copy(desde = 0, formato = EstadoNube.FORMATO) else n
+        }
+        val claves = guardado.claves()
+        _dm.value = claves.filter { it.startsWith(DM) }.mapNotNull { k -> guardado.leer(k)?.let(::leerDm)?.let { k to it } }.toMap()
+        val l = claves.filter { it.startsWith(DOC) }
             .mapNotNull { k -> guardado.leer(k)?.let { json.decodeFromString(Documento.serializer(), it) } }.sortedBy { it.creado }
         _todos.value = l
         l
@@ -127,6 +148,53 @@ class Documentos(private val guardado: GuardadoDocumentos) {
         apuntar(listOf(claveDoc(d.id)))
         guardado.escribir(claveDoc(d.id), json.encodeToString(Documento.serializer(), d))
         _todos.value = (leerTodos().filter { it.id != d.id } + d).sortedBy { it.creado }
+    }
+
+    // ── Lo demás que prepara quien dirige ──
+
+    /** Null si es de una versión más nueva de la app: se guarda como está, pero no se enseña. */
+    private fun leerDm(texto: String): ElementoDm? = runCatching { json.decodeFromString(ElementoDm.serializer(), texto) }.getOrNull()
+
+    fun mesa(campana: String): Flow<MesaDm> =
+        _dm.map { l -> l.filterKeys { it.startsWith(claveDm(campana, "")) }.values.toList() }.distinctUntilChanged().map(::MesaDm)
+
+    /** Hace varios cambios a la vez: guarda [poner] y borra los ids [quitar]. */
+    suspend fun ponerDm(campana: String, poner: List<ElementoDm> = emptyList(), quitar: Collection<String> = emptyList()) = mutex.withLock {
+        leerTodos()
+        escribirDm(poner.associateBy { claveDm(campana, it.id) }, quitar.map { claveDm(campana, it) })
+    }
+
+    /** Cambia el elemento [id] partiendo de cómo está ahora mismo: dos toques seguidos en «+» suman los dos. */
+    suspend fun cambiarDm(campana: String, id: String, f: (ElementoDm) -> ElementoDm) = mutex.withLock {
+        leerTodos()
+        val clave = claveDm(campana, id)
+        val antes = _dm.value[clave] ?: return@withLock
+        escribirDm(mapOf(clave to f(antes)), emptyList())
+    }
+
+    private suspend fun escribirDm(poner: Map<String, ElementoDm>, quitar: List<String>) {
+        val nuevos = poner.filter { (k, e) -> _dm.value[k] != e }
+        val fuera = quitar.filter { it in _dm.value }
+        if (nuevos.isEmpty() && fuera.isEmpty()) return
+        apuntar(nuevos.keys + fuera)
+        for ((k, e) in nuevos) guardado.escribir(k, json.encodeToString(ElementoDm.serializer(), e))
+        fuera.forEach { guardado.borrar(it) }
+        _dm.value = _dm.value - fuera.toSet() + nuevos
+    }
+
+    /** Qué había abierto en este dispositivo la última vez. */
+    suspend fun vista(campana: String): VistaDm = mutex.withLock {
+        guardado.leer("$VISTA$campana")?.let { runCatching { json.decodeFromString(VistaDm.serializer(), it) }.getOrNull() } ?: VistaDm()
+    }
+
+    suspend fun recordarVista(campana: String, v: VistaDm) = mutex.withLock { guardado.escribir("$VISTA$campana", json.encodeToString(VistaDm.serializer(), v)) }
+
+    // ── Los documentos ──
+
+    /** Un cuaderno en blanco para escribir a mano. */
+    suspend fun crearNotas(codigo: String, titulo: String, ahora: Long): Documento = mutex.withLock {
+        leerTodos()
+        Documento(nuevoUidNota(), notasDe(codigo), titulo, ahora, Papel.RAYAS.name, listOf(HojaIndice(nuevoUidNota(), ALTO_PAGINA))).also { escribir(it) }
     }
 
     /** Un documento nuevo con las páginas de [pdf], todas al ancho de las notas. */
@@ -169,7 +237,12 @@ class Documentos(private val guardado: GuardadoDocumentos) {
 
     suspend fun borrar(id: String) = mutex.withLock { quitar { it.id == id } }
 
-    suspend fun borrarDe(campana: String) = mutex.withLock { quitar { it.campana == campana } }
+    /** Todo lo de una campaña que ya no existe. */
+    suspend fun borrarDe(campana: String) = mutex.withLock {
+        quitar { it.campana == campana || it.campana == notasDe(campana) }
+        escribirDm(emptyMap(), _dm.value.keys.filter { it.startsWith(claveDm(campana, "")) })
+        guardado.borrar("$VISTA$campana")
+    }
 
     /** [aqui]: se borra en este dispositivo, y hay que borrarlo también en la cuenta. */
     private suspend fun quitar(aqui: Boolean = true, cuales: (Documento) -> Boolean) {
@@ -192,12 +265,17 @@ class Documentos(private val guardado: GuardadoDocumentos) {
     /** Los PDF de todos los documentos. */
     internal suspend fun pdfEnUso(): Set<String> = mutex.withLock { leerTodos().flatMap(::pdfDe).toSet() }
 
-    /** Los hashes de las fotos puestas en las páginas. Falla si algo no se puede leer. */
+    /** Los hashes de las fotos puestas en las páginas y de las imágenes preparadas. Falla si algo no se puede leer. */
     suspend fun imagenesEnUso(): Set<String> = mutex.withLock {
-        guardado.claves().filter { it.startsWith(HOJA) }.mapNotNull { guardado.leer(it) }.flatMap(::fotosDe).toSet()
+        guardado.claves().flatMap { k -> guardado.leer(k)?.let { fotosDe(k, it) }.orEmpty() }.toSet()
     }
 
-    internal fun fotosDe(textoHoja: String): List<String> = ImagenNota.leer(leerHoja(textoHoja).imagenes).map { it.hash }
+    /** Las imágenes que hacen falta para ver lo que dice [texto], el de [clave]. */
+    internal fun fotosDe(clave: String, texto: String): List<String> = when {
+        clave.startsWith(HOJA) -> ImagenNota.leer(leerHoja(texto).imagenes).map { it.hash }
+        clave.startsWith(DM) -> listOfNotNull((json.decodeFromString(ElementoDm.serializer(), texto) as? ImagenPreparada)?.hash)
+        else -> emptyList()
+    }
 
     // ── La cuenta ──
 
@@ -209,13 +287,14 @@ class Documentos(private val guardado: GuardadoDocumentos) {
         leerTodos()
         val antes = _nube.value
         if (antes.cuenta == uid) return@withLock
-        val claves = guardado.claves().filter { it != NUBE }
+        val claves = guardado.claves().filter { it != NUBE && !it.startsWith(VISTA) }
         if (antes.cuenta == null) {
             cambiarNube { it.copy(cuenta = uid, pendientes = claves.toSet()) }
         } else {
-            claves.forEach { guardado.borrar(it) }
+            guardado.claves().filter { it != NUBE }.forEach { guardado.borrar(it) }
             _todos.value = emptyList()
-            cambiarNube { EstadoNube(uid, soloAqui = antes.soloAqui) }
+            _dm.value = emptyMap()
+            cambiarNube { EstadoNube(uid, soloAqui = antes.soloAqui, formato = EstadoNube.FORMATO) }
             guardado.limpiarPdf(antes.soloAqui)
         }
     }
@@ -239,6 +318,12 @@ class Documentos(private val guardado: GuardadoDocumentos) {
             val tocados = mutableSetOf<String>()
             for (c in cambios) {
                 if (c.clave in _nube.value.pendientes || guardado.leer(c.clave).orEmpty() == c.texto) continue
+                if (c.clave.startsWith(DM)) {
+                    if (c.texto.isEmpty()) guardado.borrar(c.clave) else guardado.escribir(c.clave, c.texto)
+                    val e = leerDm(c.texto)
+                    _dm.value = if (e == null) _dm.value - c.clave else _dm.value + (c.clave to e)
+                    continue
+                }
                 val id = c.clave.substringAfter('-').substringBefore('-')
                 when {
                     c.clave.startsWith(DOC) && c.texto.isEmpty() -> quitar(aqui = false) { it.id == id }
@@ -262,6 +347,8 @@ class Documentos(private val guardado: GuardadoDocumentos) {
     internal companion object {
         const val DOC = "doc-"
         const val HOJA = "hoja-"
+        const val DM = "dm-"
+        const val VISTA = "vista-"
         const val NUBE = "nube"
     }
 }

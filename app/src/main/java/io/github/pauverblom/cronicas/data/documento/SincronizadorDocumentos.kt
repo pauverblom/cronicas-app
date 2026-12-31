@@ -105,6 +105,11 @@ class SincronizadorDocumentos(
             }
         }
         launch {
+            // Las imágenes preparadas se bajan ya: al enviar una en la mesa no se puede esperar
+            documentos.dm.map { l -> l.values.filterIsInstance<ImagenPreparada>().map { it.hash }.toSet() }.distinctUntilChanged()
+                .collectLatest { hashes -> insistir("Imágenes preparadas") { bajarImagenes(hashes) } }
+        }
+        launch {
             combine(documentos.todos, documentos.nube.map { it.subidos + it.soloAqui }.distinctUntilChanged()) { l, hechos ->
                 l.orEmpty().flatMap { d -> d.hojas.map { it.pdf } }.filter { it.isNotEmpty() && it !in hechos }.toSet()
             }.distinctUntilChanged().collectLatest { faltan -> if (faltan.isNotEmpty()) insistir("PDF sin subir") { subirPdfs() } }
@@ -115,7 +120,7 @@ class SincronizadorDocumentos(
         // El índice, al final: cuando llega a otro dispositivo, lo escrito en sus páginas ya está
         for (clave in documentos.nube.value.pendientes.sortedBy { it.startsWith(Documentos.DOC) }) {
             val texto = documentos.paraSubir(clave)
-            if (!texto.isNullOrEmpty() && clave.startsWith(Documentos.HOJA)) subirFotos(texto)
+            if (!texto.isNullOrEmpty()) subirFotos(documentos.fotosDe(clave, texto))
             if (texto == null) nube.borrar(clave) else nube.escribir(clave, texto)
             documentos.subido(clave, texto)
         }
@@ -125,8 +130,8 @@ class SincronizadorDocumentos(
         }
     }
 
-    private suspend fun subirFotos(hoja: String) {
-        for (hash in documentos.fotosDe(hoja)) {
+    private suspend fun subirFotos(hashes: List<String>) {
+        for (hash in hashes) {
             if (hash in documentos.nube.value.subidos) continue
             nube.subirImagen(hash, imagenes.leer(hash) ?: continue)
             documentos.anotar { it.copy(subidos = it.subidos + hash) }
@@ -176,9 +181,11 @@ class SincronizadorDocumentos(
     }
 
     private suspend fun bajarFotos(d: Documento) {
-        for (hash in documentos.contenidos(d).values.flatMap { c -> io.github.pauverblom.cronicas.data.ImagenNota.leer(c.imagenes) }.map { it.hash }.distinct()) {
-            if (imagenes.leer(hash) == null) nube.bajarImagen(hash)?.let { imagenes.guardar(it) }
-        }
+        bajarImagenes(documentos.contenidos(d).values.flatMap { c -> io.github.pauverblom.cronicas.data.ImagenNota.leer(c.imagenes) }.map { it.hash }.toSet())
+    }
+
+    private suspend fun bajarImagenes(hashes: Set<String>) {
+        for (hash in hashes) if (imagenes.leer(hash) == null) nube.bajarImagen(hash)?.let { imagenes.guardar(it) }
     }
 
     /** Antes de salir de la cuenta: espera a que esté todo en ella. Falla si no se puede subir. */

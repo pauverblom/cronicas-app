@@ -174,6 +174,17 @@ await no("eva no lo lee", lee("eva", mio("documentos/doc-1")));
 await no("ni lo lista", lista("eva", "/cuentas/ana", "documentos"));
 await no("ni lo escribe", escribe("eva", ["pone", mio("documentos/doc-2"), documento]));
 await no("sin cuenta no", lee(null, mio("documentos/doc-1")));
+// Lo que prepara quien dirige (monstruos, índice, notas, mapa e imágenes) va ahí: ni los jugadores de su campaña lo ven
+const delDm = `cuentas/dm/documentos/dm-${C}-0123456789abcdef`;
+await si("quien dirige guarda un monstruo", escribe("dm", ["pone", delDm, documento]));
+await si("lo cambia", escribe("dm", ["pone", delDm, { ...documento, texto: '{"type":"monstruo"}' }]));
+await si("y lo lee", lista("dm", "/cuentas/dm", "documentos"));
+await no("un jugador no lo lee", lee("ana", delDm));
+await no("ni lista lo que hay", lista("ana", "/cuentas/dm", "documentos"));
+await no("ni lo cambia", escribe("ana", ["pone", delDm, documento]));
+await no("ni lo borra", escribe("ana", ["borra", delDm]));
+await si("quien dirige prepara una imagen", escribe("dm", ["pone", `cuentas/dm/imagenes/${H}`, { imagen: "AA" }]));
+await no("un jugador no la ve hasta que se envía", lee("ana", `cuentas/dm/imagenes/${H}`));
 await no("ni campos de más", escribe("ana", ["pone", mio("documentos/doc-2"), { ...documento, otro: 1 }]));
 const trozo = { datos: Buffer.from("trozo") };
 await si("ana sube un trozo de un PDF", escribe("ana", ["pone", mio(`pdf/${H}/partes/0`), trozo]));
