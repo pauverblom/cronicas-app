@@ -1,0 +1,135 @@
+<!DOCTYPE html><html lang="es"><meta charset="utf-8"><title>DM</title><style>
+@font-face{font-family:Cinzel;src:url(cinzel.ttf);font-weight:400 900}
+@font-face{font-family:CinzelD;src:url(cinzel_decorative_bold.ttf)}
+@font-face{font-family:Aleg;src:url(alegreya.ttf);font-weight:400 900}
+@font-face{font-family:Aleg;src:url(alegreya_italic.ttf);font-style:italic}
+@font-face{font-family:Sans;src:url(alegreya_sans_medium.ttf);font-weight:500}
+@font-face{font-family:Sans;src:url(alegreya_sans_bold.ttf);font-weight:700}
+@font-face{font-family:Caveat;src:url(cav/package/files/caveat-latin-600-normal.woff2)}
+:root{--noche:#07080e;--v1:#0f1019;--v2:#171824;--v3:#040509;--regla:#2c2d3c;--tinta:#f1e8d4;--suave:#ada391;--tenue:#8b8994;--oro:#ddac4c;--brillo:#f6d382;--sano:#9ccf6f;--herido:#e9b04a;--crit:#ee5e4b}
+*{box-sizing:border-box;min-width:0;margin:0}
+body{background:var(--noche);color:var(--tinta);font:500 15px/1.35 Sans;overflow:hidden}
+#app{position:relative;width:100vw;height:100vh;display:grid;grid-template:64px minmax(0,1fr)/auto minmax(0,1fr) auto;background:radial-gradient(circle at 12% 18%,#2848a84d,transparent 50%),radial-gradient(circle at 92% 88%,#2848a84d,transparent 48%),var(--noche)}
+svg.i{width:1em;height:1em;fill:currentColor;flex:none;display:block}
+.cz{font-family:Cinzel;font-weight:700;letter-spacing:.02em}
+.caps{font:700 12px/16px Cinzel;letter-spacing:.12em;text-transform:uppercase;color:var(--oro)}
+.s{font-size:14px;color:var(--suave)}.row{display:flex;align-items:center;gap:10px}.sp{flex:1}
+[data-f]{position:relative;isolation:isolate}
+[data-f]>.bg{position:absolute;inset:0;z-index:-1;background:linear-gradient(160deg,#1b1c2a,#0d0e17)}
+[data-f]>.fr{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.fr svg{position:absolute;overflow:hidden}
+/* cabecera */
+header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:0 16px;background:#07080ecc;border-bottom:1px solid #a07c3c88;position:relative;z-index:3}
+header>.i{font-size:24px;color:var(--oro)}
+.tit{font:600 19px/24px Cinzel;white-space:nowrap}
+.chips{display:flex;gap:8px;margin-left:auto}
+.chip{display:flex;align-items:center;gap:8px;padding:4px 9px 4px 8px;height:52px}
+.chip b{font:600 13px/16px Cinzel;display:block;white-space:nowrap}
+.ret{position:relative;display:grid;place-items:center;border-radius:50%;font-family:CinzelD;flex:none}
+.ret .fr{position:absolute;inset:-9%}.ret .fr svg{width:100%;height:100%}
+body.x{}.bar{height:8px;border:1px solid #a07c3c;background:#040509;padding:1px;border-radius:3px}.bar i{display:block;height:100%;border-radius:2px;background:currentColor}
+.esc{position:relative;display:grid;place-items:center;flex:none;font:700 15px/1 Cinzel}
+.esc .fr{position:absolute;inset:0}.esc .fr svg{width:100%;height:100%}
+/* carriles */
+.rail{display:flex;flex-direction:column;gap:8px;padding:14px 0;width:84px;background:#07080eb0;z-index:2}
+.rail.l{border-right:1px solid #a07c3c66}.rail.r{border-left:1px solid #a07c3c66}
+.tab{height:76px;margin:0 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--suave);font:500 13px/14px Sans;position:relative}
+.tab .i{font-size:26px}.tab.on{color:var(--brillo)}
+.tab .n{position:absolute;top:8px;right:12px;min-width:18px;height:18px;border-radius:9px;background:var(--oro);color:#1a0f04;font:700 12px/18px Sans;text-align:center;padding:0 5px}
+.lado{display:flex;min-height:0}
+/* panel */
+.panel{width:344px;margin:12px 10px;padding:18px 20px 20px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.panel>h2{display:flex;align-items:center;gap:10px;font:700 16px/22px Cinzel;letter-spacing:.1em;text-transform:uppercase;color:var(--oro);padding:2px 2px 10px;background:linear-gradient(90deg,transparent,#a07c3c,transparent) bottom/100% 1px no-repeat}
+.panel>h2 .i{font-size:20px;color:var(--suave)}.panel>h2 .i:first-child{color:var(--oro)}
+.card{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 22px;font:700 13px/1 Cinzel;letter-spacing:.07em;text-transform:uppercase;color:var(--oro);white-space:nowrap}
+.btn .i{font-size:17px}.btn.go{color:#1a0f04}.btn.go>.bg{background:linear-gradient(#e9c266,#b98526)}
+.campo{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid #6a707e88;background:#040509;color:var(--tenue);font-size:15px}.campo .i{font-size:19px}
+.ci{display:flex;gap:14px}.ci div{font:700 18px/22px Cinzel}.ci small{display:block;font:700 11px/14px Cinzel;letter-spacing:.1em;color:var(--oro)}
+.tag{display:inline-block;border:1px solid #6a707e;background:#0a0b12;padding:2px 9px;font-size:13px}
+.seg{display:flex;border:1px solid #a07c3c88}.seg span{flex:1;text-align:center;padding:8px 2px;font-size:14px;color:var(--suave)}.seg .on{background:#ddac4c26;color:var(--brillo)}
+.li{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid var(--regla)}.li .p{margin-left:auto;color:var(--suave);font-size:14px;white-space:nowrap}.li.on{background:linear-gradient(90deg,#ddac4c2b,transparent);margin:0 -4px;padding-inline:8px}
+.li>.i{color:var(--oro);font-size:18px}
+.pm{width:36px;height:36px;border:1px solid #a07c3c;border-radius:50%;display:grid;place-items:center;color:var(--oro);background:#040509;font-size:18px;flex:none}
+.papel{background:#f2e6cb;color:#3b2a1a;font:400 15px/1.45 Aleg;padding:12px 14px}
+/* mesa */
+main{display:flex;flex-direction:column;min-height:0;position:relative}
+.docs{display:flex;align-items:flex-end;gap:4px;padding:10px 14px 0;height:50px;border-bottom:1px solid #a07c3c}
+.doc{height:38px;padding:0 16px;display:flex;align-items:center;gap:8px;color:var(--suave);font-size:15px;white-space:nowrap;margin-bottom:-1px}.doc .i{font-size:17px}.doc.on{height:40px;color:var(--brillo)}
+.mesa{flex:1;min-height:0;position:relative;display:flex;justify-content:center;gap:3px;overflow:hidden;padding:14px 0 0}
+.pag{position:relative;flex:none;background:#fff;box-shadow:0 8px 30px #000c}.pag img{width:100%;height:100%;display:block}
+.pag>svg.tinta{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.util{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;height:52px;display:flex;align-items:center;gap:15px;padding:0 20px;color:var(--suave);font-size:22px;z-index:3;white-space:nowrap;filter:drop-shadow(0 6px 14px #000a)}
+.util .sel{width:38px;height:38px;border-radius:50%;border:2px solid var(--oro);color:var(--oro);display:grid;place-items:center;background:#040509}
+.util u{width:1px;height:26px;background:#6a707e}.util i.c{width:21px;height:21px;border-radius:50%;border:2px solid #f1e8d4}.util i.c.x{outline:2px solid var(--oro);outline-offset:2px}
+.util .t{font:600 15px/1 Cinzel;color:var(--tinta)}
+.nota{position:absolute;width:290px;background:#f5ead2;color:#2a1c10;box-shadow:0 10px 30px #000a;z-index:2}
+.nota h4{display:flex;align-items:center;font:700 14px/1 Cinzel;padding:10px 12px;background:#e4d2ae}.nota p{font:600 21px/25px Caveat;padding:8px 14px 14px;color:#2b4a9a}
+.pin{position:absolute;width:30px;height:30px;background:var(--oro);color:#1a0f04;display:grid;place-items:center;font-size:20px;border-radius:4px;box-shadow:0 2px 6px #0007;transform:translate(-50%,-50%)}
+/* tableta vertical */
+.v #app{grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr)}.v header{flex-wrap:wrap;padding:12px 16px;row-gap:10px}.v .chips{order:9;width:100%;margin:0}.v .chip{flex:1;padding-right:8px}.v .chip b{font-size:13px}
+.v .rail{flex-direction:row;width:auto;padding:4px 6px;gap:0;border:0;border-top:1px solid #a07c3c88}.v .tab{flex:1;margin:0;height:66px;font-size:12px}.v .tab .n{right:14px;top:2px}
+.v .panel{width:auto;margin:10px 12px 8px;height:400px}
+/* catálogo */
+.cat body{overflow:auto}.cat #app{display:block;height:auto;padding:34px 30px 40px}.cat h1{font:600 28px/34px Cinzel;padding:0 10px 4px}.cat .gr{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 14px;margin-top:14px}.cat .panel{width:auto;margin:0;height:676px}.panel>*{flex-shrink:0}.cat .g{font:700 15px/20px Cinzel;color:var(--oro);letter-spacing:.06em}
+</style><body><div id="app"></div><script src="datos.js"></script><script>
+const q=new URLSearchParams(location.search),V=q.get('v'),A=document.getElementById('app');
+const I=(n,s='')=>`<svg class="i" viewBox="0 0 24 24" style="${s}">${IC[n]}</svg>`;
+let gid=0;
+const METAL=[[0,'#f6dc9a'],[.28,'#d4a553'],[.5,'#7d5a22'],[.72,'#d4a553'],[1,'#f6dc9a']],HIERRO=[[0,'#a3a9b6'],[.35,'#6a707e'],[.55,'#2a2d36'],[.75,'#6a707e'],[1,'#a3a9b6']];
+document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute">'+[['oro',METAL],['hierro',HIERRO]].map(([k,s])=>`<linearGradient id="${k}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="60" y2="60" spreadMethod="reflect">${s.map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`).join('')+'</svg>');
+const figs=(o,p)=>o.p.map(([d,f,s,w])=>`<path d="${d}" fill="${f?`url(#${p})`:'none'}" ${s?`stroke="url(#${p})" stroke-width="${w}"`:''}/>`).join('');
+const orn=(k,p='oro')=>`<span class="fr"><svg style="position:static;overflow:visible" viewBox="0 0 ${ORN[k].w} ${ORN[k].h}" preserveAspectRatio="none">${figs(ORN[k],p)}</svg></span>`;
+function marcos(){document.querySelectorAll('[data-f]').forEach(e=>{const[k,p,ks]=e.dataset.f.split(':'),K=+ks,o=ORN['frame-'+k],[t,r,b,l]=o.c,W=e.offsetWidth,H=e.offsetHeight;
+ const X=[[0,l,0,l*K],[l,o.w-l-r,l*K,W-(l+r)*K],[o.w-r,r,W-r*K,r*K]],Y=[[0,t,0,t*K],[t,o.h-t-b,t*K,H-(t+b)*K],[o.h-b,b,H-b*K,b*K]];let s='';
+ Y.forEach(([sy,sh,dy,dh],j)=>X.forEach(([sx,sw,dx,dw],i)=>{if(sw<=0||sh<=0||dw<=0||dh<=0||(i==1&&j==1))return;s+=`<svg style="left:${dx}px;top:${dy}px" width="${dw}" height="${dh}" viewBox="${sx} ${sy} ${sw} ${sh}" preserveAspectRatio="none">${figs(o,p)}</svg>`}));
+ const c={panel:26,chamfer:13,plaque:18,tab:14,gauge:6}[k]*K,ab=k=='tab'?0:c,m=k=='plaque';
+ const cp=m?`polygon(${2*K}px 50%,${14*K}px ${3*K}px,calc(100% - ${14*K}px) ${3*K}px,calc(100% - ${2*K}px) 50%,calc(100% - ${14*K}px) calc(100% - ${3*K}px),${14*K}px calc(100% - ${3*K}px))`:`polygon(${c}px 1px,calc(100% - ${c}px) 1px,calc(100% - 1px) ${c}px,calc(100% - 1px) calc(100% - ${ab}px),calc(100% - ${ab}px) 100%,${ab}px 100%,1px calc(100% - ${ab}px),1px ${c}px)`;
+ e.insertAdjacentHTML('afterbegin',`<span class="bg" style="clip-path:${cp}"></span>`);e.insertAdjacentHTML('beforeend',`<span class="fr">${s}</span>`)})}
+// datos de muestra
+const G=[{n:'Maximiliano',c:'Mago · Semielfo · NV 3',ca:10,pg:7,m:9,ba:'+1',mv:'10 m',k:['#5a3bd6','#120a3a','#a9c2ff']},{n:'Ghitano',c:'Guerrero · Humano · NV 3',ca:16,pg:17,m:24,ba:'+3',mv:'10 m',k:['#b4480f','#2c0d02','#ffb469']},{n:'Aldara',c:'Druida · Semielfa · NV 3',ca:13,pg:9,m:18,ba:'+2',mv:'10 m',k:['#2c7a1c','#071f04','#c4f59b']},{n:'Dako',c:'Asesino · Semielfo · NV 3',ca:14,pg:4,m:15,ba:'+1',mv:'10 m',k:['#7a1414','#1d0303','#e3b9b4'],e:'Envenenado'}];
+const col=p=>p.pg/p.m>.6?'var(--sano)':p.pg/p.m>.3?'var(--herido)':'var(--crit)';
+const ret=(p,z)=>`<span class="ret" style="width:${z}px;height:${z}px;font-size:${z*.5}px;color:${p.k[2]};background:radial-gradient(circle at 50% 40%,${p.k[0]},${p.k[1]} 75%)">${p.n[0]}${orn('frame-ring')}</span>`;
+const esc=(v,w)=>`<span class="esc" title="CA" style="width:${w}px;height:${w*1.22}px;font-size:${w*.4}px">${orn('frame-shield')}<span style="position:relative;text-align:center;line-height:1;margin-top:-6%"><small style="display:block;font-size:.58em;letter-spacing:.06em;color:var(--oro);margin-bottom:1px">CA</small>${v}</span></span>`;
+const bar=p=>`<div class="bar" style="color:${col(p)}"><i style="width:${p.pg/p.m*100}%"></i></div>`;
+const chip=p=>`<div class="chip" data-f="chamfer:hierro:.7">${ret(p,32)}<div style="width:92px"><b>${p.n}</b><div class="row" style="gap:6px;margin-top:4px"><div class="sp">${bar(p)}</div><span class="cz" style="font-size:12px;line-height:12px;color:${col(p)}">${p.pg}/${p.m}</span></div></div>${esc(p.ca,36)}</div>`;
+const T={pj:['groups','Personajes'],mo:['pets','Monstruos'],ba:['grid_on','Batalla'],in:['toc','Índice'],no:['edit_note','Notas'],pd:['picture_as_pdf','PDF'],im:['image','Imágenes'],am:['local_fire_department','Ambiente'],ca:['vpn_key','Campaña']};
+const L=['pj','mo','ba'],R=['in','no','pd','im','am','ca'];
+const tab=(k,on)=>`<div class="tab ${on?'on':''}" ${on?'data-f="chamfer:oro:.8"':''}>${I(T[k][0])}${T[k][1]}${k=='mo'?'<span class="n">2</span>':''}</div>`;
+const P=(k,b,t)=>`<section class="panel" data-f="panel:oro:.72"><h2>${I(T[k][0])}<span class="sp">${t||T[k][1]}</span>${V=='cat'?'':I('push_pin')+I('close')}</h2>${b}</section>`;
+const btn=(t,i,go,st='')=>`<div class="btn ${go?'go':''}" data-f="plaque:oro:.8" style="${st}">${i?I(i):''}${t}</div>`;
+const pjc=p=>`<div class="card" data-f="chamfer:hierro:.85"><div class="row">${ret(p,44)}<div class="sp"><b class="cz" style="font-size:16px">${p.n}</b><div class="s">${p.c}</div></div>${esc(p.ca,40)}</div><div class="row"><div class="sp">${bar(p)}</div><span class="cz" style="color:${col(p)};font-size:17px">${p.pg}/${p.m}</span></div><div class="row" style="font-size:14px"><span><span class="caps">BA</span> ${p.ba}</span><span><span class="caps">Mov</span> ${p.mv}</span>${p.e?`<span class="tag" style="color:var(--crit);border-color:var(--crit)">${p.e}</span>`:''}<span class="sp"></span><span style="color:var(--oro)">Ver ficha</span></div></div>`;
+const vida=(n,a,m,c)=>`<div class="row"><span class="sp">${n}</span><span class="pm">${I('remove')}</span><b class="cz" style="color:${c};width:58px;text-align:center;font-size:17px">${a}/${m}</b><span class="pm">${I('add')}</span></div>`;
+const li=(a,p,on,ic)=>`<div class="li ${on?'on':''}">${ic?I(ic):''}<span>${a}</span><span class="p">${p}</span></div>`;
+const sector=(a,f,ac,ic,n,on)=>{const r=d=>d*Math.PI/180,pt=(R,d)=>[(150+R*Math.cos(r(d))).toFixed(1),(150+R*Math.sin(r(d))).toFixed(1)],[x,y]=pt(93,a);return`<path d="M${pt(140,a-58.5)}A140 140 0 0 1 ${pt(140,a+58.5)}L${pt(52,a+56)}A52 52 0 0 0 ${pt(52,a-56)}Z" fill="${f}" stroke="${ac}" stroke-width="${on?4:1.5}"/><g fill="${ac}"><svg x="${x-17}" y="${y-30}" width="34" height="34" viewBox="0 0 24 24">${IC[ic]}</svg></g><text x="${x}" y="${+y+24}" fill="#f1e8d4" text-anchor="middle" font-family="Cinzel" font-weight="700" font-size="13">${n}</text>`};
+const PN={
+pj:()=>P('pj',V=='v'?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${G.map(pjc).join('')}</div>`:G.map(pjc).join('')),
+mo:()=>P('mo',`<div class="campo">${I('search')}Buscar en mis monstruos</div><div class="caps">En escena</div>
+<div class="card" data-f="chamfer:oro:.85"><div class="row"><div class="sp"><b class="cz" style="font-size:17px">La Dama del Pantano</b><div class="s">Agitando Pozasdemugre, pág. 13</div></div>${esc(20,42)}</div>${vida('Puntos de golpe',63,63,'var(--sano)')}<div class="ci"><div><small>ATAQUE</small>1</div><div><small>DAÑO</small>1D10+3</div><div><small>MORAL</small>–</div><div><small>SALVA</small>G 15</div></div><div class="s">Farola a dos manos, daño mágico. Al primer golpe se funde con el pantano.</div></div>
+<div class="card" data-f="chamfer:hierro:.85"><div class="row"><div class="sp"><b class="cz" style="font-size:16px">Pantano viviente</b></div>${esc(11,36)}</div>${vida('Puntos de golpe',5,11,'var(--herido)')}</div>
+<div class="caps">Mis monstruos</div><div>${[['Jackalope',14],['Nutria gigante',16],['Garrapata gigante',14],['Dragón verde joven',19]].slice(0,V=='cat'?2:4).map(([n,c])=>`<div class="li">${n}<span class="p">CA ${c}</span>${I('add')}</div>`).join('')}</div>${V=='cat'?'':'<span class="sp"></span>'}${btn('Nuevo monstruo','add')}`),
+in:()=>P('in',`<div class="seg"><span class="on">Lugares</span><span>PNJ</span><span>Marcas</span></div><div class="campo">${I('search')}Buscar en el índice</div><div class="caps">Pozasdemugre</div><div>${li('Ayuntamiento','pág. 6',0,'place')}${li('La Boya Embarrada','pág. 6',0,'place')}${li('Mercado Goblin','pág. 8',0,'place')}${li('Hogar de Mamá Araña','pág. 9',0,'place')}</div><div class="caps">Las afueras</div><div>${li('Mapa 2','pág. 12',0,'map')}${li('Encuentros aleatorios','pág. 13',1,'casino')}${li('Casilla 1A, la casa en ruinas','pág. 14',0,'place')}${V=='cat'?'':li('Casilla 2A, el pueblo','pág. 15',0,'place')}</div><span class="sp"></span>${btn('Marcar esta página','bookmark')}`),
+no:()=>P('no',`<div class="campo">${I('search')}Buscar en mis notas</div>${[['Para hoy','Balmus ofrece el licor. Si preguntan por la Boya, sacar a Szekeres.','Fijada'],['Diálogos de Mamá Araña','«Pasad, pasad, que las arañas no muerden… a los invitados.»','Pág. 11'],['Rumores que ya saben','El 2 y el 5. El 7 se lo guardó Dako.','Sesión 2'],['Tesoro pendiente','El tenedor de plata sigue en 1A.','Pág. 14']].map(([t,x,p])=>`<div class="card" data-f="chamfer:hierro:.85" style="gap:4px"><div class="row"><b class="caps sp" style="letter-spacing:.06em">${t}</b><span class="s">${p}</span></div><div style="font:400 15px/21px Aleg">${x}</div></div>`).join('')}<span class="sp"></span><div class="row">${btn('Escribir','edit',0,'flex:1')}${btn('A mano','draw',0,'flex:1')}</div>`,'Notas del DM'),
+pd:()=>P('pd',[['portada-01','Agitando Pozasdemugre','24 páginas, por la 13','Abierto'],['c2-001','Crónicas de la Marca','215 páginas, por la 88','Abierto'],['c1-001','Caja roja','196 páginas, por la 142','']].map(([f,t,s,e],i)=>`<div class="card" data-f="chamfer:${i?'hierro':'oro'}:.85" style="flex-direction:row;align-items:center;gap:14px"><img src="${f}.png" style="width:62px;height:88px;object-fit:cover"><div><b class="cz" style="font-size:15px;line-height:19px;display:block">${t}</b><div class="s" style="margin:4px 0">${s}</div>${e?`<span class="tag" style="color:var(--oro)">${e}</span>`:''}</div></div>`).join('')+`<div class="s">Cada PDF recuerda su página, lo que has escrito y sus notitas.</div><span class="sp"></span>${btn('Añadir PDF','upload_file')}`,'PDF de la campaña'),
+im:()=>P('im',`<div class="s">Prepáralas antes de la partida y envíalas en el momento.</div><div class="caps">Preparadas</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${[['q-10','Los Baños','50% 12%'],['q-05','El pueblo','50% 88%']].map(([f,t,o],i)=>`<div><div style="height:112px;background:#fff url(${f}.png) ${o}/125%;outline:${i?'1px solid #6a707e':'2px solid var(--oro)'}"></div><div class="row" style="margin-top:6px"><span class="sp">${t}</span>${I('send','color:var(--oro);font-size:18px')}</div></div>`).join('')}</div>${btn('Enviar Los Baños','send',1)}<div class="caps">Enviadas</div><div>${li('Mapa 1, Pozasdemugre','hoy, 18:40',0,'visibility')}</div><span class="sp"></span>${btn('Subir imagen','add_photo_alternate')}`),
+am:()=>P('am',`<div class="s">Cambia las fichas de todos los jugadores.</div><svg viewBox="0 0 300 300" style="width:100%;max-width:290px;align-self:center"><circle cx="150" cy="150" r="145" fill="none" stroke="url(#oro)" stroke-width="2.5"/>${sector(-90,'#5a100a','#f79a4b','local_fire_department','Batalla')}${sector(30,'#4a4d66','#cfd4ee','bedtime','Oscuridad',1)}${sector(150,'#0d3b24','#a6e08a','forest','Bosque')}<circle cx="150" cy="150" r="46" fill="#0f1019" stroke="url(#oro)" stroke-width="1.5"/><text x="150" y="155" text-anchor="middle" fill="#f1e8d4" font-family="Sans" font-weight="700" font-size="15">Ninguna</text></svg><div style="text-align:center"><b class="cz" style="font-size:20px;color:#cfd4ee">Oscuridad</b><div class="s">La sombra se cierra desde los bordes</div></div><span class="sp"></span>${btn('Quitar ambientación','close')}`,'Ambientación'),
+ca:()=>P('ca',`<div class="caps">Código de la campaña</div><div class="card" data-f="chamfer:oro:.85" style="align-items:center;padding:18px"><b class="cz" style="font-size:32px;letter-spacing:.16em;line-height:38px;color:var(--brillo)">K7MX-4QTR</b></div><div class="row">${btn('Copiar','content_copy',1,'flex:1')}${btn('Enviar','share',0,'flex:1')}</div><div class="s">Los jugadores lo escriben al elegir la campaña de su personaje.</div><div class="caps">En la mesa</div><div>${G.map(p=>`<div class="li">${ret(p,28)}<span>${p.n}</span><span class="p">${p.c.split(' · ')[0]}</span>${I('more_vert')}</div>`).join('')}</div><span class="sp"></span>${btn('Editar campaña','edit')}`)};
+PN.ba=()=>'';
+const H=(y,x1,x2,h=30,c='#ffd83a')=>`<rect x="${x1}" y="${y}" width="${x2-x1}" height="${h}" fill="${c}" opacity=".45" style="mix-blend-mode:multiply"/>`;
+const tx=(x,y,t,s=50,c='#1f45a8')=>`<text x="${x}" y="${y}" font-family="Caveat" font-weight="600" font-size="${s}" fill="${c}">${t}</text>`;
+const ink={12:`<g fill="none" stroke="#b3261e" stroke-width="8" stroke-linecap="round"><path d="M806 690C800 730 776 760 792 830S770 930 800 985S720 1050 672 1062S570 1120 530 1108" stroke-dasharray="22 17"/><path d="M500 1084l52 50M554 1082l-56 56"/><ellipse cx="528" cy="1108" rx="80" ry="66"/></g><path d="M455 1160Q330 1420 330 1720" fill="none" stroke="#1f45a8" stroke-width="5"/>`+tx(110,1775,'Aquí acabó la sesión 2')+tx(110,1828,'(campamento del musgo)'),
+13:H(1211,172,688,31)+H(1242,205,650,31)+H(1624,735,1326)+H(1808,1080,1297,30,'#ff9ec0')+`<ellipse cx="123" cy="1241" rx="46" ry="33" fill="none" stroke="#b3261e" stroke-width="6"/>`+tx(100,1852,'Hoy sale ella, sin tirar dado',48)};
+const pag=(n,w,st='',ex='')=>`<div class="pag" style="width:${w}px;height:${w*1988/1406}px;${st}"><img src="p-${n}.png"><svg class="tinta" viewBox="0 0 1406 1988">${ink[n]||''}</svg>${ex}</div>`;
+const pin=`<span class="pin" style="left:96.5%;top:76.2%">${I('sticky_note_2')}</span>`;
+const nota=(st)=>`<div class="nota" style="${st}"><h4><span class="sp">La Dama del Pantano</span>${I('close')}</h4><p>Fue la capitana Olena. Si alguien dice su nombre, baja la farola y escucha. Voz lenta y rota.</p></div>`;
+const util=(pg,c)=>`<div class="util" data-f="chamfer:oro:.85">${I('chevron_left')}<span class="t">${pg}</span>${I('chevron_right')}<u></u>${I('pan_tool')}<span class="sel">${I('border_color')}</span>${I('edit')}${I('sticky_note_2')}${c?'':'<u></u>'+['#ffd83a','#b3261e','#1f45a8','#2f7d5b'].map((k,i)=>`<i class="c ${i?'':'x'}" style="background:${k}"></i>`).join('')}<u></u>${I('undo')}${I('redo')}</div>`;
+const docs=(n)=>`<div class="docs">${[['menu_book','Agitando Pozasdemugre'],['menu_book','Crónicas de la Marca'],['grid_on','Mapa de batalla']].slice(0,n).map(([i,t],k)=>`<div class="doc ${k?'':'on'}" data-f="tab:${k?'hierro':'oro'}:.8">${I(i)}${t}</div>`).join('')}<div class="doc" style="color:var(--oro);padding:0 10px">${I('add','font-size:22px')}</div></div>`;
+const head=`<header>${I('arrow_back')}<span class="ret" style="width:38px;height:38px;color:var(--oro);background:#040509;font-size:20px">${I('history_edu')}${orn('frame-ring')}</span><div class="tit">Las sombras de Pozasdemugre</div>${V=='v'?'<span class="sp"></span>'+I('more_vert'):''}<div class="chips">${G.map(chip).join('')}</div>${V=='v'?'':I('more_vert')}</header>`;
+const app=(l,r,m)=>A.innerHTML=head+`<div class="lado"><nav class="rail l">${L.map(k=>tab(k,k==l)).join('')}</nav>${l?PN[l]():''}</div><main>${m}</main><div class="lado">${r?PN[r]():''}<nav class="rail r">${R.map(k=>tab(k,k==r)).join('')}</nav></div>`;
+if(V=='1')app(0,0,docs(3)+`<div class="mesa">${pag(12,492)}${pag(13,492,'',pin)}</div>`+util('12–13 / 24'));
+if(V=='2')app('mo','in',docs(2)+`<div class="mesa">${pag(13,690,'margin-top:-205px',pin)}</div>`+util('13 / 24',0));
+if(V=='3')app('pj',0,docs(3)+`<div class="mesa">${pag(13,640,'margin-top:-290px',pin+nota('right:12px;bottom:27.2%'))}</div>`+util('13 / 24'));
+if(V=='v'){document.documentElement.classList.add('v');A.innerHTML=head+`<main>${docs(3)}<div class="mesa">${pag(13,740,'margin-top:-440px',pin)}</div>${util('13 / 24')}</main>${PN.pj()}<nav class="rail">${[...L,...R].map(k=>tab(k,k=='pj')).join('')}</nav>`}
+if(V=='cat'){document.documentElement.classList.add('cat');A.innerHTML=`<h1>Los paneles, uno a uno</h1><div class="gr">${['pj','mo','in','no','pd','im','am','ca'].map(k=>PN[k]()).join('')}</div>`}
+document.fonts.ready.then(async()=>{await Promise.all([...document.images].map(i=>i.decode().catch(()=>0)));marcos();document.title='ok'});
+</script></body></html>
