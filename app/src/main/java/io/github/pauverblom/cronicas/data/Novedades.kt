@@ -11,6 +11,15 @@ data class Novedad(val version: String, val fecha: String, val cambios: List<Str
 object Novedades {
     val lista: List<Novedad> = listOf(
         Novedad(
+            "1.1.2", "31/12/2026", listOf(
+                "Las notas a mano van por páginas: al llegar abajo, sigue tirando y suelta para añadir otra. El contador de páginas las enseña todas, para ordenarlas, duplicarlas o borrarlas.",
+                "PDF para el DM: añade los módulos en su campaña, subráyalos, escribe encima y mete páginas en blanco. Solo los ves tú, en todos los dispositivos con tu cuenta.",
+                "Notitas: una marca en la página que abre un texto al tocarla.",
+                "Desde el PDF, el botón Personajes enseña al lado la CA, los PG y las características de los jugadores.",
+                "Actualizad todos los dispositivos: si la versión anterior cambia una nota a mano, le quita las páginas y las notitas."
+            )
+        ),
+        Novedad(
             "1.1.1", "31/12/2026", listOf(
                 "Crónica tiene un segundo mapa: Vermigor, con hexágonos y cada ciudad y cada castillo en el centro del suyo. Abajo a la izquierda se cambia entre La Marca y Vermigor.",
                 "En Vermigor también puedes escribir historias, buscar («castillos en Svarog») y ver las naciones por colores.",
