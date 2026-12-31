@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -55,6 +56,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -209,8 +211,9 @@ internal fun MapaBatalla(m: MesaAbierta, modifier: Modifier = Modifier) {
                     LetraFija {
                         // Debajo de la ficha: el nombre, o lo lejos que está de la elegida
                         if (lejos != null || lado >= 40.dp) Text(
-                            lejos ?: p.nombre, Modifier.align(Alignment.BottomCenter).offset(y = 13.dp).anchoLibre().background(c.noche.copy(alpha = 0.88f)).padding(horizontal = 4.dp),
-                            style = Tipos.caption, color = if (lejos != null) c.oro else c.tinta, maxLines = 1, softWrap = false
+                            lejos ?: if (p.ficha != null) p.nombre.substringBefore(' ') else p.nombre,
+                            Modifier.align(Alignment.BottomCenter).offset(y = 13.dp).anchoLibre().widthIn(max = maxOf(lado * 1.9f, 84.dp)).background(c.noche.copy(alpha = 0.88f)).padding(horizontal = 4.dp),
+                            style = Tipos.caption, color = if (lejos != null) c.oro else c.tinta, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -250,7 +253,10 @@ internal fun MapaBatalla(m: MesaAbierta, modifier: Modifier = Modifier) {
                         // En medio de lo que se ve: los personajes abajo y los monstruos arriba
                         val x = floor((ventana.width / 2f - origen.x) / celda).toInt()
                         val y = floor((ventana.height * (if (p.ficha != null) 0.66f else 0.33f) - origen.y) / celda).toInt()
-                        soltar(p.id, x, y)
+                        // Con un hueco alrededor, para que se lean los nombres
+                        val cerca = puestas.flatMap { (_, f) -> (-1..1).flatMap { i -> (-1..1).map { j -> f.x + i to f.y + j } } }.toSet()
+                        val (a, b) = Mapa.libre(x, y, cerca)
+                        soltar(p.id, a, b)
                     })
                 }
             }

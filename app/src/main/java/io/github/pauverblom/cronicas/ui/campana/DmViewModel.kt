@@ -160,7 +160,7 @@ class DmViewModel(app: Application) : AndroidViewModel(app) {
     fun paginaDe(d: Documento): Int = abiertos[d.id]?.editor?.actual ?: vista?.paginas?.get(d.id) ?: d.ultima
 
     /** Deja las pestañas como estaban en este dispositivo; la primera vez, con el último PDF que se añadió. */
-    fun entrar(codigo: String) {
+    fun entrar(codigo: String, conFijados: Boolean) {
         if (campana == codigo) return
         campana = codigo
         viewModelScope.launch {
@@ -171,7 +171,7 @@ class DmViewModel(app: Application) : AndroidViewModel(app) {
                 antes.copy(abiertos = l, activa = antes.activa?.takeIf { it in l } ?: l.lastOrNull())
             }
             vista = nueva
-            paneles = nueva.fijados.mapNotNull { n -> PanelDm.entries.firstOrNull { it.name == n } } + paneles
+            if (conFijados) paneles = nueva.fijados.mapNotNull { n -> PanelDm.entries.firstOrNull { it.name == n } } + paneles
             leerActiva()
         }
         // Un documento borrado, aquí o en otro dispositivo, se queda sin pestaña
@@ -232,6 +232,9 @@ class DmViewModel(app: Application) : AndroidViewModel(app) {
         paneles = paneles - p
         fijar(p.name, false)
     }
+
+    /** Los quita de la vista; los fijados lo siguen siendo. */
+    fun ocultarPaneles() { paneles = emptyList() }
 
     /** Los ids de las páginas de [d], en orden: el de una es donde lleva el índice. */
     fun paginasDe(d: Documento): List<String> = abiertos[d.id]?.editor?.hojas?.map { it.id } ?: d.hojas.map { it.id }

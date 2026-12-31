@@ -115,7 +115,7 @@ internal val IconoDocumento get() = Icons.AutoMirrored.Sharp.MenuBook
 /** El hueco en el que se pinta un panel: su título, la chincheta y la equis; debajo, el contenido, y un [pie] siempre a la vista. */
 @Composable
 internal fun MarcoPanel(
-    panel: PanelDm, fijo: Boolean, onFijar: () -> Unit, onCerrar: () -> Unit, modifier: Modifier = Modifier,
+    panel: PanelDm, fijo: Boolean, onFijar: (() -> Unit)?, onCerrar: () -> Unit, modifier: Modifier = Modifier,
     pie: (@Composable () -> Unit)? = null, contenido: @Composable ColumnScope.() -> Unit
 ) {
     val c = Marca.colores
@@ -123,12 +123,12 @@ internal fun MarcoPanel(
         modifier.drawBehind {
             interior(c, FormaVentana, cristal(c), TipoTextura.VENTANA, sombra = true)
             marco(Orn.PANEL, Pintura.Metal.brocha(c), density)
-        }.padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 20.dp)
+        }.padding(horizontal = 24.dp).padding(top = 14.dp, bottom = 24.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(panel.icono, null, Modifier.size(24.dp), tint = c.oro)
             Text(panel.titulo.uppercase(), Modifier.weight(1f).padding(horizontal = 10.dp).semantics { heading() }.encogido(0.7f), style = Tipos.encabezado, color = c.oro)
-            BotonIcono(onFijar, if (fijo) "Soltar este panel" else "Fijar este panel: seguirá abierto al volver", Modifier.size(40.dp).semantics { selected = fijo }) {
+            if (onFijar != null) BotonIcono(onFijar, if (fijo) "Soltar este panel" else "Fijar este panel: seguirá abierto al volver", Modifier.size(40.dp).semantics { selected = fijo }) {
                 Icon(Icons.Sharp.PushPin, null, Modifier.size(20.dp), tint = if (fijo) c.oro else c.tintaSuave)
             }
             BotonIcono(onCerrar, "Cerrar ${panel.titulo}", Modifier.size(40.dp)) { Icon(Icons.Sharp.Close, null, Modifier.size(22.dp), tint = c.tintaSuave) }

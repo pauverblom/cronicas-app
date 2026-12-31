@@ -1,5 +1,6 @@
 package io.github.pauverblom.cronicas.ui.campana
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -98,7 +99,7 @@ fun RuedaAmbiente(actual: Ambiente?, enCurso: Boolean, onElegir: (Ambiente?) -> 
     var senalado by remember { mutableStateOf<Ambiente?>(null) }
     val muestra = senalado ?: actual
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        BoxWithConstraints(Modifier.fillMaxWidth().clipToBounds(), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.fillMaxWidth().clipToBounds().border(1.dp, c.regla), contentAlignment = Alignment.Center) {
             FondoAmbiente(muestra, Modifier.matchParentSize())
             val lado = minOf(maxWidth - 16.dp, 320.dp)
             Box(

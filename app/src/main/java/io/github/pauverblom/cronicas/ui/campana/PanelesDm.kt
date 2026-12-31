@@ -121,7 +121,7 @@ internal class MesaAbierta(
 }
 
 /** El hueco de un panel en la pantalla. */
-internal class Hueco(val modifier: Modifier, val fijo: Boolean, val onFijar: () -> Unit, val onCerrar: () -> Unit)
+internal class Hueco(val modifier: Modifier, val fijo: Boolean, val onFijar: (() -> Unit)?, val onCerrar: () -> Unit)
 
 @Composable
 private fun Hueco.Marco(panel: PanelDm, pie: (@Composable () -> Unit)? = null, contenido: @Composable ColumnScope.() -> Unit) =
@@ -329,7 +329,7 @@ private fun MonstruoDialog(x: Monstruo, m: MesaAbierta, nuevo: Boolean, onDismis
     var pagina by remember { mutableStateOf(x.pagina?.toString().orEmpty()) }
     var borrando by remember { mutableStateOf(false) }
     FormularioDialog(
-        if (nuevo) "Nuevo monstruo" else "Monstruo", onDismiss, ancho = 560.dp, guardarActivo = e.nombre.isNotBlank(),
+        if (nuevo) "Nuevo monstruo" else "Monstruo", onDismiss, ancho = 720.dp, guardarActivo = e.nombre.isNotBlank(),
         extraBoton = if (nuevo) null else ({ Boton("Borrar", { borrando = true }, variante = Variante.PELIGRO) }),
         onGuardar = { onGuardar(e.copy(nombre = e.nombre.trim(), pg = pg.toIntOrNull() ?: 0, pagina = pagina.toIntOrNull()?.takeIf { it > 0 && e.documento != null })) }
     ) {

@@ -11,6 +11,18 @@ data class Novedad(val version: String, val fecha: String, val cambios: List<Str
 object Novedades {
     val lista: List<Novedad> = listOf(
         Novedad(
+            "1.2.0", "31/12/2026", listOf(
+                "La campaña del DM es ahora un centro de control: el PDF en medio y lo demás en paneles a los lados, que se abren sin taparlo. Pensado para ordenador y tableta.",
+                "Arriba, siempre a la vista, el grupo: los PG y la CA de cada personaje.",
+                "Varios PDF abiertos en pestañas; cada uno recuerda su página. Con sitio, se ven dos páginas a la vez.",
+                "Monstruos: apunta los tuyos con su CA, sus PG y sus ataques, y saca a escena las copias que hagan falta.",
+                "Batalla: un mapa de casillas que solo ve el DM. Arrastra las fichas y toca una para ver a qué distancia están las demás.",
+                "Índice: marca una página del PDF como lugar, PNJ o marca y vuelve a ella de un toque.",
+                "Notas del DM, escritas o a mano, e imágenes preparadas para enviarlas en el momento. Los jugadores no ven nada hasta que lo envías.",
+                "Todo se guarda en tu cuenta de Google y llega a tus otros dispositivos. Actualízalos todos: la versión anterior no lo enseña."
+            )
+        ),
+        Novedad(
             "1.1.2", "31/12/2026", listOf(
                 "Las notas a mano van por páginas: al llegar abajo, sigue tirando y suelta para añadir otra. El contador de páginas las enseña todas, para ordenarlas, duplicarlas o borrarlas.",
                 "PDF para el DM: añade los módulos en su campaña, subráyalos, escribe encima y mete páginas en blanco. Solo los ves tú, en todos los dispositivos con tu cuenta.",

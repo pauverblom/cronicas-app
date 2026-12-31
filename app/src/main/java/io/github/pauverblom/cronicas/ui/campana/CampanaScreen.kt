@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -123,7 +124,6 @@ fun CampanaScreen(codigo: String, @Suppress("UNUSED_PARAMETER") ajustes: Ajustes
     }
     val aviso = rememberAviso()
     var cargados by remember { mutableStateOf(false) }
-    LaunchedEffect(codigo) { vm.entrar(codigo) }
     LaunchedEffect(codigo) { vm.campanas.seguirPersonajes(codigo) { cargados = true } }
     var fallo by remember { mutableStateOf(false) }
     val enviadas by remember(codigo) { vm.enviadas(codigo) { fallo = true } }.collectAsState(null)
@@ -143,30 +143,34 @@ fun CampanaScreen(codigo: String, @Suppress("UNUSED_PARAMETER") ajustes: Ajustes
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val reparto = repartoDe(maxWidth, maxHeight)
         val alto = maxHeight
+        LaunchedEffect(codigo) { vm.entrar(codigo, conFijados = reparto != Reparto.ENCIMA) }
         val dos = reparto == Reparto.DOS_LADOS
         val vistos = if (dos) listOfNotNull(vm.paneles.lastOrNull { it.izquierda }, vm.paneles.lastOrNull { !it.izquierda }) else listOfNotNull(vm.paneles.lastOrNull())
-        val tocar = { p: PanelDm -> if (p in vistos) vm.cerrarPanel(p) else vm.abrirPanel(p, dos) }
+        // En el móvil no se fija nada: cerrar un panel no suelta lo fijado en pantallas grandes
+        val cerrar = { p: PanelDm -> if (reparto == Reparto.ENCIMA) vm.ocultarPaneles() else vm.cerrarPanel(p) }
+        val tocar = { p: PanelDm -> if (p in vistos) cerrar(p) else vm.abrirPanel(p, dos) }
         val enBatalla = vm.vista?.activa == VistaDm.BATALLA
         // El panel tapa el centro: ir a algo del centro lo cierra
         val tapado = reparto == Reparto.ENCIMA && vistos.isNotEmpty()
         val batalla = {
             if (enBatalla && !tapado) vm.cerrarPestana(VistaDm.BATALLA) else {
-                if (tapado) vistos.forEach(vm::cerrarPanel)
+                if (tapado) vm.ocultarPaneles()
                 vm.activar(VistaDm.BATALLA)
             }
         }
-        ManejarAtras(vistos.any { it.name !in vm.vista?.fijados.orEmpty() }) { vistos.filter { it.name !in vm.vista?.fijados.orEmpty() }.forEach(vm::cerrarPanel) }
+        val sueltos = vistos.filter { reparto == Reparto.ENCIMA || it.name !in vm.vista?.fijados.orEmpty() }
+        ManejarAtras(sueltos.isNotEmpty()) { sueltos.forEach(cerrar) }
         if (reparto == Reparto.ENCIMA) {
-            val activa = vm.vista?.activa
-            var antes by remember { mutableStateOf(activa) }
-            LaunchedEffect(activa, vm.saltos) {
-                if (activa != antes || vm.saltos > 0) vm.paneles.filter { it.name !in vm.vista?.fijados.orEmpty() }.forEach(vm::cerrarPanel)
-                antes = activa
+            val donde = vm.vista?.activa to vm.saltos
+            var antes by remember { mutableStateOf(donde) }
+            LaunchedEffect(donde) {
+                if (donde != antes) vm.ocultarPaneles()
+                antes = donde
             }
         }
         val panel = @Composable { p: PanelDm, sitio: Modifier ->
             val fijo = p.name in vm.vista?.fijados.orEmpty()
-            key(p) { Panel(p, mesa, Hueco(sitio, fijo, { vm.fijar(p.name, !fijo) }, { vm.cerrarPanel(p) })) }
+            key(p) { Panel(p, mesa, Hueco(sitio, fijo, if (reparto == Reparto.ENCIMA) null else ({ vm.fijar(p.name, !fijo) })) { cerrar(p) }) }
         }
         val pestana = @Composable { p: PanelDm, sitio: Modifier ->
             PestanaCarril(p.etiqueta, p.icono, p in vistos, sitio, if (p == PanelDm.MONSTRUOS) datos.enEscena.size else 0) { tocar(p) }
@@ -176,16 +180,16 @@ fun CampanaScreen(codigo: String, @Suppress("UNUSED_PARAMETER") ajustes: Ajustes
                 campana, fichas.orEmpty(), enBorrado, reparto, onVolver, onPersonajes = { if (PanelDm.PERSONAJES !in vistos) tocar(PanelDm.PERSONAJES) },
                 onEditar = { editando = true }, onBorrar = { borrando = true }
             )
-            if (reparto.carriles) Row(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding()) {
-                Carril {
+            if (reparto.carriles) Row(Modifier.weight(1f).fillMaxWidth()) {
+                Carril(rayaDerecha = true) {
                     for (p in PanelDm.entries.filter { it.izquierda }) pestana(p, Modifier.fillMaxWidth().height(76.dp))
                     PestanaCarril("Batalla", IconoBatalla, enBatalla, Modifier.fillMaxWidth().height(76.dp), onClick = batalla)
                 }
-                val sitio = Modifier.width(if (dos) 364.dp else 352.dp).fillMaxHeight().padding(horizontal = 10.dp, vertical = 12.dp)
+                val sitio = Modifier.width(if (dos) 364.dp else 352.dp).fillMaxHeight().navigationBarsPadding().padding(horizontal = 10.dp, vertical = 12.dp)
                 vistos.firstOrNull { it.izquierda }?.let { panel(it, sitio) }
-                Centro(mesa, Modifier.weight(1f).fillMaxHeight())
+                Centro(mesa, Modifier.weight(1f).fillMaxHeight().navigationBarsPadding())
                 vistos.firstOrNull { !it.izquierda }?.let { panel(it, sitio) }
-                Carril { for (p in PanelDm.entries.filter { !it.izquierda }) pestana(p, Modifier.fillMaxWidth().height(76.dp)) }
+                Carril(rayaDerecha = false) { for (p in PanelDm.entries.filter { !it.izquierda }) pestana(p, Modifier.fillMaxWidth().height(76.dp)) }
             } else {
                 if (!tapado) Centro(mesa, Modifier.weight(1f).fillMaxWidth())
                 vistos.firstOrNull()?.let {
@@ -223,10 +227,13 @@ fun CampanaScreen(codigo: String, @Suppress("UNUSED_PARAMETER") ajustes: Ajustes
 }
 
 @Composable
-private fun Carril(contenido: @Composable () -> Unit) {
+private fun Carril(rayaDerecha: Boolean, contenido: @Composable () -> Unit) {
     val c = Marca.colores
     Column(
-        Modifier.width(84.dp).fillMaxHeight().background(c.noche.copy(alpha = 0.6f)).verticalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 14.dp),
+        Modifier.width(84.dp).fillMaxHeight().background(c.noche.copy(alpha = 0.6f)).drawBehind {
+            val x = if (rayaDerecha) size.width - density / 2 else density / 2
+            drawLine(c.dorado.copy(alpha = 0.4f), Offset(x, 0f), Offset(x, size.height), density)
+        }.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 6.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) { contenido() }
 }
@@ -256,10 +263,10 @@ private fun CabeceraMesa(
             EscudoCampana(campana, 38.dp)
             Text(
                 if (enBorrado) "Borrando…" else campana.nombre,
-                (if (reparto.carriles && fichas.isNotEmpty()) Modifier.widthIn(max = 420.dp).weight(1f, fill = false) else Modifier.weight(1f)).semantics { heading() }.encogido(0.7f),
+                (if (reparto.carriles && fichas.isNotEmpty()) Modifier.widthIn(max = 380.dp) else Modifier.weight(1f)).semantics { heading() }.encogido(0.7f),
                 style = cinzel(19), color = c.tinta
             )
-            if (reparto.carriles && fichas.isNotEmpty()) grupo(Modifier.weight(2.2f).padding(start = 8.dp))
+            if (reparto.carriles && fichas.isNotEmpty()) grupo(Modifier.weight(1f).padding(start = 8.dp))
             Box {
                 BotonIcono({ menu = true }, "Opciones de la campaña") { Icon(Icons.Sharp.MoreVert, null, Modifier.size(24.dp), tint = c.oro) }
                 MenuHud(expanded = menu, onDismissRequest = { menu = false }) {

@@ -29,7 +29,15 @@ table; the app keeps the sheet and fills in everything the rules derive.
 - **Campaigns:** the game master creates a campaign with its name, icon, color or picture, and shares its code. A
   character can join one when it is created, when it is opened or from its menu, or go on without a campaign. The game
   master sees each player's sheet live and can change it. See [Campaigns](#campaigns).
-- **Mood wheel:** the round button in a campaign opens a wheel where the game master picks a mood: battle (flames and
+- **The game master's control center:** a campaign opens with its PDF in the middle, in tabs that remember their page (two
+  pages at once when they fit), the party always in view at the top and panels at the sides that open next to the PDF
+  without covering it: characters, monsters, index, notes, PDFs, images, mood and campaign. Two panels at a time on a
+  computer, one on a tablet, from below when it is upright; on a phone the panel takes the place of the PDF.
+- **Monsters and battle map:** the game master writes down monsters by hand and brings copies into the scene, each with its
+  own HP. The battle map is a grid that only the game master sees: drag the tokens, tap one to see how far the rest are.
+- **Index and notes of the game master:** mark a page of a PDF as a place, a character or a bookmark and jump back to it;
+  private notes, typed or handwritten.
+- **Mood wheel:** the *Ambiente* panel of a campaign has a wheel where the game master picks a mood: battle (flames and
   sparks), darkness (shadows closing in) or fey forest (mist and fireflies). The players' sheets change at once; when it
   is removed, each one gets its own theme back.
 - **Google account:** sign in with Google and your characters and campaigns are on every device you use, live, last
@@ -46,11 +54,10 @@ table; the app keeps the sheet and fills in everything the rules derive.
 - **Pages:** handwritten notes are made of pages. Pull past the end of the last one to add another; the page counter opens
   a grid to reorder, duplicate, add and delete them. The sticky note tool leaves a mark that opens a text when tapped.
 - **PDFs for the game master:** each campaign can have several PDFs (*DM → campaign → PDF*). Their pages are pages like
-  those of the notes: write on them, leave sticky notes, insert blank pages, reorder. The *Personajes* button shows AC, HP and
-  abilities of the players next to the page. Only the game master sees them, on every device with the same account.
+  those of the notes: write on them, leave sticky notes, insert blank pages, reorder. Only the game master sees them, on every device with the same account.
 - **Photos in notes:** the image button in *Notas* makes a note out of a photo. Inside a handwritten page, the photo tool
   adds photos and moves, rotates and resizes them (with one or two fingers, or by their handles). Ink always goes on top.
-- **Images from the game master:** sent to a campaign, each one pops up full screen for the players who have the app
+- **Images from the game master:** prepared beforehand, where only the game master sees them, or sent at once. Each one pops up full screen for the players who have the app
   open and is saved in the character's notes, where it can be drawn on.
 - **Themes:** Pergamino oscuro, Pergamino claro, Material You or *Personalizado*, with system, light or dark mode.
   Material You and Personalizado set three colors: the accent (titles, active tab, main button), the metal of the
@@ -238,7 +245,9 @@ The PDFs of a campaign belong to the account of whoever added them, under `cuent
 index of each document (`doc-…`) and what is written on each page (`hoja-…`), `pdf/{sha256}` the file, split in 900 KB
 parts because the free plan has no file storage, and `imagenes/{sha256}` the photos placed on its pages. The last change
 to a page wins. The free plan stores 1 GiB for everybody, so an account can upload up to 250 MB of PDFs and 100 MB in each; bigger ones
-stay on the device, and the app says so. The code is in `data/documento/`. Android draws the pages with `PdfRenderer`, the web
+stay on the device, and the app says so. The rest of what the game master prepares (monsters, scene, battle map, index, notes
+and images not sent yet) goes there too, one `documentos/dm-{campaign}-{id}` for each thing (`data/documento/MesaDm.kt`), so
+the players can't read it; versions before 1.2 ignore those keys. The open tabs and pinned panels stay on each device. The code is in `data/documento/`. Android draws the pages with `PdfRenderer`, the web
 with [pdf.js](https://mozilla.github.io/pdf.js/) (Apache 2.0).
 
 ### Campaigns
