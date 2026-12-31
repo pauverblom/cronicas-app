@@ -43,6 +43,11 @@ table; the app keeps the sheet and fills in everything the rules derive.
   of irregular, nearly transparent dabs that leave graphite in the grain of the paper, so pressing or going over a line
   darkens it (`ui/tinta/Grafito.kt`). Both follow the pressure of a stylus; once one is used, fingers pan. Sizes go from 0.5 to 500 (half a page), and
   the quick colors can be changed, added and removed. A save button shows whether what you wrote is already saved.
+- **Pages:** handwritten notes are made of pages. Pull past the end of the last one to add another; the page counter opens
+  a grid to reorder, duplicate, add and delete them. The sticky note tool leaves a mark that opens a text when tapped.
+- **PDFs for the game master:** each campaign can have several PDFs (*DM → campaign → PDF*). Their pages are pages like
+  those of the notes: write on them, leave sticky notes, insert blank pages, reorder. The *Personajes* button shows AC, HP and
+  abilities of the players next to the page. Only the game master sees them, on every device with the same account.
 - **Photos in notes:** the image button in *Notas* makes a note out of a photo. Inside a handwritten page, the photo tool
   adds photos and moves, rotates and resizes them (with one or two fingers, or by their handles). Ink always goes on top.
 - **Images from the game master:** sent to a campaign, each one pops up full screen for the players who have the app
@@ -223,6 +228,19 @@ sheet, compactly encoded (`data/Tinta.kt`), with a limit per character so that t
 `Nota.imagenes` also says where each image goes on the page (`data/ImagenesNota.kt`). Versions before 0.9 ignore that part
 and stack the images at the top, but they keep it when they save the note.
 
+### PDFs and the pages of the notes
+
+A handwritten note is still saved as one long strip; `data/Cuaderno.kt` cuts it into pages when it opens and joins them when
+it is saved. Page heights and sticky notes go after the strokes: versions up to 1.1.1 ignore them, and drop them if they edit
+the note.
+
+The PDFs of a campaign belong to the account of whoever added them, under `cuentas/{uid}`: `documentos/{key}` has the
+index of each document (`doc-…`) and what is written on each page (`hoja-…`), `pdf/{sha256}` the file, split in 900 KB
+parts because the free plan has no file storage, and `imagenes/{sha256}` the photos placed on its pages. The last change
+to a page wins. The free plan stores 1 GiB for everybody, so an account can upload up to 250 MB of PDFs and 100 MB in each; bigger ones
+stay on the device, and the app says so. The code is in `data/documento/`. Android draws the pages with `PdfRenderer`, the web
+with [pdf.js](https://mozilla.github.io/pdf.js/) (Apache 2.0).
+
 ### Campaigns
 
 A campaign is `campanas/{code}`: name, icon, color, picture, mood (`ambiente`, optional) and the user who created it
@@ -246,7 +264,7 @@ The mood is only painted over the sheet (`data/campana/Ambiente.kt`, `ui/campana
 the character. The game master sees the sheets as usual.
 
 Accounts and campaigns need the current [`firestore.rules`](firestore.rules): publish them **before** releasing v0.8, and again
-before v1.0 (the mood is a new field) and before the version with the Crónica (`relatos`, `cronica/mapa`).
+before v1.0 (the mood is a new field) and before the version with the Crónica (`relatos`, `cronica/mapa`) and before the one with PDFs (`cuentas`).
 v0.7 devices keep working with them. With the Firebase CLI signed in (`npx firebase-tools login`), `npx firebase-tools deploy --only firestore:rules` publishes them.
 To test the rules, download the Firestore emulator (`firebase
 setup:emulators:firestore`), run it on port 8080 and then:
