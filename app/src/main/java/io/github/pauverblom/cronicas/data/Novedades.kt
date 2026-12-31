@@ -11,6 +11,14 @@ data class Novedad(val version: String, val fecha: String, val cambios: List<Str
 object Novedades {
     val lista: List<Novedad> = listOf(
         Novedad(
+            "1.1.1", "31/12/2026", listOf(
+                "Crónica tiene un segundo mapa: Vermigor, con hexágonos y cada ciudad y cada castillo en el centro del suyo. Abajo a la izquierda se cambia entre La Marca y Vermigor.",
+                "En Vermigor también puedes escribir historias, buscar («castillos en Svarog») y ver las naciones por colores.",
+                "La crónica se abre en el mapa de la última historia que se ha escrito, y al elegir una campaña o una historia va al suyo.",
+                "Actualizad todos los dispositivos: la versión anterior no enseña las historias de Vermigor."
+            )
+        ),
+        Novedad(
             "1.1.0", "30/12/2026", listOf(
                 "Crónica: un botón nuevo en el inicio con el diario del grupo sobre el mapa de la Marca. Toca un hexágono para leer qué pasó allí o para contarlo. Lo compartimos todos: cualquiera puede leer, escribir y corregir.",
                 "Las historias del diario de siempre ya están dentro. Se ven en el mapa o en una lista, por campañas, y una línea une los sitios por los que habéis pasado.",

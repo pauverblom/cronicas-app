@@ -6,8 +6,8 @@ table; the app keeps the sheet and fills in everything the rules derive.
 ## Features
 
 - **Crónica (prototype):** the third door on the home screen, next to Jugador and DM. The maps of the Marca and of
-  Vermigor with what each
-  campaign did on their hexes: tap a hex to read or write a story, follow a campaign's route, search places and stories.
+  Vermigor with what each campaign did on their hexes: tap a hex to read or write a story, follow a campaign's route,
+  search places and stories.
   There is one chronicle for everybody: anyone signed in to the app reads and changes it. It can be imported and exported as
   the JSON copy of Jorge's *Diario de la Marca*.
 - **Characters:** home screen of portrait cards; step-by-step creation wizard with illustrated carousels from the rulebook (name and portrait, species, class with
