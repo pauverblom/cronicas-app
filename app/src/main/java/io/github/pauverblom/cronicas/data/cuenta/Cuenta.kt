@@ -5,6 +5,7 @@ import io.github.pauverblom.cronicas.data.Repository
 import io.github.pauverblom.cronicas.data.campana.Campanas
 import io.github.pauverblom.cronicas.data.campana.EstadoCampanas
 import io.github.pauverblom.cronicas.data.campana.FichasSincronizadas
+import io.github.pauverblom.cronicas.data.documento.SincronizadorDocumentos
 import io.github.pauverblom.cronicas.data.listaImagenes
 import io.github.pauverblom.cronicas.data.sync.escucharSiempre
 import io.github.pauverblom.cronicas.data.sync.insistir
@@ -72,7 +73,8 @@ class Cuenta(
     val nube: NubeCuenta,
     private val fichas: FichasSincronizadas,
     private val campanas: Campanas,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    private val documentos: SincronizadorDocumentos? = null
 ) {
     /** Sin Firebase no hay cuentas, y todo se queda en el dispositivo. */
     val disponible: Boolean get() = nube.disponible
@@ -192,6 +194,7 @@ class Cuenta(
     /** Cierra la sesión y quita los personajes de este dispositivo. Falla, sin quitar nada, si queda algo por subir. */
     suspend fun salir() = scope.async {
         subirPropios()
+        documentos?.subirTodo()
         campanas.conFichas {
             fichas.terminar()
             nube.esperarEnvios()
@@ -199,6 +202,7 @@ class Cuenta(
         fichas.seguir(emptySet())
         nube.salir()
         cambiarA(null)
+        documentos?.vaciar()
         nube.olvidar()
     }.await()
 }

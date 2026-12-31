@@ -4,6 +4,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import io.github.pauverblom.cronicas.data.AjustesRepository
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.math.ln
@@ -30,7 +36,7 @@ object Estuche {
 
     fun elegir(h: Herramienta) {
         herramienta = h
-        if (h != Herramienta.MANO && h != Herramienta.FOTO) ultima = h
+        if (h.util != null || h == Herramienta.GOMA) ultima = h
     }
 
     fun color(h: Herramienta): Int = colores[h] ?: COLORES_TINTA[0]
@@ -102,6 +108,15 @@ object Estuche {
             if (h.util != null) g.colores[h.name]?.let { ponerColor(h, it) }
             g.grosores[h.name]?.takeIf { it.isFinite() }?.let { ponerGrosor(h, it) }
         }
+    }
+}
+
+/** Lee la paleta y los grosores guardados, y los guarda poco después de cada cambio. No termina. */
+suspend fun recordarEstuche(ajustes: AjustesRepository) {
+    Estuche.leer(ajustes.estuche.first())
+    snapshotFlow { Estuche.escribir() }.drop(1).collectLatest {
+        delay(400)
+        ajustes.setEstuche(it)
     }
 }
 

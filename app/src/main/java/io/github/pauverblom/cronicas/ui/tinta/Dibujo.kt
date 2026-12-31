@@ -15,6 +15,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -35,11 +37,13 @@ import io.github.pauverblom.cronicas.data.Papel
 import io.github.pauverblom.cronicas.data.Tinta
 import io.github.pauverblom.cronicas.data.Trazo
 import io.github.pauverblom.cronicas.data.Util
-import io.github.pauverblom.cronicas.data.colocadas
+import io.github.pauverblom.cronicas.data.paginar
 import io.github.pauverblom.cronicas.data.listaImagenes
 import io.github.pauverblom.cronicas.ui.hud.formaCortada
 import io.github.pauverblom.cronicas.ui.plataforma.mallasDisponibles
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
 /** El papel es siempre claro, también con los temas oscuros: así la tinta se ve igual en todos los dispositivos. */
@@ -171,8 +175,18 @@ internal fun contorno(p: FloatArray, radio: (Float) -> Float): Path {
 }
 
 /** El papel y las imágenes (ya [colocadas]), en unidades de página, hasta [alto]. Solo lo que cae dentro de [visible]. */
-internal fun DrawScope.pintarFondo(papel: Papel, imagenes: List<ImagenNota>, pintores: Map<String, Painter?>, alto: Float, visible: Rect) {
-    drawRect(COLOR_PAPEL, Offset.Zero, Size(ANCHO_PAGINA, alto))
+internal fun DrawScope.pintarFondo(
+    papel: Papel, imagenes: List<ImagenNota>, pintores: Map<String, Painter?>, alto: Float, visible: Rect, esPdf: Boolean = false, pdf: ImageBitmap? = null
+) {
+    drawRect(if (esPdf) Color.White else COLOR_PAPEL, Offset.Zero, Size(ANCHO_PAGINA, alto))
+    if (esPdf) {
+        // En unidades de página, que ya lleva puestas la escala: el destino se redondea a unidades enteras
+        if (pdf != null) drawImage(pdf, dstSize = IntSize(ANCHO_PAGINA.toInt(), alto.roundToInt()), filterQuality = FilterQuality.Medium)
+    } else pintarPauta(papel, alto, visible)
+    pintarImagenes(imagenes, pintores, visible)
+}
+
+private fun DrawScope.pintarPauta(papel: Papel, alto: Float, visible: Rect) {
     val desde = maxOf(0f, visible.top)
     val hasta = minOf(alto, visible.bottom)
     var y = ((desde / PAUTA).toInt() + 1) * PAUTA
@@ -187,6 +201,9 @@ internal fun DrawScope.pintarFondo(papel: Papel, imagenes: List<ImagenNota>, pin
         var x = PAUTA
         while (x < ANCHO_PAGINA) { drawLine(COLOR_PAUTA, Offset(x, desde), Offset(x, hasta), 1.2f); x += PAUTA }
     }
+}
+
+private fun DrawScope.pintarImagenes(imagenes: List<ImagenNota>, pintores: Map<String, Painter?>, visible: Rect) {
     for (imagen in imagenes) {
         val s = imagen.sitio ?: continue
         val l = imagen.limites
@@ -209,6 +226,21 @@ internal fun DrawScope.pintarTrazos(trazos: List<TrazoPintado>, visible: Rect, e
     }
 }
 
+/** La marca de una notita, centrada en [p]: un papelito con la esquina doblada. */
+internal fun DrawScope.pintarNotita(p: Offset, lado: Float) {
+    val a = p - Offset(lado / 2, lado / 2)
+    val doblez = lado * 0.32f
+    val papel = Path().apply {
+        moveTo(a.x, a.y); lineTo(a.x + lado, a.y); lineTo(a.x + lado, a.y + lado - doblez); lineTo(a.x + lado - doblez, a.y + lado); lineTo(a.x, a.y + lado); close()
+    }
+    drawPath(papel, Color(0xFFFFD54A))
+    drawPath(papel, Color(0xFF7A5A12), style = Stroke(lado * 0.07f, join = StrokeJoin.Round))
+    drawPath(Path().apply {
+        moveTo(a.x + lado, a.y + lado - doblez); lineTo(a.x + lado - doblez, a.y + lado - doblez); lineTo(a.x + lado - doblez, a.y + lado); close()
+    }, Color(0xFFC9972A))
+    for (k in 1..2) drawLine(Color(0xFF7A5A12), a + Offset(lado * 0.2f, lado * 0.25f * k), a + Offset(lado * (1f - 0.2f * k), lado * 0.25f * k), lado * 0.07f)
+}
+
 /** Lo que pinta cada imagen, por su hash; null mientras no está (aún no ha llegado a este dispositivo o se está abriendo). */
 @Composable
 internal fun rememberPintores(imagenes: List<ImagenNota>, almacen: AlmacenImagenes, lado: Int): Map<String, Painter?> {
@@ -226,14 +258,15 @@ internal fun rememberPintores(imagenes: List<ImagenNota>, almacen: AlmacenImagen
     }
 }
 
-/** Lo de arriba de la página de una nota, para su tarjeta. */
+/** Lo de arriba de la primera página de una nota, para su tarjeta. */
 @Composable
 internal fun MiniaturaPagina(nota: Nota, almacen: AlmacenImagenes, modifier: Modifier = Modifier) {
-    val imagenes = remember(nota.imagenes) { nota.listaImagenes.colocadas() }
     val tinta = remember(nota.trazos) { Tinta.leer(nota.trazos) ?: Tinta() }
-    val trazos = remember(tinta) { tinta.trazos.map(::TrazoPintado) }
+    val hoja = remember(tinta, nota.imagenes) { paginar(tinta, nota.listaImagenes).first() }
+    val imagenes = hoja.imagenes
+    val trazos = remember(hoja) { hoja.trazos.map(::TrazoPintado) }
     val pintores = rememberPintores(imagenes, almacen, 800)
-    val alto = maxOf(imagenes.maxOfOrNull { it.limites[3] } ?: 0f, tinta.fondo + 30f).coerceIn(200f, 620f)
+    val alto = maxOf(imagenes.maxOfOrNull { it.limites[3] } ?: 0f, (hoja.trazos.maxOfOrNull { it.limites[3] } ?: 0f) + 30f).coerceIn(200f, 620f)
     Canvas(modifier.fillMaxWidth().aspectRatio(ANCHO_PAGINA / alto).clip(formaCortada(6.dp))) {
         val e = size.width / ANCHO_PAGINA
         val visible = Rect(0f, 0f, ANCHO_PAGINA, alto)
@@ -241,5 +274,6 @@ internal fun MiniaturaPagina(nota: Nota, almacen: AlmacenImagenes, modifier: Mod
             pintarFondo(tinta.papel, imagenes, pintores, alto, visible)
             pintarTrazos(trazos, visible, e)
         }
+        for (n in hoja.notitas) pintarNotita(Offset(n.x, n.y) * e, 16.dp.toPx())
     }
 }

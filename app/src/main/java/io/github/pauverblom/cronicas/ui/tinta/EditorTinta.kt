@@ -11,6 +11,17 @@ import androidx.compose.ui.geometry.Size
 import io.github.pauverblom.cronicas.data.ANCHO_PAGINA
 import io.github.pauverblom.cronicas.data.AjusteCurvas
 import io.github.pauverblom.cronicas.data.ImagenNota
+import io.github.pauverblom.cronicas.data.ALTO_PAGINA
+import io.github.pauverblom.cronicas.data.Hoja
+import io.github.pauverblom.cronicas.data.Notita
+import io.github.pauverblom.cronicas.data.PaginaPdf
+import io.github.pauverblom.cronicas.data.juntar
+import io.github.pauverblom.cronicas.data.nuevoUidNota
+import io.github.pauverblom.cronicas.data.paginar
+import io.github.pauverblom.cronicas.data.documento.CambiosDocumento
+import io.github.pauverblom.cronicas.data.documento.ContenidoHoja
+import io.github.pauverblom.cronicas.data.documento.HojaIndice
+import io.github.pauverblom.cronicas.data.documento.paginaPdf
 import io.github.pauverblom.cronicas.data.Nota
 import io.github.pauverblom.cronicas.data.Papel
 import io.github.pauverblom.cronicas.data.TINTA_MAXIMA
@@ -29,7 +40,8 @@ enum class Herramienta(val etiqueta: String, val util: Util?) {
     LAPIZ("Lápiz", Util.LAPIZ),
     SUBRAYADOR("Subrayador", Util.SUBRAYADOR),
     GOMA("Goma", null),
-    FOTO("Fotos", null)
+    FOTO("Fotos", null),
+    NOTITA("Notitas", null)
 }
 
 internal enum class Guardado(val etiqueta: String) {
@@ -39,27 +51,73 @@ internal enum class Guardado(val etiqueta: String) {
 /** El tirador de girar una foto; los de 0 a 3 son sus esquinas. */
 internal const val GIRAR = 4
 
+/** Una página abierta. No cambia: cada cambio hace otra, y las demás se quedan como estaban (así se deshace). */
+internal class HojaAbierta(
+    val id: String, val alto: Float, val pdf: PaginaPdf? = null, val trazos: List<TrazoPintado> = emptyList(),
+    val imagenes: List<ImagenNota> = emptyList(), val notitas: List<Notita> = emptyList(), guardada: ContenidoHoja? = null
+) {
+    fun con(trazos: List<TrazoPintado> = this.trazos, imagenes: List<ImagenNota> = this.imagenes, notitas: List<Notita> = this.notitas) =
+        HojaAbierta(id, alto, pdf, trazos, imagenes, notitas)
+
+    val vacia: Boolean get() = trazos.isEmpty() && imagenes.isEmpty() && notitas.isEmpty()
+
+    fun hoja() = Hoja(alto, trazos.map { it.trazo }, imagenes, notitas)
+
+    /** En los documentos, cada página se guarda por separado; una que no se ha tocado, tal como estaba. */
+    val contenido: ContenidoHoja by lazy {
+        guardada ?: ContenidoHoja(Tinta(trazos = trazos.map { it.trazo }, notitas = notitas).codificar(), ImagenNota.escribir(imagenes))
+    }
+
+    companion object {
+        /** Una página de un documento. */
+        fun de(h: HojaIndice, c: ContenidoHoja?): HojaAbierta {
+            val tinta = Tinta.leer(c?.trazos.orEmpty()) ?: Tinta()
+            return HojaAbierta(
+                h.id, h.alto, h.paginaPdf, tinta.trazos.map(::TrazoPintado), ImagenNota.leer(c?.imagenes.orEmpty()), tinta.notitas, c ?: ContenidoHoja()
+            )
+        }
+
+        fun de(h: Hoja) = HojaAbierta(nuevoUidNota(), h.alto, null, h.trazos.map(::TrazoPintado), h.imagenes, h.notitas)
+    }
+}
+
+/** Separación entre páginas en la pantalla, en unidades de página. */
+internal const val ENTRE_PAGINAS = 28f
+
 /**
  * Una nota abierta en el lienzo. Vive en el ViewModel de la ficha: girar la pantalla no pierde nada.
- * Las posiciones se guardan en unidades de página; [escala] y [desplazamiento] dicen dónde cae la página en la pantalla.
+ * Las posiciones se guardan en unidades de página, desde la esquina de cada una. En la pantalla las páginas van en una
+ * columna, la «mesa»; [escala] y [desplazamiento] dicen dónde cae la mesa.
+ *
+ * También abre un documento de una campaña ([documento] no es null): las páginas de un PDF son páginas como las demás.
  */
-class EditorTinta(nota: Nota, private val otrasNotas: Int) {
+class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, documento: List<HojaAbierta>?, papelDocumento: Papel) {
+    constructor(nota: Nota, otrasNotas: Int) : this(nota, otrasNotas, null, Papel.RAYAS)
+
+    val esDocumento = documento != null
     var nota by mutableStateOf(nota)
         private set
     private val textoImagenes = nota.imagenes
     private val imagenesIniciales = nota.listaImagenes.colocadas()
-    /** De abajo arriba. */
-    var imagenes by mutableStateOf(imagenesIniciales)
-        private set
 
     private val inicial = Tinta.leer(nota.trazos)
     /** Escrita con una versión más nueva de la app: se puede leer su texto, pero no se toca. */
     val ilegible = inicial == null
 
-    var papel by mutableStateOf((inicial ?: Tinta()).papel)
+    var papel by mutableStateOf(if (documento != null) papelDocumento else (inicial ?: Tinta()).papel)
         private set
-    internal var trazos by mutableStateOf((inicial ?: Tinta()).trazos.map(::TrazoPintado))
+    internal var hojas by mutableStateOf(documento ?: paginar(inicial ?: Tinta(), nota.listaImagenes).map(HojaAbierta::de))
         private set
+    /** Las páginas de la última vez que se guardó, y las de la última que salió bien. */
+    private var guardadas = hojas
+    private var confirmadas = hojas
+
+    /** Los hashes de los PDF de sus páginas. */
+    val pdfs: Set<String> get() = hojas.mapNotNull { it.pdf?.hash }.toSet()
+
+    /** Las fotos de todas las páginas, seguidas; en cada una, de abajo arriba. */
+    val imagenes: List<ImagenNota> get() = hojas.flatMap { it.imagenes }
+    internal val trazos: List<TrazoPintado> get() = hojas.flatMap { it.trazos }
 
     /** Cambia con cada cambio por guardar. */
     var revision by mutableIntStateOf(0)
@@ -86,12 +144,14 @@ class EditorTinta(nota: Nota, private val otrasNotas: Int) {
             escribir()
             existe = true
             fallo = false
+            confirmadas = guardadas
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             // Sigue sin guardar: se puede volver a intentar
             fallo = true
             guardada = -1
+            guardadas = confirmadas
         } finally {
             escribiendo--
         }
@@ -103,50 +163,90 @@ class EditorTinta(nota: Nota, private val otrasNotas: Int) {
 
     // ── Deshacer ──
 
-    private class Paso(val trazos: List<TrazoPintado>, val imagenes: List<ImagenNota>)
-
-    private var pasado by mutableStateOf(emptyList<Paso>())
-    private var futuro by mutableStateOf(emptyList<Paso>())
+    private var pasado by mutableStateOf(emptyList<List<HojaAbierta>>())
+    private var futuro by mutableStateOf(emptyList<List<HojaAbierta>>())
     val puedeDeshacer: Boolean get() = pasado.isNotEmpty()
     val puedeRehacer: Boolean get() = futuro.isNotEmpty()
 
-    private fun cambiar(nuevos: List<TrazoPintado>, antes: List<TrazoPintado> = trazos) {
-        apuntar(Paso(antes, imagenes))
-        trazos = nuevos
-    }
-
-    private fun cambiarImagenes(nuevas: List<ImagenNota>, antes: List<ImagenNota> = imagenes) {
-        apuntar(Paso(trazos, antes))
-        imagenes = nuevas
-    }
-
-    private fun apuntar(antes: Paso) {
-        pasado = (pasado + antes).takeLast(200)
+    private fun cambiar(nuevas: List<HojaAbierta>, antes: List<HojaAbierta> = hojas) {
+        pasado = (pasado + listOf(antes)).takeLast(200)
         futuro = emptyList()
+        hojas = nuevas
         revision++
     }
 
-    private fun volverA(p: Paso) {
-        trazos = p.trazos
-        if (p.imagenes != imagenes) { imagenes = p.imagenes; elegida = null }
+    private fun con(i: Int, h: HojaAbierta): List<HojaAbierta> = hojas.toMutableList().also { it[i] = h }
+
+    private fun volverA(p: List<HojaAbierta>) {
+        if (p.flatMap { it.imagenes } != imagenes) elegida = null
+        hojas = p
         revision++
+        desplazamiento = limitar(desplazamiento)
     }
 
     fun deshacer() {
         val antes = pasado.lastOrNull() ?: return
-        futuro = futuro + Paso(trazos, imagenes)
+        futuro = futuro + listOf(hojas)
         pasado = pasado.dropLast(1)
         volverA(antes)
     }
 
     fun rehacer() {
         val despues = futuro.lastOrNull() ?: return
-        pasado = pasado + Paso(trazos, imagenes)
+        pasado = pasado + listOf(hojas)
         futuro = futuro.dropLast(1)
         volverA(despues)
     }
 
-    fun vaciar() { if (trazos.isNotEmpty()) cambiar(emptyList()) }
+    /** Borra lo escrito en la página que se ve. */
+    fun vaciar() {
+        val i = actual
+        if (hojas[i].trazos.isNotEmpty()) cambiar(con(i, hojas[i].con(trazos = emptyList())))
+    }
+
+    // ── Páginas ──
+
+    /** Una página en blanco detrás de la [i], del mismo tamaño si es la de un PDF. */
+    fun anadirHoja(i: Int) {
+        if (ilegible) return
+        elegida = null
+        val alto = hojas[i].takeIf { it.pdf != null }?.alto ?: ALTO_PAGINA
+        cambiar(hojas.toMutableList().apply { add(i + 1, HojaAbierta(nuevoUidNota(), alto)) })
+    }
+
+    fun duplicarHoja(i: Int) {
+        if (ilegible) return
+        elegida = null
+        val h = hojas[i]
+        cambiar(hojas.toMutableList().apply { add(i + 1, HojaAbierta(nuevoUidNota(), h.alto, h.pdf, h.trazos, h.imagenes, h.notitas, h.contenido)) })
+    }
+
+    /** Siempre queda al menos una. */
+    fun quitarHoja(i: Int) {
+        if (ilegible) return
+        elegida = null
+        cambiar(hojas.filterIndexed { k, _ -> k != i }.ifEmpty { listOf(HojaAbierta(nuevoUidNota(), ALTO_PAGINA)) })
+        desplazamiento = limitar(desplazamiento)
+    }
+
+    /** Deja las páginas en el orden de [ids]. */
+    fun ordenarHojas(ids: List<String>) {
+        if (ilegible) return
+        val nuevas = ids.mapNotNull { id -> hojas.firstOrNull { it.id == id } }
+        if (nuevas.size != hojas.size || nuevas == hojas) return
+        elegida = null
+        cambiar(nuevas)
+    }
+
+    /** La página que ocupa el centro de la pantalla. */
+    val actual: Int get() = if (escala == 0f) 0 else hojaEn((lienzo.height / 2 - desplazamiento.y) / escala)
+
+    fun irAHoja(i: Int) {
+        // Antes de medir el lienzo todavía no se sabe dónde cae: se va al medirlo
+        if (escala == 0f) alAbrir = i
+        else desplazamiento = limitar(Offset(desplazamiento.x, -arriba(i.coerceIn(hojas.indices)) * escala))
+    }
+    private var alAbrir = 0
 
     fun ponerPapel(p: Papel) { if (p != papel) { papel = p; revision++ } }
 
@@ -157,17 +257,48 @@ class EditorTinta(nota: Nota, private val otrasNotas: Int) {
 
     /** La nota con lo escrito, para guardarla. */
     fun paraGuardar(ahora: Long): Nota {
-        val codigo = if (ilegible) nota.trazos else Tinta(papel, trazos.map { it.trazo }).codificar()
+        val (tinta, todas) = juntar(papel, hojas.map { it.hoja() })
+        val codigo = if (ilegible) nota.trazos else tinta.codificar()
         lleno = otrasNotas + codigo.length > TINTA_MAXIMA
         guardada = revision
         // Sin moverlas, se quedan como estaban: así dos dispositivos que reciben la misma imagen tienen la misma nota
-        val fotos = if (imagenes == imagenesIniciales) textoImagenes else ImagenNota.escribir(imagenes)
+        val fotos = if (todas == imagenesIniciales) textoImagenes else ImagenNota.escribir(todas)
         nota = nota.copy(trazos = codigo, imagenes = fotos, timestamp = ahora)
         return nota
     }
 
+    /** Lo que ha cambiado en un documento desde la última vez que se guardó. */
+    internal fun cambiosDocumento(): CambiosDocumento {
+        val antes = guardadas.associateBy { it.id }
+        val tocadas = hojas.filter { it !== antes[it.id] && it.contenido != antes[it.id]?.contenido.orVacio() }
+        lleno = hojas.any { it !== antes[it.id] && it.contenido.trazos.length > TINTA_MAXIMA }
+        val indice = hojas.map { HojaIndice(it.id, it.alto, it.pdf?.hash.orEmpty(), it.pdf?.numero ?: 0) }
+        val quitadas = antes.keys - hojas.map { it.id }.toSet()
+        guardada = revision
+        guardadas = hojas
+        return CambiosDocumento(nota.titulo, papel, indice, tocadas.associate { it.id to it.contenido }, quitadas)
+    }
+
+    private fun ContenidoHoja?.orVacio() = this ?: ContenidoHoja()
+
+    /** Llega el documento cambiado en otro dispositivo. Si aquí hay algo a medias, se queda lo de aquí. */
+    internal fun recibir(titulo: String, papel: Papel, nuevas: List<HojaAbierta>) {
+        if (sucio || escribiendo > 0 || enCurso != null || antesDeMover != null || antesDeNotita != null) return
+        nota = nota.copy(titulo = titulo)
+        this.papel = papel
+        elegida = null
+        // Las que no cambian siguen siendo las mismas: no hay que volver a calcular sus trazos
+        val antes = hojas.associateBy { it.id }
+        hojas = nuevas.map { n -> antes[n.id]?.takeIf { it.contenido == n.contenido && it.alto == n.alto } ?: n }
+        guardadas = hojas
+        confirmadas = hojas
+        pasado = emptyList()
+        futuro = emptyList()
+        desplazamiento = limitar(desplazamiento)
+    }
+
     /** Una nota nueva en la que no se ha hecho nada no se guarda. */
-    val enBlanco: Boolean get() = nota.titulo.isBlank() && nota.contenido.isBlank() && trazos.isEmpty() && imagenes.isEmpty() && nota.trazos.isEmpty()
+    val enBlanco: Boolean get() = nota.titulo.isBlank() && nota.contenido.isBlank() && hojas.all { it.vacia } && nota.trazos.isEmpty() && !esDocumento
 
     // ── Vista ──
 
@@ -178,27 +309,80 @@ class EditorTinta(nota: Nota, private val otrasNotas: Int) {
         private set
     private var lienzo = Size.Zero
 
-    /** Alto de la página: siempre queda sitio para seguir escribiendo debajo. */
-    val alto: Float get() = maxOf(
-        // Al menos toda la pantalla
-        if (escala == 0f) 1500f else lienzo.height / escalaBase(),
-        (imagenes.maxOfOrNull { it.limites[3] } ?: 0f) + 500f,
-        (trazos.maxOfOrNull { it.trazo.limites[3] } ?: 0f) + 900f
-    )
+    /** Dónde empieza cada página en la mesa. */
+    private var arribas = FloatArray(0)
+    private var arribasDe: List<HojaAbierta>? = null
+    internal fun arriba(i: Int): Float {
+        val l = hojas
+        if (arribasDe !== l) {
+            val a = FloatArray(l.size)
+            for (k in 1 until l.size) a[k] = a[k - 1] + l[k - 1].alto + ENTRE_PAGINAS
+            arribas = a
+            arribasDe = l
+        }
+        return arribas[i]
+    }
+
+    /** Alto de la mesa, con todas las páginas. */
+    internal val alto: Float get() = arriba(hojas.lastIndex) + hojas.last().alto
+
+    /** La página que hay a la altura [y] de la mesa; entre dos, la de arriba. */
+    internal fun hojaEn(y: Float): Int {
+        var a = 0
+        var b = hojas.lastIndex
+        while (a < b) {
+            val m = (a + b + 1) / 2
+            if (arriba(m) <= y) a = m else b = m - 1
+        }
+        return a
+    }
 
     fun medir(s: Size) {
         if (s == lienzo || s.width <= 0f || s.height <= 0f) return
-        // Al girar la pantalla se conserva lo ampliado respecto a ver la página entera de ancho
-        val ampliada = if (escala == 0f) 1f else escala / escalaBase()
+        // Al girar la pantalla se conserva lo ampliado respecto a como se abre
+        val ampliada = if (escala == 0f) 1f else escala / escalaAlAbrir()
         val arriba = if (escala == 0f) 0f else -desplazamiento.y / escala
         lienzo = s
-        escala = escalaBase() * ampliada
+        escala = (escalaAlAbrir() * ampliada).coerceIn(escalaBase() * 0.4f, escalaBase() * 12f)
         desplazamiento = limitar(Offset(desplazamiento.x, -arriba * escala))
+        if (alAbrir > 0) { irAHoja(alAbrir); alAbrir = 0 }
     }
 
     private fun escalaBase(): Float = lienzo.width / ANCHO_PAGINA
+    /** De ancho entera; en una pantalla apaisada, algo menos, para que se vea buena parte de la página. */
+    private fun escalaAlAbrir(): Float = minOf(lienzo.width, maxOf(lienzo.height * 1.15f, lienzo.width * 0.4f)) / ANCHO_PAGINA
 
-    fun mover(d: Offset) { desplazamiento = limitar(desplazamiento + d) }
+    fun mover(d: Offset) {
+        // Lo estirado se recoge antes de volver a subir
+        val recogido = if (d.y > 0f) minOf(estirado, d.y) else 0f
+        val pedido = desplazamiento + d.copy(y = d.y - recogido)
+        desplazamiento = limitar(pedido)
+        if (!sinTirar) estirado = (estirado - recogido + (desplazamiento.y - pedido.y).coerceAtLeast(0f)).coerceIn(0f, tiron * 1.4f)
+    }
+
+    /** Cuánto se ha tirado hacia arriba con la última página ya al final, en píxeles. A partir de [tiron], se añade otra. */
+    internal var estirado by mutableFloatStateOf(0f)
+        private set
+    internal var tiron by mutableFloatStateOf(300f)
+    internal val anadira: Boolean get() = estirado >= tiron && !ilegible
+
+    /** Empieza a girar la rueda. Con ella no se nota el final: solo se tira si ya se estaba en él, y si la última no está en blanco. */
+    internal fun empezarRueda() {
+        val ultima = hojas.last()
+        val alFinal = escala > 0f && desplazamiento.y <= minOf(0f, lienzo.height - alto * escala) + 1f
+        sinTirar = !alFinal || (ultima.vacia && ultima.pdf == null)
+    }
+    private var sinTirar = false
+
+    /** Se acaba el gesto: si se ha tirado bastante, hay una página más, y se va a ella. */
+    internal fun soltar() {
+        val nueva = anadira
+        estirado = 0f
+        sinTirar = false
+        if (!nueva) return
+        anadirHoja(hojas.lastIndex)
+        irAHoja(hojas.lastIndex)
+    }
 
     /** Amplía [factor] veces dejando quieto el punto [centro] de la pantalla. */
     fun ampliar(factor: Float, centro: Offset) {
@@ -217,8 +401,10 @@ class EditorTinta(nota: Nota, private val otrasNotas: Int) {
         get() = if (escala == 0f) Rect.Zero else
             Rect(-desplazamiento.x / escala, -desplazamiento.y / escala, (lienzo.width - desplazamiento.x) / escala, (lienzo.height - desplazamiento.y) / escala)
 
-    private fun aPagina(p: Offset): Offset = (p - desplazamiento) / escala
-    private fun aPantalla(x: Float, y: Float): Offset = Offset(x, y) * escala + desplazamiento
+    private fun aMesa(p: Offset): Offset = (p - desplazamiento) / escala
+    /** Desde la esquina de la página [i]. */
+    private fun aPagina(p: Offset, i: Int): Offset = aMesa(p).let { it.copy(y = it.y - arriba(i)) }
+    private fun aPantalla(x: Float, y: Float, i: Int): Offset = Offset(x, y + arriba(i)) * escala + desplazamiento
 
     // ── Fotos ──
 
@@ -226,50 +412,79 @@ class EditorTinta(nota: Nota, private val otrasNotas: Int) {
     var elegida by mutableStateOf<Int?>(null)
         private set
     /** Cómo estaban al empezar el gesto, y la elegida tal como la dejan los dedos, antes de enderezarla. */
-    private var antesDeMover: List<ImagenNota>? = null
+    private var antesDeMover: List<HojaAbierta>? = null
     private var cruda: ImagenNota? = null
     private var agarre = Offset.Zero
     private var giroAgarre = 0f
+
+    /** La página de la foto [i] de todas y su puesto en ella. */
+    private fun ubicar(i: Int?): Pair<Int, Int>? {
+        var k = i ?: return null
+        hojas.forEachIndexed { h, hoja -> if (k in hoja.imagenes.indices) return h to k else k -= hoja.imagenes.size }
+        return null
+    }
+
+    private fun puesto(hoja: Int, i: Int): Int = (0 until hoja).sumOf { hojas[it].imagenes.size } + i
+
+    /** Que el centro no se salga de su página: al juntarlas para guardarlas, parecería de otra. */
+    private fun ImagenNota.dentroDe(hoja: Int): ImagenNota =
+        sitio?.let { copy(sitio = it.copy(y = it.y.coerceIn(0f, hojas[hoja].alto - 1f))) } ?: this
 
     fun elegirFoto(i: Int?) { elegida = i }
 
     /** Pone una foto nueva en medio de lo que se ve, y la deja elegida. */
     fun insertarFoto(foto: ImagenNota) {
         if (ilegible) return
-        val v = if (escala == 0f) Rect(0f, 0f, ANCHO_PAGINA, ANCHO_PAGINA) else visible.intersect(Rect(0f, 0f, ANCHO_PAGINA, alto))
+        val h = actual
+        val hoja = hojas[h]
+        val pagina = Rect(0f, 0f, ANCHO_PAGINA, hoja.alto)
+        val v = if (escala == 0f) Rect(0f, 0f, ANCHO_PAGINA, minOf(ANCHO_PAGINA, hoja.alto)) else visible.translate(0f, -arriba(h)).intersect(pagina)
         val ancho = minOf(v.width * 0.6f, v.height * 0.6f * foto.ancho / foto.alto)
-        cambiarImagenes(imagenes + foto.en(v.center.x, v.center.y, ancho, 0f))
-        elegida = imagenes.lastIndex
+        cambiar(con(h, hoja.con(imagenes = hoja.imagenes + foto.en(v.center.x, v.center.y, ancho, 0f).dentroDe(h))))
+        elegida = puesto(h, hoja.imagenes.size)
     }
 
-    private fun conElegida(f: (List<ImagenNota>, Int) -> Unit) { elegida?.takeIf { it in imagenes.indices }?.let { f(imagenes, it) } }
+    /** Cambia las fotos de la página de la elegida: [f] recibe las que hay y el puesto de la elegida. */
+    private fun conElegida(f: (List<ImagenNota>, Int) -> List<ImagenNota>) {
+        val (h, i) = ubicar(elegida) ?: return
+        val nuevas = f(hojas[h].imagenes, i)
+        if (nuevas != hojas[h].imagenes) cambiar(con(h, hojas[h].con(imagenes = nuevas)))
+    }
 
-    fun quitarFoto() = conElegida { l, i -> cambiarImagenes(l.filterIndexed { k, _ -> k != i }); elegida = null }
+    fun quitarFoto() {
+        conElegida { l, i -> l.filterIndexed { k, _ -> k != i } }
+        elegida = null
+    }
 
     fun girarFoto() = conElegida { l, i ->
         val s = l[i].sitio!!
         // Al siguiente cuarto de vuelta: si estaba torcida, también la endereza
-        cambiarImagenes(l.toMutableList().also { it[i] = l[i].en(s.x, s.y, s.ancho, ((s.giro / 90 + 0.01f).toInt() + 1) * 90f) })
+        l.toMutableList().also { it[i] = l[i].en(s.x, s.y, s.ancho, ((s.giro / 90 + 0.01f).toInt() + 1) * 90f) }
     }
 
-    /** Por encima o por debajo de las demás fotos; lo escrito va siempre encima de todas. */
-    fun ordenarFoto(delante: Boolean) = conElegida { l, i ->
-        val a = if (delante) l.lastIndex else 0
-        if (a != i) { cambiarImagenes(l.toMutableList().apply { add(a, removeAt(i)) }); elegida = a }
+    /** Por encima o por debajo de las demás fotos de su página; lo escrito va siempre encima de todas. */
+    fun ordenarFoto(delante: Boolean) {
+        val (h, i) = ubicar(elegida) ?: return
+        val a = if (delante) hojas[h].imagenes.lastIndex else 0
+        conElegida { l, _ -> l.toMutableList().apply { add(a, removeAt(i)) } }
+        elegida = puesto(h, a)
     }
 
     /** La foto que hay en el punto [p] de la pantalla: la elegida si está ahí; si no, la de más arriba. */
     fun fotoEn(p: Offset): Int? {
         if (escala == 0f) return null
-        val q = aPagina(p)
-        elegida?.let { if (imagenes.getOrNull(it)?.contiene(q.x, q.y) == true) return it }
-        return imagenes.indices.lastOrNull { imagenes[it].contiene(q.x, q.y) }
+        val h = hojaEn(aMesa(p).y)
+        val q = aPagina(p, h)
+        val l = hojas[h].imagenes
+        ubicar(elegida)?.let { (k, i) -> if (k == h && l[i].contiene(q.x, q.y)) return elegida }
+        return l.indices.lastOrNull { l[it].contiene(q.x, q.y) }?.let { puesto(h, it) }
     }
 
     /** Las cuatro esquinas de la foto elegida en la pantalla y, la quinta, el tirador de girar, a [distancia] de su base. */
     fun tiradores(distancia: Float): List<Offset> {
-        val e = elegida?.let(imagenes::getOrNull)?.esquinas ?: return emptyList()
-        val l = List(4) { aPantalla(e[it * 2], e[it * 2 + 1]) }
+        val (h, i) = ubicar(elegida) ?: return emptyList()
+        val e = hojas[h].imagenes[i].esquinas
+        val l = List(4) { aPantalla(e[it * 2], e[it * 2 + 1], h) }
         val lado = l[3] - l[0]
         return l + ((l[2] + l[3]) / 2f + lado / lado.getDistance().coerceAtLeast(0.01f) * distancia)
     }
@@ -286,10 +501,11 @@ class EditorTinta(nota: Nota, private val otrasNotas: Int) {
 
     /** Empieza a colocar la elegida, tocando en [p] su [tirador] (o la foto misma si es null). */
     fun empezarFoto(p: Offset, tirador: Int?) {
-        val foto = elegida?.let(imagenes::getOrNull) ?: return
-        antesDeMover = imagenes
+        val (h, i) = ubicar(elegida) ?: return
+        val foto = hojas[h].imagenes[i]
+        antesDeMover = hojas
         cruda = foto
-        val q = aPagina(p)
+        val q = aPagina(p, h)
         if (tirador == GIRAR) giroAgarre = foto.sitio!!.giro - anguloDesde(foto, q)
         else if (tirador != null) agarre = Offset(foto.esquinas[tirador * 2], foto.esquinas[tirador * 2 + 1]) - q
     }
@@ -297,30 +513,31 @@ class EditorTinta(nota: Nota, private val otrasNotas: Int) {
     private fun anguloDesde(foto: ImagenNota, q: Offset): Float = atan2(q.y - foto.sitio!!.y, q.x - foto.sitio.x) * 180 / PI.toFloat()
 
     fun transformarFoto(pan: Offset, zoom: Float, grados: Float, centro: Offset) {
-        val c = aPagina(centro)
+        val c = aPagina(centro, ubicar(elegida)?.first ?: return)
         ponerFoto((cruda ?: return).transformada(pan.x / escala, pan.y / escala, zoom, grados, c.x, c.y), grados != 0f)
     }
 
     fun tirarDeFoto(tirador: Int, p: Offset) {
         val foto = cruda ?: return
-        val q = aPagina(p)
+        val (h, i) = ubicar(elegida) ?: return
+        val q = aPagina(p, h)
         if (tirador == GIRAR) {
             val s = foto.sitio!!
             ponerFoto(foto.en(s.x, s.y, s.ancho, anguloDesde(foto, q) + giroAgarre), true)
         } else {
             // Siempre desde como estaba al empezar: así no se acumulan errores
-            val inicio = antesDeMover?.getOrNull(elegida ?: return) ?: return
+            val inicio = antesDeMover?.get(h)?.imagenes?.get(i) ?: return
             ponerFoto(inicio.estirada(tirador, q.x + agarre.x, q.y + agarre.y), false)
         }
     }
 
     private var girando = false
     private fun ponerFoto(foto: ImagenNota, gira: Boolean) {
-        val i = elegida ?: return
+        val (h, i) = ubicar(elegida) ?: return
         cruda = foto
         if (gira) girando = true
         val vista = if (girando) foto.enderezada() else foto
-        imagenes = imagenes.toMutableList().also { it[i] = vista }
+        hojas = con(h, hojas[h].con(imagenes = hojas[h].imagenes.toMutableList().also { it[i] = vista.dentroDe(h) }))
     }
 
     fun terminarFoto() {
@@ -328,10 +545,75 @@ class EditorTinta(nota: Nota, private val otrasNotas: Int) {
         antesDeMover = null
         cruda = null
         girando = false
-        if (antes != imagenes) cambiarImagenes(imagenes, antes)
+        if (antes.flatMap { it.imagenes } != imagenes) cambiar(hojas, antes)
+    }
+
+    // ── Notitas ──
+
+    /** Una notita: la página en la que está y su puesto en ella. */
+    data class SitioNotita(val hoja: Int, val i: Int)
+
+    /** La que se toca en [p], con [radio] píxeles de margen. */
+    fun notitaEn(p: Offset, radio: Float): SitioNotita? {
+        if (escala == 0f) return null
+        val h = hojaEn(aMesa(p).y)
+        return hojas[h].notitas.indices.reversed()
+            .map { it to (aPantalla(hojas[h].notitas[it].x, hojas[h].notitas[it].y, h) - p).getDistance() }
+            .filter { it.second <= radio }.minByOrNull { it.second }?.let { SitioNotita(h, it.first) }
+    }
+
+    /** Dónde caen en la pantalla las de las páginas que se ven. */
+    internal fun marcasNotitas(): List<Offset> =
+        if (escala == 0f) emptyList() else (hojaEn(visible.top)..hojaEn(visible.bottom)).flatMap { h -> hojas[h].notitas.map { aPantalla(it.x, it.y, h) } }
+
+    fun textoNotita(s: SitioNotita): String = hojas.getOrNull(s.hoja)?.notitas?.getOrNull(s.i)?.texto.orEmpty()
+
+    /** Dónde iría una notita nueva puesta en [p]; null fuera de las páginas. */
+    fun sitioNotita(p: Offset): Pair<Int, Offset>? {
+        if (escala == 0f || ilegible) return null
+        val h = hojaEn(aMesa(p).y)
+        val q = aPagina(p, h)
+        return if (q.x in 0f..ANCHO_PAGINA && q.y in 0f..hojas[h].alto - 1f) h to q else null
+    }
+
+    fun ponerNotita(hoja: Int, donde: Offset, texto: String) {
+        val h = hojas.getOrNull(hoja) ?: return
+        if (texto.isNotBlank()) cambiar(con(hoja, h.con(notitas = h.notitas + Notita(donde.x, donde.y, texto.trim()))))
+    }
+
+    /** Cambia el texto; vacío, la quita. */
+    fun cambiarNotita(s: SitioNotita, texto: String) {
+        val h = hojas.getOrNull(s.hoja) ?: return
+        val antes = h.notitas.getOrNull(s.i) ?: return
+        if (texto.trim() == antes.texto) return
+        cambiar(con(s.hoja, h.con(notitas = if (texto.isBlank()) h.notitas - antes else h.notitas.map { if (it === antes) it.copy(texto = texto.trim()) else it })))
+    }
+
+    private var antesDeNotita: List<HojaAbierta>? = null
+
+    /** Lleva la notita al punto [p], sin sacarla de su página. Un arrastre entero, hasta [soltarNotita], es un solo paso. */
+    fun llevarNotita(s: SitioNotita, p: Offset) {
+        val h = hojas.getOrNull(s.hoja) ?: return
+        val n = h.notitas.getOrNull(s.i) ?: return
+        if (antesDeNotita == null) antesDeNotita = hojas
+        val q = aPagina(p, s.hoja)
+        val nueva = n.copy(x = q.x.coerceIn(0f, ANCHO_PAGINA), y = q.y.coerceIn(0f, h.alto - 1f))
+        hojas = con(s.hoja, h.con(notitas = h.notitas.toMutableList().also { it[s.i] = nueva }))
+    }
+
+    fun soltarNotita() {
+        val antes = antesDeNotita ?: return
+        antesDeNotita = null
+        cambiar(hojas, antes)
     }
 
     // ── Trazo en curso ──
+
+    /** La página en la que se está escribiendo; el trazo no sale de ella. */
+    internal var hojaViva = 0
+        private set
+    /** La punta se ha salido por arriba o por abajo de la página. */
+    private var fuera = false
 
     private val vivos = ArrayList<Float>()
     /** Cambia con cada punto nuevo, para volver a pintar solo el trazo en curso. */
@@ -339,7 +621,7 @@ class EditorTinta(nota: Nota, private val otrasNotas: Int) {
         private set
     internal var enCurso: Herramienta? = null
         private set
-    private var antesDeBorrar: List<TrazoPintado>? = null
+    private var antesDeBorrar: List<HojaAbierta>? = null
     private var ultimoMs = 0L
     private var ultimoCrudo = Offset.Zero
 
@@ -352,21 +634,32 @@ class EditorTinta(nota: Nota, private val otrasNotas: Int) {
         if (ilegible || escala == 0f || (lleno && h != Herramienta.GOMA)) return
         vivos.clear()
         enCurso = h
-        val q = aPagina(p)
+        hojaViva = hojaEn(aMesa(p).y)
+        fuera = false
+        // La goma va por la mesa y borra en todas las páginas; lo demás, en la suya
+        val q = if (h == Herramienta.GOMA) aMesa(p) else enHoja(aPagina(p, hojaViva))
         ultimoCrudo = q
         ultimoMs = ms
         vivos.add(q.x); vivos.add(q.y); vivos.add(presion ?: 0.45f)
         grafitoVivo = if (h == Herramienta.LAPIZ) Grafito(Estuche.grosor(h), Estuche.color(h)).apply { seguir(q.x, q.y, vivos[2]) } else null
         if (h == Herramienta.GOMA) {
-            antesDeBorrar = trazos
+            antesDeBorrar = hojas
             borrar(q, q)
         }
         pulsoVivo++
     }
 
+    /** Un margen de nada por abajo: justo en el borde, al guardarlo parecería de la página siguiente. */
+    private fun enHoja(q: Offset) = q.copy(y = q.y.coerceIn(0f, hojas[hojaViva].alto - 0.5f))
+
     fun seguir(p: Offset, ms: Long, presion: Float?) {
         val h = enCurso ?: return
-        val q = aPagina(p)
+        val libre = if (h == Herramienta.GOMA) aMesa(p) else aPagina(p, hojaViva)
+        val q = if (h == Herramienta.GOMA) libre else enHoja(libre)
+        // Al salirse, el trazo llega hasta el borde y espera ahí a que la punta vuelva
+        val sale = q != libre
+        if (sale && fuera) return
+        fuera = sale
         if (h == Herramienta.GOMA) {
             borrar(ultimoCrudo, q)
             ultimoCrudo = q
@@ -400,7 +693,7 @@ class EditorTinta(nota: Nota, private val otrasNotas: Int) {
         if (h == Herramienta.GOMA) {
             val antes = antesDeBorrar
             antesDeBorrar = null
-            if (antes != null && antes.size != trazos.size) cambiar(trazos, antes)
+            if (antes != null && antes !== hojas) cambiar(hojas, antes)
         } else {
             // El filtro va un poco por detrás: el trazo acaba donde se levantó
             vivos.add(ultimoCrudo.x); vivos.add(ultimoCrudo.y); vivos.add(vivos[vivos.size - 3])
@@ -408,7 +701,8 @@ class EditorTinta(nota: Nota, private val otrasNotas: Int) {
             // sus curvas solo guardan por dónde ha pasado la punta, con el pulso de la mano
             val tolerancia = if (h == Herramienta.LAPIZ) (0.3f / escala).coerceIn(0.05f, 0.4f) else (0.8f / escala).coerceIn(0.15f, 1.2f)
             val t = AjusteCurvas.trazo(h.util!!, Estuche.color(h), Estuche.grosor(h), puntosVivos, tolerancia)
-            cambiar(trazos + TrazoPintado(t))
+            val hoja = hojas[hojaViva]
+            cambiar(con(hojaViva, hoja.con(trazos = hoja.trazos + TrazoPintado(t))))
         }
         vivos.clear()
         grafitoVivo = null
@@ -417,7 +711,7 @@ class EditorTinta(nota: Nota, private val otrasNotas: Int) {
 
     /** Descarta el trazo: era el principio de un gesto con dos dedos, o la palma. */
     fun cancelar() {
-        antesDeBorrar?.let { trazos = it }
+        antesDeBorrar?.let { hojas = it }
         antesDeBorrar = null
         enCurso = null
         vivos.clear()
@@ -427,7 +721,10 @@ class EditorTinta(nota: Nota, private val otrasNotas: Int) {
 
     private fun borrar(a: Offset, b: Offset) {
         val r = Estuche.grosor(Herramienta.GOMA) / 2
-        val quedan = trazos.filterNot { it.trazo.toca(a.x, a.y, b.x, b.y, r) }
-        if (quedan.size != trazos.size) trazos = quedan
+        for (i in hojaEn(minOf(a.y, b.y) - r)..hojaEn(maxOf(a.y, b.y) + r)) {
+            val y = arriba(i)
+            val quedan = hojas[i].trazos.filterNot { it.trazo.toca(a.x, a.y - y, b.x, b.y - y, r) }
+            if (quedan.size != hojas[i].trazos.size) hojas = con(i, hojas[i].con(trazos = quedan))
+        }
     }
 }

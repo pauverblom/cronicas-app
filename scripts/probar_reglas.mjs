@@ -15,7 +15,7 @@ const pedir = (ruta, uid, cuerpo, method = cuerpo ? "POST" : "GET") => fetch(BAS
     method, headers: uid ? { authorization: `Bearer ${token(uid)}` } : {}, body: cuerpo && JSON.stringify(cuerpo)
 });
 
-const valor = (v) => v === null ? { nullValue: null } : typeof v === "boolean" ? { booleanValue: v }
+const valor = (v) => v === null ? { nullValue: null } : Buffer.isBuffer(v) ? { bytesValue: v.toString("base64") } : typeof v === "boolean" ? { booleanValue: v }
     : typeof v === "object" ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, valor(x)])) } }
     : typeof v === "number" ? { integerValue: String(v) } : { stringValue: v };
 const escritura = ([op, ruta, datos]) => {
@@ -163,6 +163,28 @@ await no("los demás no", escribe("ana", ["pone", `campanas/${C}/imagenes/i2`, i
 await si("los jugadores las reciben", lista("ana", `/campanas/${C}`, "imagenes"));
 await no("solo quien dirige borra la campaña", escribe("ana", ["borra", `campanas/${C}`]));
 await si("quien dirige la borra", escribe("dm", ["borra", `campanas/${C}`]));
+
+// Lo de cada cuenta es solo suyo
+const mio = (ruta) => `cuentas/ana/${ruta}`;
+const documento = { texto: "{}", actualizado: HORA };
+await si("ana guarda un documento", escribe("ana", ["pone", mio("documentos/doc-1"), documento]));
+await si("y lo lista", lista("ana", "/cuentas/ana", "documentos"));
+await si("y lo borra", escribe("ana", ["borra", mio("documentos/doc-1")]));
+await no("eva no lo lee", lee("eva", mio("documentos/doc-1")));
+await no("ni lo lista", lista("eva", "/cuentas/ana", "documentos"));
+await no("ni lo escribe", escribe("eva", ["pone", mio("documentos/doc-2"), documento]));
+await no("sin cuenta no", lee(null, mio("documentos/doc-1")));
+await no("ni campos de más", escribe("ana", ["pone", mio("documentos/doc-2"), { ...documento, otro: 1 }]));
+const trozo = { datos: Buffer.from("trozo") };
+await si("ana sube un trozo de un PDF", escribe("ana", ["pone", mio(`pdf/${H}/partes/0`), trozo]));
+await si("y el PDF", escribe("ana", ["pone", mio(`pdf/${H}`), { tamano: 5, partes: 1, creado: HORA }]));
+await si("y lo baja", lee("ana", mio(`pdf/${H}/partes/0`)));
+await no("eva no lo baja", lee("eva", mio(`pdf/${H}/partes/0`)));
+await no("ni lo cambia", escribe("eva", ["pone", mio(`pdf/${H}/partes/0`), trozo]));
+await no("un PDF enorme no", escribe("ana", ["pone", mio(`pdf/${H}`), { tamano: 104857601, partes: 1, creado: HORA }]));
+await no("ni más trozos de la cuenta", escribe("ana", ["pone", mio(`pdf/${H}/partes/120`), trozo]));
+await si("ana sube una foto", escribe("ana", ["pone", mio(`imagenes/${H}`), { imagen: "AA" }]));
+await no("eva no la ve", lee("eva", mio(`imagenes/${H}`)));
 
 // La crónica es de todos
 const relato = (uid, mas = {}) => ({

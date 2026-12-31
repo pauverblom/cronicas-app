@@ -21,6 +21,9 @@ val compartidos = listOf(
     "data/Modelo.kt",
     "data/Tinta.kt",
     "data/ImagenesNota.kt",
+    "data/Cuaderno.kt",
+    "data/documento/Documentos.kt",
+    "data/documento/SincronizadorDocumentos.kt",
     "data/campana/Ambiente.kt",
     "data/campana/Campanas.kt",
     "data/cronica/Cronica.kt",
@@ -70,7 +73,19 @@ val copiarRecursos by tasks.registering(Sync::class) {
 
 // Ilustraciones del reglamento y teselas del mapa: archivos estáticos junto a la página, y su lista como código
 val ilustraciones = rootProject.file("app/src/main/assets/ilustraciones")
+// Lo que abre los PDF (pdf.js, de Mozilla): solo se baja al usar un PDF. La versión «legacy» vale para más navegadores
+val pdfJs by configurations.creating { isTransitive = false }
+dependencies { pdfJs(libs.pdfjs) }
 val copiarEstaticos by tasks.registering(Sync::class) {
+    from({ zipTree(pdfJs.singleFile) }) {
+        include("**/legacy/build/pdf.min.mjs", "**/legacy/build/pdf.worker.min.mjs", "**/wasm/*", "**/iccs/*", "**/standard_fonts/*", "**/cmaps/*")
+        exclude("**/wasm/quickjs*")
+        eachFile {
+            val r = relativePath.segments.dropWhile { it != "legacy" && it != "wasm" && it != "iccs" && it != "standard_fonts" && it != "cmaps" }
+            relativePath = RelativePath(true, "pdfjs", *(if (r.first() == "legacy") r.takeLast(1) else r).toTypedArray())
+        }
+        includeEmptyDirs = false
+    }
     from(ilustraciones) { into("ilustraciones") }
     from(rootProject.file("app/src/main/assets/mapa")) { into("mapa") }
     into(layout.buildDirectory.dir("estaticos"))

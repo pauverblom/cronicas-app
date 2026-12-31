@@ -40,6 +40,7 @@ import io.github.pauverblom.cronicas.data.nuevoUidNota
 import io.github.pauverblom.cronicas.ui.RutaHoja
 import io.github.pauverblom.cronicas.ui.tinta.EditorTinta
 import io.github.pauverblom.cronicas.ui.tinta.Estuche
+import io.github.pauverblom.cronicas.ui.tinta.recordarEstuche
 import io.github.pauverblom.cronicas.ui.tinta.Herramienta
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -297,13 +298,7 @@ class HojaViewModel(app: Application, savedState: SavedStateHandle) : AndroidVie
 
     init {
         // La paleta y los grosores del lienzo: se leen al abrir la ficha y se guardan poco después de cada cambio
-        lanzar {
-            Estuche.leer(ajustesRepo.estuche.first())
-            snapshotFlow { Estuche.escribir() }.drop(1).collectLatest {
-                delay(400)
-                ajustesRepo.setEstuche(it)
-            }
-        }
+        lanzar { recordarEstuche(ajustesRepo) }
     }
 
     /** La nota abierta en el lienzo, si hay una. */
@@ -317,7 +312,7 @@ class HojaViewModel(app: Application, savedState: SavedStateHandle) : AndroidVie
         val otras = ui.value?.notas.orEmpty().filter { it.id != n.id }.sumOf { it.trazos.length }
         // Una imagen se abre para mirarla: el dedo mueve hasta que se elija con qué escribir
         if (nota.imagenes.isNotEmpty() && nota.trazos.isEmpty()) Estuche.herramienta = Herramienta.MANO
-        else if (Estuche.herramienta == Herramienta.FOTO) Estuche.herramienta = Estuche.ultima
+        else if (Estuche.herramienta == Herramienta.FOTO || Estuche.herramienta == Herramienta.NOTITA) Estuche.herramienta = Estuche.ultima
         else if (Estuche.herramienta == Herramienta.MANO) Estuche.herramienta = Estuche.ultima
         lienzo = EditorTinta(nota, otras)
     }

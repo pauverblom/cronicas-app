@@ -16,6 +16,10 @@ import io.github.pauverblom.cronicas.data.cronica.Cronica
 import io.github.pauverblom.cronicas.data.cronica.GuardadoCronica
 import io.github.pauverblom.cronicas.data.cronica.NubeCronicaFirestore
 import io.github.pauverblom.cronicas.data.cuenta.Cuenta
+import io.github.pauverblom.cronicas.data.documento.AlmacenDocumentos
+import io.github.pauverblom.cronicas.data.documento.Documentos
+import io.github.pauverblom.cronicas.data.documento.NubeDocumentosFirestore
+import io.github.pauverblom.cronicas.data.documento.SincronizadorDocumentos
 import io.github.pauverblom.cronicas.data.cuenta.NubeCuentaFirebase
 import io.github.pauverblom.cronicas.data.sync.Sincronizador
 import io.github.pauverblom.cronicas.ui.foto.Retratos
@@ -50,6 +54,12 @@ class CronicasApp : Application() {
     lateinit var cuenta: Cuenta
         private set
 
+    lateinit var almacenDocumentos: AlmacenDocumentos
+        private set
+
+    lateinit var sincronizadorDocumentos: SincronizadorDocumentos
+        private set
+
     val cronica by lazy {
         val prefs = getSharedPreferences("cronica", MODE_PRIVATE)
         Cronica(object : GuardadoCronica {
@@ -76,9 +86,16 @@ class CronicasApp : Application() {
         imagenes = AlmacenImagenes(File(filesDir, "imagenes"))
         sincronizador = Sincronizador(this, repository, Retratos.directorio(this), imagenes)
         sincronizador.iniciar()
-        campanas = Campanas(repository, imagenes, NubeCampanasFirestore(this), sincronizador, CampanasGuardadas(this), appScope)
+        almacenDocumentos = AlmacenDocumentos(this, File(filesDir, "documentos"))
+        val documentos = Documentos(almacenDocumentos)
+        campanas = Campanas(repository, imagenes, NubeCampanasFirestore(this), sincronizador, CampanasGuardadas(this), appScope, documentos::imagenesEnUso)
         campanas.iniciar()
-        cuenta = Cuenta(repository, NubeCuentaFirebase(this), sincronizador, campanas, appScope)
+        val nubeCuenta = NubeCuentaFirebase(this)
+        sincronizadorDocumentos = SincronizadorDocumentos(
+            documentos, almacenDocumentos, NubeDocumentosFirestore(this, almacenDocumentos), imagenes, nubeCuenta.sesion, appScope
+        )
+        cuenta = Cuenta(repository, nubeCuenta, sincronizador, campanas, appScope, sincronizadorDocumentos)
+        sincronizadorDocumentos.iniciar()
         cuenta.iniciar()
         actualizador = Actualizador(this)
         appScope.launch {

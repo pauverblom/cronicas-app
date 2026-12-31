@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import kotlinx.coroutines.Dispatchers
+import io.github.pauverblom.cronicas.data.documento.ArchivoPdf
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
@@ -89,6 +90,10 @@ fun rememberAbrirArchivo(tipos: Array<String>, onElegido: (Archivo) -> Unit): ()
     }
     return { launcher.launch(tipos) }
 }
+
+/** Pide un PDF, que se lee al importarlo. */
+@Composable
+fun rememberAbrirPdf(onElegido: (ArchivoPdf) -> Unit): () -> Unit = rememberAbrirArchivo(arrayOf("application/pdf"), onElegido)
 
 /** Pide una foto de la galería. */
 @Composable

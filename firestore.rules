@@ -135,6 +135,44 @@ service cloud.firestore {
       }
     }
 
+    // Lo que es solo de una cuenta: los documentos de quien dirige (texto vacío: borrado), sus PDF a trozos y sus fotos.
+    match /cuentas/{uid} {
+      function yo() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function esHash(h) {
+        return h.matches('^[0-9a-f]{64}$');
+      }
+      match /documentos/{clave} {
+        allow read, delete: if yo();
+        allow create, update: if yo()
+          && clave.size() <= 100
+          && request.resource.data.keys().hasOnly(['texto', 'actualizado'])
+          && request.resource.data.texto is string
+          && request.resource.data.actualizado == request.time;
+      }
+      match /pdf/{hash} {
+        allow read, delete: if yo();
+        allow create, update: if yo() && esHash(hash)
+          && request.resource.data.keys().hasOnly(['tamano', 'partes', 'creado'])
+          && request.resource.data.tamano is int && request.resource.data.tamano <= 104857600
+          && request.resource.data.partes is int && request.resource.data.partes <= 120
+          && request.resource.data.creado == request.time;
+        match /partes/{n} {
+          allow read, delete: if yo();
+          allow create, update: if yo() && esHash(hash) && n.matches('^[0-9]{1,2}$|^1[01][0-9]$')
+            && request.resource.data.keys().hasOnly(['datos'])
+            && request.resource.data.datos is bytes;
+        }
+      }
+      match /imagenes/{hash} {
+        allow read, delete: if yo();
+        allow create, update: if yo() && esHash(hash)
+          && request.resource.data.keys().hasOnly(['imagen'])
+          && request.resource.data.imagen is string;
+      }
+    }
+
     // La crónica: un solo diario para todo el mundo. Cualquiera que entre en la app lee, añade, cambia y borra. Borrar es
     // marcar «borrado»: el texto sigue aquí, por si hay que recuperarlo. «editor» dice quién hizo el último cambio.
     function firmado() {

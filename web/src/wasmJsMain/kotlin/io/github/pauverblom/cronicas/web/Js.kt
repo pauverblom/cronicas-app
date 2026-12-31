@@ -114,6 +114,55 @@ object ImagenesDb {
     suspend fun borrar(hash: String) { jsImagenBorrar(hash).await<JsAny?>() }
 }
 
+// ── Los documentos y sus PDF en IndexedDB (documentos.js) ──
+
+@JsFun("(k) => window.cronicasDocumentos.leer(k)")
+private external fun jsDocLeer(clave: String): Promise<JsString?>
+
+@JsFun("(k, t) => window.cronicasDocumentos.guardar(k, t)")
+private external fun jsDocGuardar(clave: String, texto: String): Promise<JsAny?>
+
+@JsFun("(k) => window.cronicasDocumentos.borrar(k)")
+private external fun jsDocBorrar(clave: String): Promise<JsAny?>
+
+@JsFun("() => window.cronicasDocumentos.claves()")
+private external fun jsDocClaves(): Promise<JsString>
+
+@JsFun("(l) => window.cronicasDocumentos.limpiarPdf(l)")
+private external fun jsPdfLimpiar(enUso: String): Promise<JsAny?>
+
+@JsFun("() => window.cronicasDocumentos.elegirPdf()")
+private external fun jsPdfElegir(): Promise<JsString?>
+
+@JsFun("(c) => window.cronicasDocumentos.importarPdf(c)")
+private external fun jsPdfImportar(clave: Int): Promise<JsString?>
+
+@JsFun("(h, n, a) => window.cronicasDocumentos.paginaPdf(h, n, a)")
+private external fun jsPdfPagina(hash: String, numero: Int, ancho: Int): Promise<JsString?>
+
+@JsFun("(h) => window.cronicasDocumentos.tamanoPdf(h)")
+private external fun jsPdfTamano(hash: String): Promise<JsNumber?>
+
+object DocumentosDb {
+    suspend fun tamanoPdf(hash: String): Long? = jsPdfTamano(hash).await<JsNumber?>()?.toDouble()?.toLong()
+    suspend fun leer(clave: String): String? = jsDocLeer(clave).await<JsString?>()?.toString()
+    suspend fun guardar(clave: String, texto: String) { jsDocGuardar(clave, texto).await<JsAny?>() }
+    suspend fun borrar(clave: String) { jsDocBorrar(clave).await<JsAny?>() }
+    /** JSON con la lista de claves. */
+    suspend fun claves(): String = jsDocClaves().await<JsString>().toString()
+    /** [enUso]: JSON con la lista de hashes que se quedan. */
+    suspend fun limpiarPdf(enUso: String) { jsPdfLimpiar(enUso).await<JsAny?>() }
+    /** Como [elegirArchivo], pero el PDF se queda en JavaScript: JSON {"nombre", "clave"}. */
+    fun elegirPdf(): suspend () -> String? {
+        val promesa = jsPdfElegir()
+        return { promesa.await<JsString?>()?.toString() }
+    }
+    /** JSON {"hash", "medidas": [[ancho, alto]...]}, o null si no se puede abrir. */
+    suspend fun importarPdf(clave: Int): String? = jsPdfImportar(clave).await<JsString?>()?.toString()
+    /** La página en JPEG y en base64, o null. */
+    suspend fun paginaPdf(hash: String, numero: Int, ancho: Int): String? = jsPdfPagina(hash, numero, ancho).await<JsString?>()?.toString()
+}
+
 // ── Firebase (nube.js) ──
 
 @JsFun("() => window.cronicasNubeLista")
@@ -221,6 +270,41 @@ private external fun jsNubeBorrarRelato(id: String): Promise<JsAny?>
 private external fun jsNubeLeerConfirmada(codigo: String): Promise<JsString?>
 
 /** La API de Firestore de nube.js. Solo existe si hay configuración de Firebase y el SDK ha cargado. */
+// Lo de la cuenta: documentos, PDF y fotos
+@JsFun("(k, t) => window.cronicasNube.escribirDocumento(k, t)")
+private external fun jsNubeEscribirDocumento(clave: String, texto: String): Promise<JsAny?>
+@JsFun("(k) => window.cronicasNube.borrarDocumento(k)")
+private external fun jsNubeBorrarDocumento(clave: String): Promise<JsAny?>
+@JsFun("(d, cb, f) => window.cronicasNube.escucharDocumentos(d, cb, f)")
+private external fun jsNubeEscucharDocumentos(desde: Double, cb: (String) -> Unit, alFallar: (String) -> Unit): Int
+@JsFun("() => window.cronicasNube.pdfs()")
+private external fun jsNubePdfs(): Promise<JsString>
+@JsFun("(h, a) => window.cronicasNube.subirPdf(h, a)")
+private external fun jsNubeSubirPdf(hash: String, avance: (Float) -> Unit): Promise<JsAny?>
+@JsFun("(h, a) => window.cronicasNube.bajarPdf(h, a)")
+private external fun jsNubeBajarPdf(hash: String, avance: (Float) -> Unit): Promise<JsBoolean>
+@JsFun("(h) => window.cronicasNube.borrarPdf(h)")
+private external fun jsNubeBorrarPdf(hash: String): Promise<JsAny?>
+@JsFun("(h, i) => window.cronicasNube.subirImagenCuenta(h, i)")
+private external fun jsNubeSubirImagenCuenta(hash: String, imagen: String): Promise<JsAny?>
+@JsFun("(h) => window.cronicasNube.bajarImagenCuenta(h)")
+private external fun jsNubeBajarImagenCuenta(hash: String): Promise<JsString?>
+
+/** Lo que es solo de la cuenta con la que se ha entrado: `cuentas/{uid}`. */
+object NubeMia {
+    suspend fun escribir(clave: String, texto: String) { jsNubeEscribirDocumento(clave, texto).await<JsAny?>() }
+    suspend fun borrar(clave: String) { jsNubeBorrarDocumento(clave).await<JsAny?>() }
+    /** [cb] recibe un JSON con la lista de cambios. Se deja con [Nube.dejar]. */
+    fun escuchar(desde: Long, cb: (String) -> Unit, alFallar: (String) -> Unit): Int = jsNubeEscucharDocumentos(desde.toDouble(), cb, alFallar)
+    /** JSON hash → bytes. */
+    suspend fun pdfs(): String = jsNubePdfs().await<JsString>().toString()
+    suspend fun subirPdf(hash: String, avance: (Float) -> Unit) { jsNubeSubirPdf(hash, avance).await<JsAny?>() }
+    suspend fun bajarPdf(hash: String, avance: (Float) -> Unit): Boolean = jsNubeBajarPdf(hash, avance).await<JsBoolean>().toBoolean()
+    suspend fun borrarPdf(hash: String) { jsNubeBorrarPdf(hash).await<JsAny?>() }
+    suspend fun subirImagen(hash: String, imagen: String) { jsNubeSubirImagenCuenta(hash, imagen).await<JsAny?>() }
+    suspend fun bajarImagen(hash: String): String? = jsNubeBajarImagenCuenta(hash).await<JsString?>()?.toString()
+}
+
 object Nube {
     /** Espera a nube.js (como mucho 15 s, por si el SDK no se puede descargar). */
     suspend fun disponible(): Boolean = withTimeoutOrNull(15_000) { jsNubeLista().await<JsAny?>() } != null

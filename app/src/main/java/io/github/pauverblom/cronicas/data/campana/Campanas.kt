@@ -160,7 +160,9 @@ class Campanas(
     private val nube: NubeCampanas,
     private val fichas: FichasSincronizadas,
     private val guardado: GuardadoCampanas,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    /** Las que usa algo que no es una nota: tampoco se pueden borrar. */
+    private val otrasImagenes: suspend () -> Set<String> = { emptySet() }
 ) {
     val disponible: Boolean get() = nube.disponible
 
@@ -204,7 +206,7 @@ class Campanas(
     /** Se llama una vez, al iniciar la app. */
     fun iniciar() {
         // Aún no se está recibiendo nada: ninguna imagen puede estar guardada y sin su nota
-        scope.launch { runCatching { almacen.limpiar(repo.imagenesEnUso()) } }
+        scope.launch { runCatching { almacen.limpiar(repo.imagenesEnUso() + otrasImagenes()) } }
     }
 
     /** Los personajes propios que la nube ya reconoce como de la cuenta. Antes no se toca nada de ellos. */

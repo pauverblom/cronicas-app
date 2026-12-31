@@ -95,6 +95,7 @@ fun CampanaScreen(codigo: String, ajustes: AjustesApp, onVolver: () -> Unit, onA
     var fallo by remember { mutableStateOf(false) }
     val enviadas by remember(codigo) { vm.enviadas(codigo) { fallo = true } }.collectAsState(null)
 
+    val documentos by remember(codigo) { vm.documentos(codigo) }.collectAsState(null)
     var menu by remember { mutableStateOf(false) }
     var editando by remember { mutableStateOf(false) }
     var borrando by remember { mutableStateOf(false) }
@@ -196,6 +197,8 @@ fun CampanaScreen(codigo: String, ajustes: AjustesApp, onVolver: () -> Unit, onA
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         item(key = "codigo") { panelCodigo() }
+                        item(key = "titulo_pdf") { Titulo("PDF", documentos?.size) }
+                        item(key = "pdf") { PanelPdf(codigo, vm) }
                         item(key = "titulo_imagenes") { Titulo("Imágenes enviadas", enviadas?.size) }
                         if (sinImagenes != null) item(key = "sin_imagenes") { avisoImagenes() }
                         else items(imagenes.orEmpty().asReversed(), key = { it.id }) { fila(it) }
@@ -219,6 +222,8 @@ fun CampanaScreen(codigo: String, ajustes: AjustesApp, onVolver: () -> Unit, onA
                 RejillaPersonajes(false, 1) {
                     entera("codigo") { panelCodigo() }
                     tarjetas()
+                    entera("titulo_pdf") { Titulo("PDF", documentos?.size) }
+                    entera("pdf") { PanelPdf(codigo, vm) }
                     entera("titulo_imagenes") { Titulo("Imágenes enviadas", enviadas?.size) }
                     if (sinImagenes != null) entera("sin_imagenes") { avisoImagenes() }
                     else items(imagenes.orEmpty().asReversed(), key = { it.id }) { fila(it) }
@@ -232,6 +237,7 @@ fun CampanaScreen(codigo: String, ajustes: AjustesApp, onVolver: () -> Unit, onA
         )
     }
 
+    DocumentoAbierto(codigo, vm, onAbrir)
     if (rueda) {
         RuedaAmbiente(
             Ambiente.de(campana.ambiente), enCurso = ambientando,
@@ -285,7 +291,7 @@ fun CampanaScreen(codigo: String, ajustes: AjustesApp, onVolver: () -> Unit, onA
     if (borrando) {
         ConfirmarDialog(
             "Borrar campaña",
-            "Se borran «${campana.nombre}» y sus imágenes de la nube, y no se puede deshacer. Los jugadores conservan sus personajes, " +
+            "Se borran «${campana.nombre}», sus imágenes y sus PDF de la nube, y no se puede deshacer. Los jugadores conservan sus personajes, " +
                 "sin campaña, y las imágenes de sus notas.",
             confirmar = "Borrar",
             onDismiss = { borrando = false }

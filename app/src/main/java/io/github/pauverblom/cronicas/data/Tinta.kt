@@ -59,6 +59,17 @@ class Trazo(val util: Util, val color: Int, val grosor: Float, val curva: FloatA
         salida.toFloatArray()
     }
 
+    /** De qué altura a qué altura pasa la punta, sin contar el grosor. */
+    val recorrido: ClosedFloatingPointRange<Float> by lazy {
+        var a = Float.MAX_VALUE; var b = -Float.MAX_VALUE
+        for (i in puntos.indices step 3) { a = minOf(a, puntos[i + 1]); b = maxOf(b, puntos[i + 1]) }
+        a..b
+    }
+
+    /** El mismo trazo, [dy] más abajo. */
+    fun bajado(dy: Float): Trazo =
+        if (dy == 0f) this else Trazo(util, color, grosor, FloatArray(curva.size) { if (it % 2 == 1) curva[it] + dy else curva[it] }, presion)
+
     /** Izquierda, arriba, derecha y abajo, contando el grosor. */
     val limites: FloatArray by lazy {
         var x0 = Float.MAX_VALUE; var y0 = Float.MAX_VALUE; var x1 = -Float.MAX_VALUE; var y1 = -Float.MAX_VALUE
@@ -83,14 +94,23 @@ class Trazo(val util: Util, val color: Int, val grosor: Float, val curva: FloatA
     }
 }
 
-/** Todo lo escrito en una nota. */
-class Tinta(val papel: Papel = Papel.RAYAS, val trazos: List<Trazo> = emptyList()) {
+/** Una marca en la página que, al tocarla, abre un texto. */
+data class Notita(val x: Float, val y: Float, val texto: String)
+
+/**
+ * Todo lo escrito en una nota. Las páginas van una debajo de otra, sin separación: [altos] es lo que mide cada una.
+ * Vacío en las notas de antes de las páginas y en las que caben en una sola (ver Cuaderno.kt).
+ */
+class Tinta(
+    val papel: Papel = Papel.RAYAS, val trazos: List<Trazo> = emptyList(),
+    val altos: List<Float> = emptyList(), val notitas: List<Notita> = emptyList()
+) {
 
     /** Hasta dónde llega lo escrito, hacia abajo. */
     val fondo: Float get() = trazos.maxOfOrNull { it.limites[3] } ?: 0f
 
     /** Como se guarda en [Nota.trazos]; vacío si no hay nada escrito y el papel es el de siempre. */
-    fun codificar(): String = if (trazos.isEmpty() && papel == Papel.RAYAS) "" else CodigoTinta.escribir(this)
+    fun codificar(): String = if (trazos.isEmpty() && papel == Papel.RAYAS && altos.isEmpty() && notitas.isEmpty()) "" else CodigoTinta.escribir(this)
 
     companion object {
         /** Lee lo que da [codificar]. Un texto vacío es una página en blanco; null si no se entiende. */
@@ -102,10 +122,15 @@ class Tinta(val papel: Papel = Papel.RAYAS, val trazos: List<Trazo> = emptyList(
 /**
  * Formato compacto: base64 de una versión, el papel y los trazos. Las coordenadas van en décimas de unidad, cada una
  * como diferencia con la anterior y en tantos bytes como necesite: una letra ocupa unas decenas de bytes.
+ *
+ * Detrás de los trazos van los añadidos, cada uno con su clase y su largo. Las versiones hasta la 1.1.1 dejan de leer al
+ * acabar los trazos: muestran la nota seguida, sin páginas ni notitas, y conservan los añadidos mientras no la cambien.
  */
 @OptIn(ExperimentalEncodingApi::class)
 private object CodigoTinta {
     private const val VERSION = 1
+    private const val ALTOS = 1
+    private const val NOTITAS = 2
 
     fun escribir(t: Tinta): String {
         val s = Bytes()
@@ -128,6 +153,18 @@ private object CodigoTinta {
                 y = ny
             }
             z.presion.forEach { s.byte((it.coerceIn(0f, 1f) * 255).roundToInt()) }
+        }
+        if (t.altos.isNotEmpty()) s.anadido(ALTOS) {
+            entero(t.altos.size)
+            t.altos.forEach { entero((it * 10).roundToInt()) }
+        }
+        if (t.notitas.isNotEmpty()) s.anadido(NOTITAS) {
+            entero(t.notitas.size)
+            for (n in t.notitas) {
+                conSigno((n.x * 10).roundToInt())
+                conSigno((n.y * 10).roundToInt())
+                bytes(n.texto.encodeToByteArray())
+            }
         }
         return Base64.encode(s.fin())
     }
@@ -153,7 +190,17 @@ private object CodigoTinta {
             }
             Trazo(util, color, grosor, curva, FloatArray(curvas + 1) { e.byte() / 255f })
         }
-        return Tinta(papel, trazos)
+        var altos = emptyList<Float>()
+        var notitas = emptyList<Notita>()
+        while (e.queda) {
+            val clase = e.byte()
+            val a = Lector(e.bytes())
+            when (clase) {
+                ALTOS -> altos = List(a.entero()) { a.entero() / 10f }
+                NOTITAS -> notitas = List(a.entero()) { Notita(a.conSigno() / 10f, a.conSigno() / 10f, a.bytes().decodeToString()) }
+            }
+        }
+        return Tinta(papel, trazos, altos, notitas)
     }
 
     private class Bytes {
@@ -175,11 +222,21 @@ private object CodigoTinta {
         }
 
         fun conSigno(v: Int) = entero((v shl 1) xor (v shr 31))
+        fun bytes(b: ByteArray) {
+            entero(b.size)
+            b.forEach { byte(it.toInt()) }
+        }
+        fun anadido(clase: Int, f: Bytes.() -> Unit) {
+            byte(clase)
+            bytes(Bytes().apply(f).fin())
+        }
         fun fin(): ByteArray = datos.copyOf(n)
     }
 
     private class Lector(private val datos: ByteArray) {
         private var i = 0
+        val queda: Boolean get() = i < datos.size
+        fun bytes(): ByteArray = entero().let { n -> datos.copyOfRange(i, i + n).also { i += n } }
         fun byte(): Int = datos[i++].toInt() and 0xFF
 
         fun entero(): Int {

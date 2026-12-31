@@ -31,6 +31,10 @@ import io.github.pauverblom.cronicas.data.campana.NubeCampanasWeb
 import io.github.pauverblom.cronicas.data.cronica.NubeCronicaWeb
 import io.github.pauverblom.cronicas.data.cuenta.Cuenta
 import io.github.pauverblom.cronicas.data.cuenta.NubeCuentaWeb
+import io.github.pauverblom.cronicas.data.documento.AlmacenDocumentos
+import io.github.pauverblom.cronicas.data.documento.Documentos
+import io.github.pauverblom.cronicas.data.documento.NubeDocumentosWeb
+import io.github.pauverblom.cronicas.data.documento.SincronizadorDocumentos
 import io.github.pauverblom.cronicas.data.sync.Sincronizador
 import io.github.pauverblom.cronicas.ui.AppNavigation
 import io.github.pauverblom.cronicas.ui.hud.Noche
@@ -60,7 +64,11 @@ fun main() {
         val imagenes = AlmacenImagenes()
         val nube = Nube.disponible()
         val sincronizador = Sincronizador(almacen, nube, scope, imagenes)
-        val campanas = Campanas(repository, imagenes, NubeCampanasWeb(nube), sincronizador, CampanasGuardadas(), scope)
+        val almacenDocumentos = AlmacenDocumentos()
+        val documentos = Documentos(almacenDocumentos)
+        val campanas = Campanas(repository, imagenes, NubeCampanasWeb(nube), sincronizador, CampanasGuardadas(), scope, documentos::imagenesEnUso)
+        val nubeCuenta = NubeCuentaWeb(nube)
+        val sincronizadorDocumentos = SincronizadorDocumentos(documentos, almacenDocumentos, NubeDocumentosWeb(nube), imagenes, nubeCuenta.sesion, scope)
         val app = CronicasApp(
             repository = repository,
             ajustes = AjustesRepository(),
@@ -68,12 +76,15 @@ fun main() {
             grupos = GruposRepository(),
             imagenes = imagenes,
             campanas = campanas,
-            cuenta = Cuenta(repository, NubeCuentaWeb(nube), sincronizador, campanas, scope),
+            cuenta = Cuenta(repository, nubeCuenta, sincronizador, campanas, scope, sincronizadorDocumentos),
+            almacenDocumentos = almacenDocumentos,
+            sincronizadorDocumentos = sincronizadorDocumentos,
             nubeCronica = NubeCronicaWeb(nube)
         )
         app.sincronizador.iniciar()
         app.campanas.iniciar()
         app.cuenta.iniciar()
+        app.sincronizadorDocumentos.iniciar()
         jsListo()
         // En #app, que deja libre la barra de estado y el indicador de inicio (ver index.html)
         ComposeViewport(document.getElementById("app")!!) {

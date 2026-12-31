@@ -11,6 +11,8 @@ import io.github.pauverblom.cronicas.data.cronica.Cronica
 import io.github.pauverblom.cronicas.data.cronica.GuardadoCronica
 import io.github.pauverblom.cronicas.data.cronica.NubeCronica
 import io.github.pauverblom.cronicas.data.cuenta.Cuenta
+import io.github.pauverblom.cronicas.data.documento.AlmacenDocumentos
+import io.github.pauverblom.cronicas.data.documento.SincronizadorDocumentos
 import io.github.pauverblom.cronicas.data.sync.Sincronizador
 import io.github.pauverblom.cronicas.web.jsGuardarLocal
 import io.github.pauverblom.cronicas.web.jsLeerLocal
@@ -25,6 +27,8 @@ class CronicasApp(
     val imagenes: AlmacenImagenes,
     val campanas: Campanas,
     val cuenta: Cuenta,
+    val almacenDocumentos: AlmacenDocumentos,
+    val sincronizadorDocumentos: SincronizadorDocumentos,
     nubeCronica: NubeCronica,
     val actualizador: Actualizador = Actualizador()
 ) : Application() {

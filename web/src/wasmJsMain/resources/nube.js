@@ -19,6 +19,9 @@ async function iniciar() {
     const personajesCampana = (codigo) => fs.collection(db, "campanas", codigo, "personajes");
     const relatos = fs.collection(db, "relatos");
     const mapaCronica = fs.doc(db, "cronica", "mapa");
+    // Lo que es solo de la cuenta: cuentas/{uid}
+    const mio = (...ruta) => fs.doc(db, "cuentas", yo(), ...ruta);
+    const PARTE = 900000;
     const yo = () => auth.currentUser?.uid ?? null;
     const campana = (s) => ({
         codigo: s.id, nombre: s.get("nombre") ?? "", icono: s.get("icono") ?? "", color: s.get("color") ?? null, imagen: s.get("imagen") ?? null,
@@ -202,6 +205,61 @@ async function iniciar() {
             ));
             return id;
         },
+
+        // ── Documentos y PDF de la cuenta (data/documento): lo mismo que NubeDocumentosFirestore.kt ──
+        escribirDocumento: async (clave, texto) => { await fs.setDoc(mio("documentos", clave), { texto, actualizado: fs.serverTimestamp() }); return true; },
+        borrarDocumento: async (clave) => { await fs.deleteDoc(mio("documentos", clave)); return true; },
+        escucharDocumentos: (desde, cb, alFallar) => {
+            const id = ++siguiente;
+            const hora = new fs.Timestamp(Math.floor(desde / 1e6), (desde % 1e6) * 1000);
+            const q = fs.query(fs.collection(db, "cuentas", yo(), "documentos"), fs.where("actualizado", ">", hora), fs.orderBy("actualizado"));
+            escuchas.set(id, fs.onSnapshot(q, (s) => {
+                cb(JSON.stringify(s.docChanges().filter((c) => c.type !== "removed" && !c.doc.metadata.hasPendingWrites).map((c) => {
+                    const t = c.doc.get("actualizado");
+                    return { clave: c.doc.id, texto: c.doc.get("texto") ?? "", hora: t ? t.seconds * 1e6 + Math.floor(t.nanoseconds / 1000) : 0 };
+                })));
+            }, (e) => alFallar(String(e))));
+            return id;
+        },
+        pdfs: async () => {
+            const s = await fs.getDocsFromServer(fs.collection(db, "cuentas", yo(), "pdf"));
+            return JSON.stringify(Object.fromEntries(s.docs.map((d) => [d.id, d.get("tamano") ?? 0])));
+        },
+        subirPdf: async (hash, avance) => {
+            const pdf = await window.cronicasDocumentos.leerPdf(hash);
+            const partes = Math.ceil(pdf.size / PARTE);
+            for (let n = 0; n < partes; n++) {
+                const trozo = new Uint8Array(await pdf.slice(n * PARTE, (n + 1) * PARTE).arrayBuffer());
+                await fs.setDoc(mio("pdf", hash, "partes", String(n)), { datos: fs.Bytes.fromUint8Array(trozo) });
+                avance((n + 1) / partes);
+            }
+            // Al final: mientras no está, para los demás el PDF no ha llegado
+            await fs.setDoc(mio("pdf", hash), { tamano: pdf.size, partes, creado: fs.serverTimestamp() });
+            return true;
+        },
+        bajarPdf: async (hash, avance) => {
+            const cabecera = await fs.getDocFromServer(mio("pdf", hash));
+            if (!cabecera.exists()) return false;
+            const partes = cabecera.get("partes"), trozos = [];
+            for (let n = 0; n < partes; n++) {
+                trozos.push((await fs.getDocFromServer(mio("pdf", hash, "partes", String(n)))).get("datos").toUint8Array());
+                avance((n + 1) / partes);
+            }
+            const pdf = new Blob(trozos, { type: "application/pdf" });
+            const suma = new Uint8Array(await crypto.subtle.digest("SHA-256", await pdf.arrayBuffer()));
+            if (Array.from(suma, (b) => b.toString(16).padStart(2, "0")).join("") !== hash) throw new Error("El PDF no ha llegado entero");
+            await window.cronicasDocumentos.guardarPdf(hash, pdf);
+            return true;
+        },
+        borrarPdf: async (hash) => {
+            const cabecera = await fs.getDocFromServer(mio("pdf", hash));
+            if (!cabecera.exists()) return true;
+            for (let n = 0; n < cabecera.get("partes"); n++) await fs.deleteDoc(mio("pdf", hash, "partes", String(n)));
+            await fs.deleteDoc(mio("pdf", hash));
+            return true;
+        },
+        subirImagenCuenta: async (hash, imagen) => { await fs.setDoc(mio("imagenes", hash), { imagen }); return true; },
+        bajarImagenCuenta: async (hash) => (await fs.getDoc(mio("imagenes", hash))).get("imagen") ?? null,
 
         // ── Crónica (data/cronica/Cronica.kt): los mismos documentos que NubeCronicaFirestore.kt ──
         escucharCronica: (cb, alFallar) => {

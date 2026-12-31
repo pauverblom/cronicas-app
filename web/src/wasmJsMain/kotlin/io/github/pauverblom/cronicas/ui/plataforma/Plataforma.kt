@@ -70,6 +70,8 @@ import io.github.pauverblom.cronicas.ui.foto.AlmacenRetratos
 import io.github.pauverblom.cronicas.web.aBase64
 import io.github.pauverblom.cronicas.web.deBase64
 import io.github.pauverblom.cronicas.web.elegirArchivo
+import io.github.pauverblom.cronicas.web.DocumentosDb
+import io.github.pauverblom.cronicas.data.documento.ArchivoPdf
 import io.github.pauverblom.cronicas.web.jsAhora
 import io.github.pauverblom.cronicas.web.jsAzar
 import io.github.pauverblom.cronicas.web.jsAnimaciones
@@ -135,6 +137,16 @@ fun rememberAbrirArchivo(tipos: Array<String>, onElegido: (Archivo) -> Unit): ()
             val a = json.decodeFromString(ArchivoJs.serializer(), elegido)
             onElegido(Archivo(a.nombre, deBase64(a.base64), a.mime))
         }
+    }
+}
+
+/** Pide un PDF, que se lee al importarlo. */
+@Composable
+fun rememberAbrirPdf(onElegido: (ArchivoPdf) -> Unit): () -> Unit {
+    val scope = rememberCoroutineScope()
+    return {
+        val esperar = DocumentosDb.elegirPdf()
+        scope.launch { esperar()?.let { onElegido(json.decodeFromString(ArchivoPdf.serializer(), it)) } }
     }
 }
 
