@@ -14,6 +14,10 @@ private external fun jsElegirArchivo(accept: String): Promise<JsString?>
 @JsFun("(nombre, mime, base64) => window.cronicasDescargar(nombre, mime, base64)")
 external fun jsDescargar(nombre: String, mime: String, base64: String)
 
+/** False si no hay menú de compartir y se ha copiado. */
+@JsFun("(texto) => { if (navigator.share) { navigator.share({ text: texto }).catch(() => {}); return true; } navigator.clipboard?.writeText(texto); return false; }")
+external fun jsCompartir(texto: String): Boolean
+
 @JsFun("(base64) => window.cronicasProcesarRetrato(base64)")
 private external fun jsProcesarRetrato(base64: String): Promise<JsString?>
 

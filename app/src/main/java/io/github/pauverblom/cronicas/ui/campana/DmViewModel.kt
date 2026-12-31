@@ -25,7 +25,20 @@ import io.github.pauverblom.cronicas.data.Nota
 import io.github.pauverblom.cronicas.data.Papel
 import io.github.pauverblom.cronicas.data.Personaje
 import io.github.pauverblom.cronicas.data.documento.ArchivoPdf
+import androidx.compose.runtime.mutableStateMapOf
 import io.github.pauverblom.cronicas.data.documento.Documento
+import io.github.pauverblom.cronicas.data.documento.ElementoDm
+import io.github.pauverblom.cronicas.data.documento.EnEscena
+import io.github.pauverblom.cronicas.data.documento.FichaMapa
+import io.github.pauverblom.cronicas.data.documento.ImagenPreparada
+import io.github.pauverblom.cronicas.data.documento.MesaDm
+import io.github.pauverblom.cronicas.data.documento.Monstruo
+import io.github.pauverblom.cronicas.data.documento.VistaDm
+import io.github.pauverblom.cronicas.data.documento.nombreCopia
+import io.github.pauverblom.cronicas.data.documento.notasDe
+import io.github.pauverblom.cronicas.ui.plataforma.formatoFechaHora
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import io.github.pauverblom.cronicas.data.nuevoUidNota
 import io.github.pauverblom.cronicas.rules.Hoja
 import io.github.pauverblom.cronicas.rules.HojaDerivada
@@ -37,6 +50,7 @@ import io.github.pauverblom.cronicas.ui.tinta.HojaAbierta
 import io.github.pauverblom.cronicas.ui.tinta.recordarEstuche
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -62,12 +76,11 @@ class DmViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { recordarEstuche(ajustes) }
         viewModelScope.launch {
             documentos.llegadas.collect { id ->
-                val e = lienzo
+                val a = abiertos[id]
                 val d = documento(id)
-                if (e != null && d != null && abierto == id) {
-                    val hojas = abrirHojas(d)
-                    if (lienzo === e) e.recibir(d.titulo, papelDe(d), hojas)
-                    sincronizador.traer(d)
+                if (a != null && d != null) {
+                    a.editor.recibir(d.titulo, papelDe(d), abrirHojas(d))
+                    traerPdf(a)
                 }
             }
         }
@@ -78,7 +91,10 @@ class DmViewModel(app: Application) : AndroidViewModel(app) {
     /** Las imágenes de la campaña; [onError] si no se pueden leer. */
     fun enviadas(codigo: String, onError: () -> Unit): Flow<List<ImagenCampana>> = campanas.enviadas(codigo).catch { onError() }
 
-    fun borrar(codigo: String, onFin: (Boolean) -> Unit) = hacer(onFin) { campanas.borrar(codigo); documentos.borrarDe(codigo) }
+    fun borrar(codigo: String, onFin: (Boolean) -> Unit) = hacer(onFin) {
+        // Al borrarse se cierra esta pantalla: lo demás se borra igual
+        withContext(NonCancellable) { campanas.borrar(codigo); documentos.borrarDe(codigo) }
+    }
 
     fun ambientar(codigo: String, ambiente: Ambiente?, onFin: (Boolean) -> Unit) = hacer(onFin) { campanas.ambientar(codigo, ambiente) }
 
@@ -104,21 +120,121 @@ class DmViewModel(app: Application) : AndroidViewModel(app) {
     fun anadirPdf(codigo: String, archivo: ArchivoPdf, onFin: (Boolean) -> Unit) = hacer(onFin) {
         val pdf = checkNotNull(pdfs.importar(archivo))
         val nombre = pdfs.nombre(archivo)
-        documentos.crear(codigo, if (nombre.endsWith(".pdf", ignoreCase = true)) nombre.dropLast(4) else nombre, pdf, ahora())
+        val d = documentos.crear(codigo, if (nombre.endsWith(".pdf", ignoreCase = true)) nombre.dropLast(4) else nombre, pdf, ahora())
+        activar(d.id)
     }
 
-    fun borrarDocumento(d: Documento) = viewModelScope.launch { documentos.borrar(d.id) }
+    fun borrarDocumento(d: Documento) = viewModelScope.launch {
+        // Antes de borrarlo: cerrar la pestaña lo guardaría
+        abiertos.remove(d.id)
+        documentos.borrar(d.id)
+        // Lo que llevaba a sus páginas ya no lleva a ninguna parte
+        val codigo = campana ?: return@launch
+        documentos.ponerDm(codigo, quitar = documentos.mesa(codigo).first().indice.filter { it.documento == d.id }.map { it.id })
+    }
 
-    /** El documento abierto en el lienzo, si hay uno. */
-    var lienzo by mutableStateOf<EditorTinta?>(null)
+    // ── Lo abierto ──
+
+    /** Un documento en una pestaña. */
+    class Abierto internal constructor(val id: String, val editor: EditorTinta) {
+        /** Se está mirando si hay que traer su PDF. */
+        var trayendo by mutableStateOf(false)
+            internal set
+        /** No está aquí, y no se ha podido traer. */
+        var faltaPdf by mutableStateOf(false)
+            internal set
+    }
+
+    private var campana: String? = null
+
+    /** Las pestañas y los paneles fijados; null mientras se leen. */
+    var vista by mutableStateOf<VistaDm?>(null)
         private set
-    private var abierto: String? = null
-    /** Se está mirando si hay que traer el PDF de lo que hay abierto. */
-    var trayendo by mutableStateOf(false)
+
+    /** Los documentos de las pestañas que ya se han leído, por su id. */
+    private val abiertos = mutableStateMapOf<String, Abierto>()
+
+    val abierto: Abierto? get() = vista?.activa?.let { abiertos[it] }
+
+    /** La página por la que va [d], desde 0. */
+    fun paginaDe(d: Documento): Int = abiertos[d.id]?.editor?.actual ?: vista?.paginas?.get(d.id) ?: d.ultima
+
+    /** Deja las pestañas como estaban en este dispositivo; la primera vez, con el último PDF que se añadió. */
+    fun entrar(codigo: String) {
+        if (campana == codigo) return
+        campana = codigo
+        viewModelScope.launch {
+            val antes = documentos.vista(codigo)
+            val hay = documentos.todos.first { it != null }.orEmpty().filter { it.campana == codigo || it.campana == notasDe(codigo) }
+            val nueva = if (antes == null) hay.lastOrNull { it.campana == codigo }?.let { VistaDm(listOf(it.id), it.id) } ?: VistaDm()
+            else antes.abiertos.filter { id -> id == VistaDm.BATALLA || hay.any { it.id == id } }.let { l ->
+                antes.copy(abiertos = l, activa = antes.activa?.takeIf { it in l } ?: l.lastOrNull())
+            }
+            vista = nueva
+            paneles = nueva.fijados.mapNotNull { n -> PanelDm.entries.firstOrNull { it.name == n } } + paneles
+            leerActiva()
+        }
+        // Un documento borrado, aquí o en otro dispositivo, se queda sin pestaña
+        viewModelScope.launch {
+            documentos.todos.filterNotNull().collect { l ->
+                vista?.abiertos?.filter { id -> id != VistaDm.BATALLA && l.none { it.id == id } }?.forEach { abiertos.remove(it); quitarPestana(it) }
+            }
+        }
+    }
+
+    private fun cambiarVista(f: (VistaDm) -> VistaDm) {
+        val codigo = campana ?: return
+        val antes = vista ?: return
+        val nueva = f(antes)
+        if (nueva == antes) return
+        vista = nueva
+        viewModelScope.launch { documentos.recordarVista(codigo, vista ?: nueva) }
+    }
+
+    /** Abre la pestaña [id], o va a ella si ya estaba. */
+    fun activar(id: String) {
+        guardarDocumento()
+        cambiarVista { it.copy(abiertos = if (id in it.abiertos) it.abiertos else it.abiertos + id, activa = id) }
+        leerActiva()
+    }
+
+    fun cerrarPestana(id: String) {
+        abiertos.remove(id)?.let { a -> dejar(a) }
+        quitarPestana(id)
+    }
+
+    private fun quitarPestana(id: String) {
+        cambiarVista { v ->
+            val i = v.abiertos.indexOf(id)
+            val quedan = v.abiertos - id
+            v.copy(abiertos = quedan, activa = if (v.activa == id) quedan.getOrNull(i) ?: quedan.lastOrNull() else v.activa, paginas = v.paginas - id)
+        }
+        leerActiva()
+    }
+
+    fun fijar(panel: String, fijo: Boolean) = cambiarVista { it.copy(fijados = if (fijo) (it.fijados + panel).distinct() else it.fijados - panel) }
+
+    /** Apunta en este dispositivo por dónde va, por si se cierra la app de golpe. */
+    fun anotarPagina(id: String, pagina: Int) = cambiarVista { if (id in it.abiertos) it.copy(paginas = it.paginas + (id to pagina)) else it }
+
+    /** Los paneles abiertos, de más antiguo a más reciente: se ve el último de cada lado, o solo el último. */
+    var paneles by mutableStateOf(emptyList<PanelDm>())
         private set
-    /** No está aquí el PDF de lo que hay abierto, y no se ha podido traer. */
-    var faltaPdf by mutableStateOf(false)
-        private set
+
+    private val fijados get() = vista?.fijados.orEmpty()
+
+    /** [aLosDos]: hay sitio para uno a cada lado. El fijado del mismo lado queda debajo, y vuelve al cerrar este. */
+    fun abrirPanel(p: PanelDm, aLosDos: Boolean) {
+        paneles = paneles.filter { it != p && (it.name in fijados || (aLosDos && it.izquierda != p.izquierda)) } + p
+    }
+
+    fun cerrarPanel(p: PanelDm) {
+        paneles = paneles - p
+        fijar(p.name, false)
+    }
+
+    /** Los ids de las páginas de [d], en orden: el de una es donde lleva el índice. */
+    fun paginasDe(d: Documento): List<String> = abiertos[d.id]?.editor?.hojas?.map { it.id } ?: d.hojas.map { it.id }
 
     private fun papelDe(d: Documento) = Papel.entries.firstOrNull { it.name == d.papel } ?: Papel.LISO
 
@@ -128,48 +244,146 @@ class DmViewModel(app: Application) : AndroidViewModel(app) {
             .ifEmpty { listOf(HojaAbierta(nuevoUidNota(), ALTO_PAGINA)) }
     }
 
-    fun abrirDocumento(d: Documento) = viewModelScope.launch {
-        val hojas = abrirHojas(d)
-        // Se abre para leerlo: el dedo mueve hasta que se elija con qué escribir
-        Estuche.herramienta = Herramienta.MANO
-        abierto = d.id
-        lienzo = EditorTinta(Nota(personajeId = 0, uid = d.id, titulo = d.titulo), 0, hojas, papelDe(d)).apply { irAHoja(d.ultima.coerceIn(hojas.indices)) }
-        traerPdf()
+    /** A dónde ir en cuanto esté abierto: el id de un documento y el de una de sus páginas. */
+    private var destino: Pair<String, String>? = null
+
+    private fun leerActiva() {
+        val id = vista?.activa?.takeIf { it != VistaDm.BATALLA } ?: return
+        val ya = abiertos[id]
+        if (ya != null) {
+            if (ya.faltaPdf) traerPdf(ya)
+            return irAlDestino(ya)
+        }
+        viewModelScope.launch {
+            val d = documento(id) ?: return@launch
+            val hojas = abrirHojas(d)
+            if (id in abiertos || vista?.abiertos?.contains(id) != true) return@launch
+            // Se abre para leerlo: el dedo mueve hasta que se elija con qué escribir
+            if (abiertos.isEmpty()) Estuche.herramienta = Herramienta.MANO
+            val editor = EditorTinta(Nota(personajeId = 0, uid = d.id, titulo = d.titulo), 0, hojas, papelDe(d))
+            editor.irAHoja((vista?.paginas?.get(id) ?: d.ultima).coerceIn(hojas.indices))
+            val a = Abierto(id, editor)
+            abiertos[id] = a
+            irAlDestino(a)
+            traerPdf(a)
+        }
     }
 
-    fun traerPdf() = viewModelScope.launch {
-        faltaPdf = false
-        val d = abierto?.let(::documento) ?: return@launch
-        trayendo = true
-        val bien = try { sincronizador.traer(d) } finally { trayendo = false }
-        if (abierto == d.id) faltaPdf = !bien
+    private fun irAlDestino(a: Abierto) {
+        val (id, hoja) = destino ?: return
+        if (id != a.id) return
+        destino = null
+        a.editor.hojas.indexOfFirst { it.id == hoja }.takeIf { it >= 0 }?.let(a.editor::irAHoja)
     }
 
-    fun guardarDocumento() {
-        val e = lienzo ?: return
-        val id = abierto ?: return
+    /** Las veces que se ha saltado a una página: en el móvil, el panel desde el que se salta deja sitio. */
+    var saltos by mutableStateOf(0)
+        private set
+
+    /** Abre el documento por la página [hoja] (su id). */
+    fun irA(id: String, hoja: String) {
+        saltos++
+        destino = id to hoja
+        activar(id)
+    }
+
+    private fun traerPdf(a: Abierto) = viewModelScope.launch {
+        a.faltaPdf = false
+        val d = documento(a.id) ?: return@launch
+        a.trayendo = true
+        val bien = try { sincronizador.traer(d) } finally { a.trayendo = false }
+        a.faltaPdf = !bien
+    }
+
+    fun guardarDocumento() { abierto?.let { a -> guardar(a) { f -> viewModelScope.launch { f() } } } }
+
+    private fun guardar(a: Abierto, lanzar: (suspend () -> Unit) -> Unit) {
+        val e = a.editor
         if (!e.sucio) return
         val cambios = e.cambiosDocumento()
-        viewModelScope.launch { e.alGuardar { documentos.guardar(id, cambios) } }
+        lanzar { e.alGuardar { documentos.guardar(a.id, cambios) } }
     }
 
-    fun cerrarDocumento() {
-        guardarDocumento()
-        val id = abierto
-        val pagina = lienzo?.actual ?: 0
-        lienzo = null
-        abierto = null
-        if (id != null) viewModelScope.launch { documentos.dejarEn(id, pagina) }
+    /** Se cierra: se guarda, y en la cuenta queda por qué página va. */
+    private fun dejar(a: Abierto) {
+        guardar(a) { sincronizador.alMargen(it) }
+        val pagina = a.editor.actual
+        sincronizador.alMargen { documentos.dejarEn(a.id, pagina) }
+    }
+
+    override fun onCleared() {
+        abiertos.values.forEach(::dejar)
+        val codigo = campana
+        val v = vista
+        if (codigo != null && v != null) sincronizador.alMargen {
+            // Si se ha borrado la campaña no se apunta nada
+            if (campanas.estado.value.campana(codigo) != null) documentos.recordarVista(codigo, v.copy(paginas = v.paginas - abiertos.keys.toSet()))
+        }
+        super.onCleared()
     }
 
     /** Pone la foto en la página que está abierta. */
     fun fotoEnDocumento(archivo: Archivo, alTerminar: (Boolean) -> Unit) = viewModelScope.launch {
-        val e = lienzo
+        val e = abierto?.editor
         val foto = runCatching {
             prepararImagen(leerArchivo(getApplication(), archivo))?.let { ImagenNota(imagenes.guardar(it.bytes), it.ancho, it.alto) }
         }.getOrNull()
-        if (foto != null && e != null && lienzo === e) e.insertarFoto(foto)
+        if (foto != null) e?.insertarFoto(foto)
         alTerminar(foto != null)
+    }
+
+    // ── Lo que prepara para la campaña ──
+
+    fun mesa(codigo: String): Flow<MesaDm> = documentos.mesa(codigo)
+
+    fun poner(codigo: String, e: ElementoDm) = viewModelScope.launch { documentos.ponerDm(codigo, listOf(e)) }
+
+    fun quitar(codigo: String, vararg ids: String) = viewModelScope.launch { documentos.ponerDm(codigo, quitar = ids.toList()) }
+
+    fun sacarAEscena(codigo: String, m: Monstruo) = viewModelScope.launch {
+        val hay = documentos.mesa(codigo).first().enEscena.map { it.nombre }
+        documentos.ponerDm(codigo, listOf(EnEscena(nuevoUidNota(), m.id, nombreCopia(m.nombre, hay), m.pg, m.pg, ahora())))
+    }
+
+    /** Suma [cuanto] a los PG de un monstruo en escena: nunca más de los que tiene ni menos de 0. */
+    fun cambiarPg(codigo: String, id: String, cuanto: Int) = viewModelScope.launch {
+        documentos.cambiarDm(codigo, id) { if (it is EnEscena) it.copy(pg = (it.pg + cuanto).coerceIn(0, maxOf(it.pgMax, 0))) else it }
+    }
+
+    /** Quita de escena, y del mapa. */
+    fun retirar(codigo: String, ids: List<String>) = viewModelScope.launch { documentos.ponerDm(codigo, quitar = ids + ids.map(::idFicha)) }
+
+    /** Lo quita de la lista, y con él sus copias en escena. */
+    fun borrarMonstruo(codigo: String, m: Monstruo) = viewModelScope.launch {
+        val copias = documentos.mesa(codigo).first().enEscena.filter { it.monstruo == m.id }.map { it.id }
+        documentos.ponerDm(codigo, quitar = copias + copias.map(::idFicha) + m.id)
+    }
+
+    /** Una ficha del mapa por personaje o monstruo: su id sale del suyo, y dos dispositivos no ponen dos. */
+    private fun idFicha(de: String) = "en$de"
+
+    fun moverFicha(codigo: String, de: String, x: Int, y: Int) = poner(codigo, FichaMapa(idFicha(de), de, x, y))
+
+    fun quitarDelMapa(codigo: String, de: String) = quitar(codigo, idFicha(de))
+
+    fun notasAMano(codigo: String): Flow<List<Documento>> = documentos.todos.map { l -> l.orEmpty().filter { it.campana == notasDe(codigo) }.asReversed() }
+
+    fun nuevasNotas(codigo: String) = viewModelScope.launch {
+        val hora = ahora()
+        activar(documentos.crearNotas(codigo, "Notas del ${formatoFechaHora(hora)}", hora).id)
+        Estuche.elegir(Herramienta.PLUMA)
+    }
+
+    /** Guarda la imagen para enviarla cuando toque: hasta entonces solo la ve quien dirige. */
+    fun dejarPreparada(codigo: String, titulo: String, imagen: ImagenLista, onFin: (Boolean) -> Unit) = hacer(onFin) {
+        val hash = imagenes.guardar(imagen.bytes)
+        documentos.ponerDm(codigo, listOf(ImagenPreparada(nuevoUidNota(), titulo.trim(), hash, imagen.ancho, imagen.alto, ahora())))
+    }
+
+    /** La envía a los jugadores; si sale bien, deja de estar entre las preparadas. */
+    fun enviarPreparada(codigo: String, i: ImagenPreparada, onFin: (Boolean) -> Unit) = hacer(onFin) {
+        campanas.enviar(codigo, i.titulo, ImagenLista(checkNotNull(imagenes.leer(i.hash)) { "Aún no ha llegado" }, i.ancho, i.alto))
+        documentos.ponerDm(codigo, quitar = listOf(i.id))
     }
 
     /** Las fichas de los personajes de la campaña con sus cifras calculadas, siempre al día. */

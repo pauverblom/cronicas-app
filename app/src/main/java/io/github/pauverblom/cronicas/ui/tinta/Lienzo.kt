@@ -19,9 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -42,7 +40,6 @@ import androidx.compose.material.icons.sharp.FlipToBack
 import androidx.compose.material.icons.sharp.FlipToFront
 import androidx.compose.material.icons.automirrored.sharp.StickyNote2
 import androidx.compose.material.icons.sharp.GridView
-import androidx.compose.material.icons.sharp.Groups
 import androidx.compose.material.icons.sharp.HistoryEdu
 import androidx.compose.material.icons.sharp.MoreVert
 import androidx.compose.material.icons.sharp.PanTool
@@ -91,6 +88,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.window.Dialog
@@ -130,9 +128,7 @@ class ExtrasDocumento(
     /** Cómo va el PDF, si hay algo que decir. */
     val aviso: String?,
     /** Cambia cuando llega un PDF que faltaba. */
-    val cambios: Any?,
-    /** Los datos de los jugadores, que se abren al lado de la página. */
-    val personajes: @Composable () -> Unit
+    val cambios: Any?
 )
 
 /**
@@ -141,92 +137,101 @@ class ExtrasDocumento(
  */
 @Composable
 fun LienzoDialog(
-    editor: EditorTinta, almacen: AlmacenImagenes, onFoto: (Archivo, alTerminar: (Boolean) -> Unit) -> Unit, onGuardar: () -> Unit, onCerrar: () -> Unit,
-    documento: ExtrasDocumento? = null
+    editor: EditorTinta, almacen: AlmacenImagenes, onFoto: (Archivo, alTerminar: (Boolean) -> Unit) -> Unit, onGuardar: () -> Unit, onCerrar: () -> Unit
 ) {
-    LaunchedEffect(editor.revision) {
+    GuardarSolo(editor, onGuardar)
+    val c = Marca.colores
+    var texto by remember { mutableStateOf(false) }
+    var paginas by remember { mutableStateOf(false) }
+    val foto = rememberFotoLienzo(onFoto)
+    Dialog(onDismissRequest = onCerrar, properties = propiedadesDialogo()) {
+        VentanaCompleta()
+        Column(Modifier.fillMaxSize().background(c.noche)) {
+            BarraArriba(editor, onGuardar, onCerrar, onTexto = { texto = true })
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                PaginaConNotitas(editor, almacen, null)
+                AvisoLienzo(editor, null)
+                if (!editor.ilegible) Contador(editor, Modifier.align(Alignment.BottomEnd).padding(12.dp)) { paginas = true }
+            }
+            if (!editor.ilegible) BarraAbajo(editor, foto)
+        }
+    }
+    if (paginas) PaginasDialog(editor, almacen, null) { paginas = false }
+    if (texto) {
+        var titulo by remember { mutableStateOf(editor.nota.titulo) }
+        var contenido by remember { mutableStateOf(editor.nota.contenido) }
+        FormularioDialog("Título y texto", onDismiss = { texto = false }, onGuardar = { editor.ponerTexto(titulo, contenido); texto = false }) {
+            Campo(titulo, { titulo = it }, "Título")
+            Campo(contenido, { contenido = it }, "Contenido", unaLinea = false, minLineas = 5)
+        }
+    }
+}
+
+/** Guarda poco después de cada cambio, y al dejar la app. */
+@Composable
+internal fun GuardarSolo(editor: EditorTinta, onGuardar: () -> Unit) {
+    LaunchedEffect(editor, editor.revision) {
         if (editor.sucio) {
             delay(2_000)
             onGuardar()
         }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (editor.sucio) onGuardar() }
-    val c = Marca.colores
-    var texto by remember { mutableStateOf(false) }
+}
+
+/** Elegir una foto para la página. */
+internal class FotoLienzo(val cargando: Boolean, val elegir: () -> Unit)
+
+@Composable
+internal fun rememberFotoLienzo(onFoto: (Archivo, alTerminar: (Boolean) -> Unit) -> Unit): FotoLienzo {
     val aviso = rememberAviso()
     var cargando by remember { mutableStateOf(false) }
-    var paginas by remember { mutableStateOf(false) }
-    var personajes by remember { mutableStateOf(false) }
-    var notita by remember { mutableStateOf<EditorTinta.SitioNotita?>(null) }
-    var nueva by remember { mutableStateOf<Pair<Int, Offset>?>(null) }
-    val elegirFoto = rememberAbrirFoto { archivo ->
+    val elegir = rememberAbrirFoto { archivo ->
         cargando = true
         onFoto(archivo) { bien ->
             cargando = false
             if (!bien) aviso("No se pudo leer esa imagen", largo = true)
         }
     }
-    Dialog(onDismissRequest = onCerrar, properties = propiedadesDialogo()) {
-        VentanaCompleta()
-        Column(Modifier.fillMaxSize().background(c.noche)) {
-            BarraArriba(editor, onGuardar, onCerrar, onTexto = { texto = true })
-            val lienzo = @Composable { sitio: Modifier -> Box(sitio) {
-                Pagina(editor, almacen, documento, onNotita = { notita = it }, onNueva = { nueva = it })
-                val aviso = when {
-                    editor.ilegible -> "Esta nota se escribió con una versión más nueva de la app. Actualízala para verla y editarla."
-                    editor.lleno && editor.esDocumento -> "No cabe más escritura a mano en esta página. Borra algo o añade otra para seguir."
-                    editor.lleno -> "No cabe más escritura a mano en este personaje. Borra algo aquí o en otra nota para seguir."
-                    else -> documento?.aviso
-                }
-                if (aviso != null) Aviso(aviso, Modifier.padding(16.dp))
-                Row(Modifier.align(Alignment.BottomEnd).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (documento != null) Pastilla(if (personajes) "Cerrar personajes" else "Personajes", Icons.Sharp.Groups) { personajes = !personajes }
-                    if (!editor.ilegible) Pastilla("${editor.actual + 1} / ${editor.hojas.size}", Icons.Sharp.GridView, "Página ${editor.actual + 1} de ${editor.hojas.size}. Ver todas") { paginas = true }
-                }
-            } }
-            val panel = documento?.personajes?.takeIf { personajes }
-            // Al lado si hay sitio; si no, debajo
-            if (panel != null && anchoVentanaDp() >= 840) Row(Modifier.weight(1f).fillMaxWidth()) {
-                lienzo(Modifier.weight(1f).fillMaxHeight())
-                Box(Modifier.width(360.dp).fillMaxHeight().background(c.noche)) { panel() }
-            } else {
-                lienzo(Modifier.weight(1f).fillMaxWidth())
-                if (panel != null) Box(Modifier.weight(0.8f).fillMaxWidth().background(c.noche)) { panel() }
-            }
-            if (!editor.ilegible) BarraAbajo(editor, cargando, elegirFoto)
-        }
-    }
-    if (paginas) PaginasDialog(editor, almacen, documento?.pdfs) { paginas = false }
+    return FotoLienzo(cargando, elegir)
+}
+
+/** Las páginas, y lo que se abre al tocar una notita o al poner otra. */
+@Composable
+internal fun PaginaConNotitas(editor: EditorTinta, almacen: AlmacenImagenes, documento: ExtrasDocumento?, anchoDoble: Dp = Dp.Infinity) {
+    var notita by remember(editor) { mutableStateOf<EditorTinta.SitioNotita?>(null) }
+    var nueva by remember(editor) { mutableStateOf<Pair<Int, Offset>?>(null) }
+    Pagina(editor, almacen, documento, { notita = it }, { nueva = it }, anchoDoble)
     notita?.let { n ->
         NotitaDialog(editor.textoNotita(n), nueva = false, onDismiss = { notita = null }) { editor.cambiarNotita(n, it); notita = null }
     }
     nueva?.let { (hoja, donde) -> NotitaDialog("", nueva = true, onDismiss = { nueva = null }) { editor.ponerNotita(hoja, donde, it); nueva = null } }
-    if (texto) {
-        var titulo by remember { mutableStateOf(editor.nota.titulo) }
-        var contenido by remember { mutableStateOf(editor.nota.contenido) }
-        FormularioDialog(
-            if (editor.esDocumento) "Nombre" else "Título y texto",
-            onDismiss = { texto = false },
-            onGuardar = { editor.ponerTexto(titulo, contenido); texto = false }
-        ) {
-            Campo(titulo, { titulo = it }, "Título")
-            if (!editor.esDocumento) Campo(contenido, { contenido = it }, "Contenido", unaLinea = false, minLineas = 5)
-        }
-    }
 }
 
-/** Un botón pequeño sobre la página. */
 @Composable
-private fun Pastilla(texto: String, icono: ImageVector, descripcion: String = texto, onClick: () -> Unit) {
+internal fun AvisoLienzo(editor: EditorTinta, otro: String?) {
+    val aviso = when {
+        editor.ilegible -> "Esta nota se escribió con una versión más nueva de la app. Actualízala para verla y editarla."
+        editor.lleno && editor.esDocumento -> "No cabe más escritura a mano en esta página. Borra algo o añade otra para seguir."
+        editor.lleno -> "No cabe más escritura a mano en este personaje. Borra algo aquí o en otra nota para seguir."
+        else -> otro
+    }
+    if (aviso != null) Aviso(aviso, Modifier.padding(16.dp))
+}
+
+/** En qué página se está; al tocarlo se ven todas. */
+@Composable
+private fun Contador(editor: EditorTinta, modifier: Modifier, onClick: () -> Unit) {
     val c = Marca.colores
     Row(
-        Modifier.clip(CircleShape).background(c.vitela100.copy(alpha = 0.94f)).border(1.dp, c.dorado, CircleShape)
-            .clickable(role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) { contentDescription = descripcion }
+        modifier.clip(CircleShape).background(c.vitela100.copy(alpha = 0.94f)).border(1.dp, c.dorado, CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = "Página ${editor.actual + 1} de ${editor.hojas.size}. Ver todas" }
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Icon(icono, null, Modifier.size(20.dp), tint = c.oro)
-        Text(texto, style = Tipos.ui, color = c.tinta)
+        Icon(Icons.Sharp.GridView, null, Modifier.size(20.dp), tint = c.oro)
+        Text("${editor.actual + 1} / ${editor.hojas.size}", style = Tipos.ui, color = c.tinta)
     }
 }
 
@@ -246,9 +251,9 @@ private fun BarraArriba(editor: EditorTinta, onGuardar: () -> Unit, onCerrar: ()
     val guardado = editor.guardado
     val estrecha = anchoVentanaDp() < 600
     Row(Modifier.fillMaxWidth().background(c.vitela100).statusBarsPadding().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        BotonIcono(onCerrar, if (editor.esDocumento) "Guardar y volver a la campaña" else "Guardar y volver a las notas") { Icon(Icons.AutoMirrored.Sharp.ArrowBack, null, Modifier.size(24.dp)) }
+        BotonIcono(onCerrar, "Guardar y volver a las notas") { Icon(Icons.AutoMirrored.Sharp.ArrowBack, null, Modifier.size(24.dp)) }
         Column(
-            Modifier.weight(1f).clickable(onClickLabel = if (editor.esDocumento) "Cambiar el nombre" else "Cambiar título y texto", role = Role.Button, onClick = onTexto).padding(8.dp)
+            Modifier.weight(1f).clickable(onClickLabel = "Cambiar título y texto", role = Role.Button, onClick = onTexto).padding(8.dp)
         ) {
             Text(
                 editor.nota.titulo.ifBlank { "Sin título" }, style = Tipos.encabezado,
@@ -287,14 +292,14 @@ private fun BarraArriba(editor: EditorTinta, onGuardar: () -> Unit, onCerrar: ()
                 )
                 Papel.entries.forEach { p -> opcion("Papel: ${p.etiqueta.lowercase()}", elegida = p == editor.papel) { editor.ponerPapel(p) } }
                 opcion(if (Estuche.dedoDibuja) "Dibujar solo con el lápiz" else "Dibujar también con el dedo") { Estuche.dedoDibuja = !Estuche.dedoDibuja }
-                opcion(if (editor.esDocumento) "Cambiar el nombre…" else "Título y texto…", alTocar = onTexto)
+                opcion("Título y texto…", alTocar = onTexto)
                 opcion("Borrar lo escrito en esta página", color = c.sangre) { editor.vaciar() }
             }
         }
     }
 }
 
-private fun icono(h: Herramienta): ImageVector = when (h) {
+internal fun icono(h: Herramienta): ImageVector = when (h) {
     Herramienta.MANO -> Icons.Sharp.PanTool
     Herramienta.PLUMA -> Icons.Sharp.HistoryEdu
     Herramienta.LAPIZ -> Icons.Sharp.Create
@@ -306,30 +311,44 @@ private fun icono(h: Herramienta): ImageVector = when (h) {
 
 /** Herramientas y, encima, los colores y grosores de la elegida. */
 @Composable
-private fun BarraAbajo(editor: EditorTinta, cargando: Boolean, onFoto: () -> Unit) {
+private fun BarraAbajo(editor: EditorTinta, foto: FotoLienzo) {
     val c = Marca.colores
     val h = Estuche.herramienta
     Column(Modifier.fillMaxWidth().background(c.vitela100).navigationBarsPadding().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (h == Herramienta.FOTO) OpcionesFoto(editor, cargando, onFoto)
-        else if (h == Herramienta.NOTITA) Text(
-            "Toca la página para poner una notita. Se abre al tocarla, con cualquier herramienta.",
-            style = Tipos.caption, color = c.tintaSuave, textAlign = TextAlign.Center, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)
-        )
-        else if (h != Herramienta.MANO) OpcionesTrazo(h)
+        OpcionesHerramienta(editor, h, foto)
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for (x in Herramienta.entries) {
-                val elegida = x == h
-                BotonIcono(
-                    {
-                        Estuche.elegir(x)
-                        // Sin ninguna foto, lo único que se puede hacer es añadir la primera
-                        if (x == Herramienta.FOTO && editor.imagenes.isEmpty() && !cargando) onFoto()
-                    }, x.etiqueta,
-                    Modifier.semantics { selected = elegida }.then(if (elegida) Modifier.background(c.vitela300, CircleShape).border(1.5.dp, c.oro, CircleShape) else Modifier)
-                ) { Icon(icono(x), null, Modifier.size(24.dp), tint = if (elegida) c.oro else c.tintaSuave) }
+                BotonHerramienta(x, editor, foto)
             }
         }
     }
+}
+
+@Composable
+internal fun BotonHerramienta(x: Herramienta, editor: EditorTinta, foto: FotoLienzo, modifier: Modifier = Modifier, alElegir: () -> Unit = {}) {
+    val c = Marca.colores
+    val elegida = x == Estuche.herramienta
+    BotonIcono(
+        {
+            Estuche.elegir(x)
+            alElegir()
+            // Sin ninguna foto, lo único que se puede hacer es añadir la primera
+            if (x == Herramienta.FOTO && editor.imagenes.isEmpty() && !foto.cargando) foto.elegir()
+        }, x.etiqueta,
+        modifier.semantics { selected = elegida }.then(if (elegida) Modifier.background(c.vitela300, CircleShape).border(1.5.dp, c.oro, CircleShape) else Modifier)
+    ) { Icon(icono(x), null, Modifier.size(24.dp), tint = if (elegida) c.oro else c.tintaSuave) }
+}
+
+/** Lo que se puede cambiar de la herramienta elegida. */
+@Composable
+internal fun OpcionesHerramienta(editor: EditorTinta, h: Herramienta, foto: FotoLienzo) {
+    val c = Marca.colores
+    if (h == Herramienta.FOTO) OpcionesFoto(editor, foto.cargando, foto.elegir)
+    else if (h == Herramienta.NOTITA) Text(
+        "Toca la página para poner una notita. Se abre al tocarla, con cualquier herramienta.",
+        style = Tipos.caption, color = c.tintaSuave, textAlign = TextAlign.Center, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)
+    )
+    else if (h != Herramienta.MANO) OpcionesTrazo(h)
 }
 
 /** Añadir una foto y lo que se puede hacer con la elegida; moverla, girarla y ampliarla se hace sobre la página. */
@@ -356,17 +375,20 @@ private fun OpcionesFoto(editor: EditorTinta, cargando: Boolean, onFoto: () -> U
 // ── La página ──
 
 @Composable
-private fun Pagina(
-    editor: EditorTinta, almacen: AlmacenImagenes, documento: ExtrasDocumento?, onNotita: (EditorTinta.SitioNotita) -> Unit, onNueva: (Pair<Int, Offset>) -> Unit
+internal fun Pagina(
+    editor: EditorTinta, almacen: AlmacenImagenes, documento: ExtrasDocumento?, onNotita: (EditorTinta.SitioNotita) -> Unit, onNueva: (Pair<Int, Offset>) -> Unit,
+    /** Desde qué ancho se ven las páginas de dos en dos. */
+    anchoDoble: Dp = Dp.Infinity
 ) {
     // Solo las fotos de las páginas cercanas: una nota puede tener muchas
     val cerca by remember(editor) { derivedStateOf {
-        if (editor.escala == 0f) 0..0 else (editor.hojaEn(editor.visible.top) - 1).coerceAtLeast(0)..(editor.hojaEn(editor.visible.bottom) + 1).coerceAtMost(editor.hojas.lastIndex)
+        editor.aLaVista.let { (it.first - 1).coerceAtLeast(0)..(it.last + 1).coerceAtMost(editor.hojas.lastIndex) }
     } }
     val imagenes = cerca.flatMap { editor.hojas.getOrNull(it)?.imagenes.orEmpty() }
     val pintores = rememberPintores(imagenes, almacen, if (imagenes.size > 3) 1200 else 2048)
     val pdfs = rememberPaginasPdf(editor, documento?.pdfs, documento?.cambios)
     val tiron = with(LocalDensity.current) { 110.dp.toPx() }
+    val dobleDesde = with(LocalDensity.current) { if (anchoDoble == Dp.Infinity) Float.MAX_VALUE else anchoDoble.toPx() }
     LaunchedEffect(tiron) { editor.tiron = tiron }
     var giros by remember { mutableIntStateOf(0) }
     // Con la rueda no se suelta nada: el gesto acaba cuando deja de girar
@@ -381,14 +403,14 @@ private fun Pagina(
         }) { pintar() }
     }
     fun DrawScope.enHoja(i: Int, pintar: DrawScope.() -> Unit) = withTransform({
-        translate(0f, editor.arriba(i))
+        translate(editor.izquierda(i), editor.arriba(i))
         clipRect(0f, 0f, ANCHO_PAGINA, editor.hojas[i].alto)
     }) { pintar() }
     Box(
         Modifier
             .fillMaxSize()
             .clipToBounds()
-            .onSizeChanged { editor.medir(it.toSize()) }
+            .onSizeChanged { editor.medir(it.toSize(), it.width >= dobleDesde && it.width > it.height && editor.hojas.size > 1) }
             .semantics { contentDescription = "Página para escribir a mano" }
             .pointerInput(editor) { awaitPointerEventScope { while (true) atender(editor, alRodar = { if (giros++ == 0) editor.empezarRueda() }, { alTocarNotita(it) }, { alPonerNotita(it) }) } }
     ) {
@@ -396,9 +418,9 @@ private fun Pagina(
         Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; translationY = -editor.estirado * 0.5f }) {
             enPagina {
                 val v = editor.visible
-                for (i in editor.hojaEn(v.top)..editor.hojaEn(v.bottom)) {
+                for (i in editor.aLaVista) {
                     val h = editor.hojas[i]
-                    val visible = v.translate(0f, -editor.arriba(i))
+                    val visible = v.translate(-editor.izquierda(i), -editor.arriba(i))
                     enHoja(i) {
                         pintarFondo(editor.papel, h.imagenes, pintores, h.alto, visible, h.pdf != null, h.pdf?.let { pdfs[it] })
                         pintarTrazos(h.trazos, visible, editor.escala)
@@ -410,7 +432,7 @@ private fun Pagina(
         }
         if (editor.estirado > 8f) Text(
             if (editor.anadira) "Suelta para añadir una página" else "Sigue tirando para añadir una página",
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 64.dp).clip(CircleShape).background(Marca.colores.vitela100).padding(horizontal = 16.dp, vertical = 8.dp),
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp).clip(CircleShape).background(Marca.colores.vitela100).padding(horizontal = 16.dp, vertical = 8.dp),
             style = Tipos.ui, color = if (editor.anadira) Marca.colores.oro else Marca.colores.tintaSuave
         )
         if (Estuche.herramienta == Herramienta.FOTO && editor.elegida != null) Canvas(Modifier.fillMaxSize()) { pintarTiradores(editor) }

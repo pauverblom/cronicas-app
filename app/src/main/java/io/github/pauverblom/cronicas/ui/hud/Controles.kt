@@ -155,7 +155,9 @@ fun Boton(
     descripcion: String? = null,
     compacto: Boolean = false,
     /** Margen a cada lado del texto en los botones con marco (menos para que quepan dos en una fila). */
-    margen: Dp = 36.dp
+    margen: Dp = 36.dp,
+    /** Un icono de los de Material, para lo que no tiene glifo propio. */
+    imagen: ImageVector? = null
 ) {
     val c = Marca.colores
     val interaccion = remember { MutableInteractionSource() }
@@ -202,6 +204,7 @@ fun Boton(
         verticalAlignment = Alignment.CenterVertically
     ) {
         icono?.let { IconoGlifo(it, tamano = 18.dp, color = color) }
+        imagen?.let { androidx.compose.material3.Icon(it, null, Modifier.size(20.dp), tint = color) }
         if (texto != null) {
             Text(
                 texto.uppercase(), Modifier.weight(1f, fill = false).padding(vertical = 4.dp).encogido(),

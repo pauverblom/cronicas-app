@@ -196,7 +196,7 @@ private fun DrawScope.gota(argb: Int) {
     drawCircle(Color(argb), 10.dp.toPx())
 }
 
-private fun nombreColor(argb: Int): String = when (argb) {
+internal fun nombreColor(argb: Int): String = when (argb) {
     COLORES_TINTA[0] -> "sepia"
     COLORES_TINTA[1] -> "sangre"
     COLORES_TINTA[2] -> "azul"

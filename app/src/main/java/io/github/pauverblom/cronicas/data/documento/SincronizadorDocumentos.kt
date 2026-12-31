@@ -188,6 +188,9 @@ class SincronizadorDocumentos(
         for (hash in hashes) if (imagenes.leer(hash) == null) nube.bajarImagen(hash)?.let { imagenes.guardar(it) }
     }
 
+    /** Hace [f] aunque se cierre la pantalla que lo pide. */
+    fun alMargen(f: suspend () -> Unit) = scope.launch { intentar("Guardar al salir") { f() } }
+
     /** Antes de salir de la cuenta: espera a que esté todo en ella. Falla si no se puede subir. */
     suspend fun subirTodo() {
         if (!nube.disponible) return

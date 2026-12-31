@@ -201,6 +201,9 @@ class Campanas(
         }
     }
 
+    /** El código de cada personaje, el mismo en todos los dispositivos, por su id en este. */
+    val codigos: StateFlow<Map<Long, String>> get() = fichas.vinculos
+
     fun esCopia(pid: Long): Boolean = fichas.vinculos.value[pid]?.let { it in _estado.value.copias } == true
 
     /** Se llama una vez, al iniciar la app. */

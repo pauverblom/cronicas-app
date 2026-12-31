@@ -182,9 +182,9 @@ class Documentos(private val guardado: GuardadoDocumentos) {
         _dm.value = _dm.value - fuera.toSet() + nuevos
     }
 
-    /** Qué había abierto en este dispositivo la última vez. */
-    suspend fun vista(campana: String): VistaDm = mutex.withLock {
-        guardado.leer("$VISTA$campana")?.let { runCatching { json.decodeFromString(VistaDm.serializer(), it) }.getOrNull() } ?: VistaDm()
+    /** Qué había abierto en este dispositivo la última vez; null si no se ha abierto nunca. */
+    suspend fun vista(campana: String): VistaDm? = mutex.withLock {
+        guardado.leer("$VISTA$campana")?.let { runCatching { json.decodeFromString(VistaDm.serializer(), it) }.getOrNull() }
     }
 
     suspend fun recordarVista(campana: String, v: VistaDm) = mutex.withLock { guardado.escribir("$VISTA$campana", json.encodeToString(VistaDm.serializer(), v)) }

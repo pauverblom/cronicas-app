@@ -87,7 +87,7 @@ internal const val ENTRE_PAGINAS = 28f
 /**
  * Una nota abierta en el lienzo. Vive en el ViewModel de la ficha: girar la pantalla no pierde nada.
  * Las posiciones se guardan en unidades de página, desde la esquina de cada una. En la pantalla las páginas van en una
- * columna, la «mesa»; [escala] y [desplazamiento] dicen dónde cae la mesa.
+ * columna, la «mesa», o de dos en dos como en un libro ([doble]); [escala] y [desplazamiento] dicen dónde cae la mesa.
  *
  * También abre un documento de una campaña ([documento] no es null): las páginas de un PDF son páginas como las demás.
  */
@@ -238,8 +238,15 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
         cambiar(nuevas)
     }
 
-    /** La página que ocupa el centro de la pantalla. */
-    val actual: Int get() = if (escala == 0f) 0 else hojaEn((lienzo.height / 2 - desplazamiento.y) / escala)
+    /** Las páginas que ocupan el centro de la pantalla: una, o las dos de la fila. */
+    val actuales: IntRange get() {
+        if (escala == 0f) return alAbrir.coerceIn(hojas.indices).let { it..it }
+        val y = (lienzo.height / 2 - desplazamiento.y) / escala
+        return primeraEn(y)..hojaEn(y)
+    }
+
+    /** La página en la que se está: de las dos de una fila, la última en la que se ha escrito. */
+    val actual: Int get() = actuales.let { if (hojaViva in it) hojaViva else it.first }
 
     fun irAHoja(i: Int) {
         // Antes de medir el lienzo todavía no se sabe dónde cae: se va al medirlo
@@ -283,6 +290,9 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
 
     /** Llega el documento cambiado en otro dispositivo. Si aquí hay algo a medias, se queda lo de aquí. */
     internal fun recibir(titulo: String, papel: Papel, nuevas: List<HojaAbierta>) {
+        // Solo ha cambiado por dónde se dejó: no se pierde lo que se puede deshacer
+        if (titulo == nota.titulo && papel == this.papel && nuevas.size == hojas.size &&
+            nuevas.indices.all { nuevas[it].id == hojas[it].id && nuevas[it].contenido == hojas[it].contenido }) return
         if (sucio || escribiendo > 0 || enCurso != null || antesDeMover != null || antesDeNotita != null) return
         nota = nota.copy(titulo = titulo)
         this.papel = papel
@@ -316,17 +326,36 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
         val l = hojas
         if (arribasDe !== l) {
             val a = FloatArray(l.size)
-            for (k in 1 until l.size) a[k] = a[k - 1] + l[k - 1].alto + ENTRE_PAGINAS
+            for (k in 1 until l.size) a[k] = if (fila(k) == fila(k - 1)) a[k - 1] else a[k - 1] + altoFila(k - 1) + ENTRE_PAGINAS
             arribas = a
             arribasDe = l
         }
         return arribas[i]
     }
 
-    /** Alto de la mesa, con todas las páginas. */
-    internal val alto: Float get() = arriba(hojas.lastIndex) + hojas.last().alto
+    /** Las páginas van de dos en dos. La primera va sola, como la portada de un libro: así caen juntas las que van juntas. */
+    var doble by mutableStateOf(false)
+        private set
+    private fun fila(i: Int) = if (doble) (i + 1) / 2 else i
+    private fun altoFila(i: Int): Float {
+        val otra = if (!doble || i == 0) i else if (i % 2 == 1) i + 1 else i - 1
+        return maxOf(hojas[i].alto, hojas.getOrNull(otra)?.alto ?: 0f)
+    }
+    private val ancho: Float get() = if (doble) 2 * ANCHO_PAGINA + ENTRE_PAGINAS else ANCHO_PAGINA
 
-    /** La página que hay a la altura [y] de la mesa; entre dos, la de arriba. */
+    /** Dónde empieza cada página a lo ancho de la mesa. */
+    internal fun izquierda(i: Int): Float = when {
+        !doble -> 0f
+        i == 0 -> (ancho - ANCHO_PAGINA) / 2
+        i % 2 == 1 -> 0f
+        else -> ANCHO_PAGINA + ENTRE_PAGINAS
+    }
+    private fun esquina(i: Int) = Offset(izquierda(i), arriba(i))
+
+    /** Alto de la mesa, con todas las páginas. */
+    internal val alto: Float get() = arriba(hojas.lastIndex) + altoFila(hojas.lastIndex)
+
+    /** La página que hay a la altura [y] de la mesa; entre dos, la de arriba; si son dos en fila, la de la derecha. */
     internal fun hojaEn(y: Float): Int {
         var a = 0
         var b = hojas.lastIndex
@@ -337,8 +366,39 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
         return a
     }
 
-    fun medir(s: Size) {
-        if (s == lienzo || s.width <= 0f || s.height <= 0f) return
+    private fun primeraEn(y: Float): Int = hojaEn(y).let { if (it > 0 && fila(it - 1) == fila(it)) it - 1 else it }
+
+    /** La página que hay en el punto [p] de la mesa, o la más cercana de su fila. */
+    private fun hojaEn(p: Offset): Int {
+        val b = hojaEn(p.y)
+        val a = primeraEn(p.y)
+        return if (a != b && p.x < izquierda(b) - ENTRE_PAGINAS / 2) a else b
+    }
+
+    /** Las páginas que se ven, aunque sea un trozo. */
+    internal val aLaVista: IntRange get() = if (escala == 0f) 0..0 else visible.let { primeraEn(it.top)..hojaEn(it.bottom) }
+
+    /** Lo que tapa la barra que flota sobre la página, en píxeles: la última página se puede subir por encima. */
+    internal var margenAbajo = 0f
+
+    /** [aDos]: hay sitio para ver las páginas de dos en dos. */
+    fun medir(s: Size, aDos: Boolean = false) {
+        if (s.width <= 0f || s.height <= 0f) return
+        val cambia = aDos != doble
+        if (s == lienzo && !cambia) return
+        if (cambia) {
+            val pagina = actual
+            val abierta = escala != 0f
+            doble = aDos
+            arribasDe = null
+            lienzo = s
+            if (abierta) {
+                escala = escalaAlAbrir()
+                desplazamiento = Offset.Zero
+                irAHoja(pagina)
+                return
+            }
+        }
         // Al girar la pantalla se conserva lo ampliado respecto a como se abre
         val ampliada = if (escala == 0f) 1f else escala / escalaAlAbrir()
         val arriba = if (escala == 0f) 0f else -desplazamiento.y / escala
@@ -348,9 +408,10 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
         if (alAbrir > 0) { irAHoja(alAbrir); alAbrir = 0 }
     }
 
-    private fun escalaBase(): Float = lienzo.width / ANCHO_PAGINA
+    private fun escalaBase(): Float = lienzo.width / ancho
     /** De ancho entera; en una pantalla apaisada, algo menos, para que se vea buena parte de la página. */
-    private fun escalaAlAbrir(): Float = minOf(lienzo.width, maxOf(lienzo.height * 1.15f, lienzo.width * 0.4f)) / ANCHO_PAGINA
+    private fun escalaAlAbrir(): Float = if (doble) minOf(lienzo.width / ancho, (lienzo.height - margenAbajo) / altoFila(minOf(1, hojas.lastIndex)))
+        .coerceAtLeast(escalaBase() * 0.4f) else minOf(lienzo.width, maxOf(lienzo.height * 1.15f, lienzo.width * 0.4f)) / ANCHO_PAGINA
 
     fun mover(d: Offset) {
         // Lo estirado se recoge antes de volver a subir
@@ -369,7 +430,7 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
     /** Empieza a girar la rueda. Con ella no se nota el final: solo se tira si ya se estaba en él, y si la última no está en blanco. */
     internal fun empezarRueda() {
         val ultima = hojas.last()
-        val alFinal = escala > 0f && desplazamiento.y <= minOf(0f, lienzo.height - alto * escala) + 1f
+        val alFinal = escala > 0f && desplazamiento.y <= abajoDelTodo(escala) + 1f
         sinTirar = !alFinal || (ultima.vacia && ultima.pdf == null)
     }
     private var sinTirar = false
@@ -392,10 +453,12 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
     }
 
     private fun limitar(d: Offset, e: Float = escala): Offset {
-        val ancho = ANCHO_PAGINA * e
+        val ancho = ancho * e
         val x = if (ancho <= lienzo.width) (lienzo.width - ancho) / 2 else d.x.coerceIn(lienzo.width - ancho, 0f)
-        return Offset(x, d.y.coerceIn(minOf(0f, lienzo.height - alto * e), 0f))
+        return Offset(x, d.y.coerceIn(abajoDelTodo(e), 0f))
     }
+
+    private fun abajoDelTodo(e: Float) = minOf(0f, lienzo.height - margenAbajo - alto * e)
 
     val visible: Rect
         get() = if (escala == 0f) Rect.Zero else
@@ -403,8 +466,8 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
 
     private fun aMesa(p: Offset): Offset = (p - desplazamiento) / escala
     /** Desde la esquina de la página [i]. */
-    private fun aPagina(p: Offset, i: Int): Offset = aMesa(p).let { it.copy(y = it.y - arriba(i)) }
-    private fun aPantalla(x: Float, y: Float, i: Int): Offset = Offset(x, y + arriba(i)) * escala + desplazamiento
+    private fun aPagina(p: Offset, i: Int): Offset = aMesa(p) - esquina(i)
+    private fun aPantalla(x: Float, y: Float, i: Int): Offset = (Offset(x, y) + esquina(i)) * escala + desplazamiento
 
     // ── Fotos ──
 
@@ -438,7 +501,7 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
         val h = actual
         val hoja = hojas[h]
         val pagina = Rect(0f, 0f, ANCHO_PAGINA, hoja.alto)
-        val v = if (escala == 0f) Rect(0f, 0f, ANCHO_PAGINA, minOf(ANCHO_PAGINA, hoja.alto)) else visible.translate(0f, -arriba(h)).intersect(pagina)
+        val v = if (escala == 0f) Rect(0f, 0f, ANCHO_PAGINA, minOf(ANCHO_PAGINA, hoja.alto)) else visible.translate(-esquina(h)).intersect(pagina)
         val ancho = minOf(v.width * 0.6f, v.height * 0.6f * foto.ancho / foto.alto)
         cambiar(con(h, hoja.con(imagenes = hoja.imagenes + foto.en(v.center.x, v.center.y, ancho, 0f).dentroDe(h))))
         elegida = puesto(h, hoja.imagenes.size)
@@ -473,7 +536,7 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
     /** La foto que hay en el punto [p] de la pantalla: la elegida si está ahí; si no, la de más arriba. */
     fun fotoEn(p: Offset): Int? {
         if (escala == 0f) return null
-        val h = hojaEn(aMesa(p).y)
+        val h = hojaEn(aMesa(p))
         val q = aPagina(p, h)
         val l = hojas[h].imagenes
         ubicar(elegida)?.let { (k, i) -> if (k == h && l[i].contiene(q.x, q.y)) return elegida }
@@ -556,7 +619,7 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
     /** La que se toca en [p], con [radio] píxeles de margen. */
     fun notitaEn(p: Offset, radio: Float): SitioNotita? {
         if (escala == 0f) return null
-        val h = hojaEn(aMesa(p).y)
+        val h = hojaEn(aMesa(p))
         return hojas[h].notitas.indices.reversed()
             .map { it to (aPantalla(hojas[h].notitas[it].x, hojas[h].notitas[it].y, h) - p).getDistance() }
             .filter { it.second <= radio }.minByOrNull { it.second }?.let { SitioNotita(h, it.first) }
@@ -564,14 +627,14 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
 
     /** Dónde caen en la pantalla las de las páginas que se ven. */
     internal fun marcasNotitas(): List<Offset> =
-        if (escala == 0f) emptyList() else (hojaEn(visible.top)..hojaEn(visible.bottom)).flatMap { h -> hojas[h].notitas.map { aPantalla(it.x, it.y, h) } }
+        if (escala == 0f) emptyList() else aLaVista.flatMap { h -> hojas[h].notitas.map { aPantalla(it.x, it.y, h) } }
 
     fun textoNotita(s: SitioNotita): String = hojas.getOrNull(s.hoja)?.notitas?.getOrNull(s.i)?.texto.orEmpty()
 
     /** Dónde iría una notita nueva puesta en [p]; null fuera de las páginas. */
     fun sitioNotita(p: Offset): Pair<Int, Offset>? {
         if (escala == 0f || ilegible) return null
-        val h = hojaEn(aMesa(p).y)
+        val h = hojaEn(aMesa(p))
         val q = aPagina(p, h)
         return if (q.x in 0f..ANCHO_PAGINA && q.y in 0f..hojas[h].alto - 1f) h to q else null
     }
@@ -634,7 +697,7 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
         if (ilegible || escala == 0f || (lleno && h != Herramienta.GOMA)) return
         vivos.clear()
         enCurso = h
-        hojaViva = hojaEn(aMesa(p).y)
+        hojaViva = hojaEn(aMesa(p))
         fuera = false
         // La goma va por la mesa y borra en todas las páginas; lo demás, en la suya
         val q = if (h == Herramienta.GOMA) aMesa(p) else enHoja(aPagina(p, hojaViva))
@@ -721,9 +784,9 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
 
     private fun borrar(a: Offset, b: Offset) {
         val r = Estuche.grosor(Herramienta.GOMA) / 2
-        for (i in hojaEn(minOf(a.y, b.y) - r)..hojaEn(maxOf(a.y, b.y) + r)) {
-            val y = arriba(i)
-            val quedan = hojas[i].trazos.filterNot { it.trazo.toca(a.x, a.y - y, b.x, b.y - y, r) }
+        for (i in primeraEn(minOf(a.y, b.y) - r)..hojaEn(maxOf(a.y, b.y) + r)) {
+            val (x, y) = esquina(i)
+            val quedan = hojas[i].trazos.filterNot { it.trazo.toca(a.x - x, a.y - y, b.x - x, b.y - y, r) }
             if (quedan.size != hojas[i].trazos.size) hojas = con(i, hojas[i].con(trazos = quedan))
         }
     }

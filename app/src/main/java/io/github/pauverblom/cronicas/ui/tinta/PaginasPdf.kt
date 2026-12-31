@@ -26,12 +26,11 @@ internal fun rememberPaginasPdf(editor: EditorTinta, almacen: AlmacenDocumentos?
         if (almacen == null) return@LaunchedEffect
         snapshotFlow {
             if (editor.escala == 0f) return@snapshotFlow emptyList()
-            val v = editor.visible
-            val a = editor.hojaEn(v.top)
-            val b = editor.hojaEn(v.bottom)
+            val vistas = editor.aLaVista
+            val b = vistas.last
             val ancho = ANCHOS_PDF.firstOrNull { it >= editor.escala * ANCHO_PAGINA * 0.9f } ?: ANCHOS_PDF.last()
             // Primero las que se ven; las de al lado, solo para leer
-            (a..b).map { it to ancho } + listOf(b + 1 to ANCHOS_PDF[0], a - 1 to ANCHOS_PDF[0])
+            vistas.map { it to ancho } + listOfNotNull(b + 1, (b + 2).takeIf { editor.doble }, vistas.first - 1).map { it to ANCHOS_PDF[0] }
         }.collectLatest { pedidas ->
             val quiero = pedidas.mapNotNull { (i, ancho) -> editor.hojas.getOrNull(i)?.pdf?.let { it to ancho } }
             val claves = quiero.map { it.first }.toSet()

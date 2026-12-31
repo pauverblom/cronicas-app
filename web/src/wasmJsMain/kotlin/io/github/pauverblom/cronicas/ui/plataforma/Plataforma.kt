@@ -74,6 +74,7 @@ import io.github.pauverblom.cronicas.web.DocumentosDb
 import io.github.pauverblom.cronicas.data.documento.ArchivoPdf
 import io.github.pauverblom.cronicas.web.jsAhora
 import io.github.pauverblom.cronicas.web.jsAzar
+import io.github.pauverblom.cronicas.web.jsCompartir
 import io.github.pauverblom.cronicas.web.jsAnimaciones
 import io.github.pauverblom.cronicas.web.jsDescargar
 import io.github.pauverblom.cronicas.web.jsFechaHora
@@ -164,6 +165,13 @@ suspend fun escribirArchivo(app: Application, archivo: Archivo, bytes: ByteArray
 fun modeloArchivo(archivo: Archivo): Any = archivo.bytes
 
 fun modeloRetrato(path: String?): Any? = path?.let(AlmacenRetratos::leer)
+
+/** Abre el menú de compartir del sistema con un texto; si el navegador no tiene, lo copia. */
+@Composable
+fun rememberCompartirTexto(): (String) -> Unit {
+    val aviso = rememberAviso()
+    return { texto -> if (!jsCompartir(texto)) aviso("Texto copiado: pégalo donde quieras") }
+}
 
 /** Un número aleatorio criptográfico en `0 until n`, para los códigos. */
 fun azarSeguro(n: Int): Int = jsAzar(n)

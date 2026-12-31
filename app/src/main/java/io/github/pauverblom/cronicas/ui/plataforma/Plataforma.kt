@@ -116,6 +116,16 @@ fun modeloArchivo(archivo: Archivo): Any = archivo
 /** Lo que Coil necesita para mostrar el retrato guardado en [path], o null si no hay. */
 fun modeloRetrato(path: String?): Any? = path?.let(::File)?.takeIf { it.exists() }
 
+/** Abre el menú de compartir del sistema con un texto. */
+@Composable
+fun rememberCompartirTexto(): (String) -> Unit {
+    val contexto = LocalContext.current
+    return { texto ->
+        val envio = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, texto)
+        contexto.startActivity(android.content.Intent.createChooser(envio, null))
+    }
+}
+
 private val azar by lazy { java.security.SecureRandom() }
 
 /** Un número aleatorio criptográfico en `0 until n`, para los códigos. */

@@ -1,20 +1,15 @@
 package io.github.pauverblom.cronicas.ui.campana
 
-import io.github.pauverblom.cronicas.ui.home.RejillaPersonajes
-import io.github.pauverblom.cronicas.ui.common.rejillaGrande
-import io.github.pauverblom.cronicas.ui.common.esAmplia
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.BoxWithConstraints
-import io.github.pauverblom.cronicas.ui.hud.encogido
-import io.github.pauverblom.cronicas.ui.hud.FilaAdaptable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,14 +17,17 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.sharp.ArrowBack
+import androidx.compose.material.icons.sharp.Add
+import androidx.compose.material.icons.sharp.Draw
 import androidx.compose.material.icons.sharp.MoreVert
+import androidx.compose.material.icons.sharp.UploadFile
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -37,48 +35,85 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil3.compose.AsyncImage
 import io.github.pauverblom.cronicas.data.AjustesApp
-import io.github.pauverblom.cronicas.data.ImagenLista
-import io.github.pauverblom.cronicas.data.Personaje
-import io.github.pauverblom.cronicas.data.campana.Ambiente
-import io.github.pauverblom.cronicas.data.campana.ImagenCampana
-import io.github.pauverblom.cronicas.data.sync.Codigos
+import io.github.pauverblom.cronicas.data.campana.Campana
+import io.github.pauverblom.cronicas.data.documento.Documento
+import io.github.pauverblom.cronicas.data.documento.MesaDm
+import io.github.pauverblom.cronicas.data.documento.VistaDm
 import io.github.pauverblom.cronicas.ui.common.ConfirmarDialog
-import io.github.pauverblom.cronicas.ui.common.FormularioDialog
+import io.github.pauverblom.cronicas.ui.common.llamaDe
 import io.github.pauverblom.cronicas.ui.hoja.VistaPrevia
-import io.github.pauverblom.cronicas.ui.home.TarjetaPersonaje
 import io.github.pauverblom.cronicas.ui.hud.Boton
 import io.github.pauverblom.cronicas.ui.hud.BotonIcono
-import io.github.pauverblom.cronicas.ui.hud.Cabecera
-import io.github.pauverblom.cronicas.ui.hud.Campo
-import io.github.pauverblom.cronicas.ui.hud.Glifo
-import io.github.pauverblom.cronicas.ui.hud.IconoGlifo
+import io.github.pauverblom.cronicas.ui.hud.FormaPlaca
+import io.github.pauverblom.cronicas.ui.hud.LetraFija
 import io.github.pauverblom.cronicas.ui.hud.MenuHud
-import io.github.pauverblom.cronicas.ui.hud.Placa
-import io.github.pauverblom.cronicas.ui.hud.PlacaTitulo
-import io.github.pauverblom.cronicas.ui.hud.TituloPantalla
+import io.github.pauverblom.cronicas.ui.hud.Orn
+import io.github.pauverblom.cronicas.ui.hud.Pintura
+import io.github.pauverblom.cronicas.ui.hud.Retrato
 import io.github.pauverblom.cronicas.ui.hud.Variante
-import io.github.pauverblom.cronicas.ui.plataforma.rememberAbrirArchivo
+import io.github.pauverblom.cronicas.ui.hud.brocha
+import io.github.pauverblom.cronicas.ui.hud.cristal
+import io.github.pauverblom.cronicas.ui.hud.encogido
+import io.github.pauverblom.cronicas.ui.hud.foco
+import io.github.pauverblom.cronicas.ui.hud.interior
+import io.github.pauverblom.cronicas.ui.hud.marco
+import io.github.pauverblom.cronicas.ui.plataforma.ManejarAtras
+import io.github.pauverblom.cronicas.ui.plataforma.modeloRetrato
 import io.github.pauverblom.cronicas.ui.plataforma.rememberAviso
-import io.github.pauverblom.cronicas.ui.theme.CronicasMarcaTheme
 import io.github.pauverblom.cronicas.ui.theme.Marca
 import io.github.pauverblom.cronicas.ui.theme.Tipos
+import io.github.pauverblom.cronicas.ui.tinta.ExtrasDocumento
+import io.github.pauverblom.cronicas.ui.tinta.LienzoMesa
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlin.math.roundToInt
 
-/** Una campaña en la vista de DM: su código, sus personajes (cada uno abre su ficha) y las imágenes enviadas. */
+/** Cómo se reparte la pantalla. */
+private enum class Reparto {
+    /** Los paneles a los dos lados a la vez: el ordenador. */
+    DOS_LADOS,
+    /** Un panel, al lado del PDF: la tableta tumbada. */
+    UN_LADO,
+    /** El panel sale por debajo, y las pestañas van en una barra: la tableta de pie. */
+    DEBAJO,
+    /** El panel ocupa el sitio del PDF: el móvil. */
+    ENCIMA;
+
+    val carriles get() = this == DOS_LADOS || this == UN_LADO
+}
+
+private fun repartoDe(ancho: Dp, alto: Dp) = when {
+    ancho >= 1400.dp -> Reparto.DOS_LADOS
+    ancho >= 840.dp && ancho > alto -> Reparto.UN_LADO
+    ancho >= 600.dp && alto >= 840.dp -> Reparto.DEBAJO
+    else -> Reparto.ENCIMA
+}
+
+/**
+ * El centro de control de una campaña. En medio, sus PDF, en los que se puede escribir, y el mapa de batalla; a los lados, los
+ * paneles con lo demás, que se abren junto al PDF sin taparlo; arriba, siempre a la vista, el grupo.
+ */
 @Composable
-fun CampanaScreen(codigo: String, ajustes: AjustesApp, onVolver: () -> Unit, onAbrir: (pid: Long) -> Unit, vm: DmViewModel = viewModel()) {
+fun CampanaScreen(codigo: String, @Suppress("UNUSED_PARAMETER") ajustes: AjustesApp, onVolver: () -> Unit, onAbrir: (pid: Long) -> Unit, vm: DmViewModel = viewModel()) {
     val estado by vm.campanas.estado.collectAsState()
     val campana = estado.campana(codigo)
     if (campana == null) {
@@ -86,213 +121,98 @@ fun CampanaScreen(codigo: String, ajustes: AjustesApp, onVolver: () -> Unit, onA
         LaunchedEffect(Unit) { onVolver() }
         return
     }
-    val c = Marca.colores
     val aviso = rememberAviso()
-    val portapapeles = LocalClipboardManager.current
-    val personajes by remember(codigo) { vm.personajes(codigo) }.collectAsState(null)
     var cargados by remember { mutableStateOf(false) }
+    LaunchedEffect(codigo) { vm.entrar(codigo) }
     LaunchedEffect(codigo) { vm.campanas.seguirPersonajes(codigo) { cargados = true } }
     var fallo by remember { mutableStateOf(false) }
     val enviadas by remember(codigo) { vm.enviadas(codigo) { fallo = true } }.collectAsState(null)
-
     val documentos by remember(codigo) { vm.documentos(codigo) }.collectAsState(null)
-    var menu by remember { mutableStateOf(false) }
-    var editando by remember { mutableStateOf(false) }
+    val notas by remember(codigo) { vm.notasAMano(codigo) }.collectAsState(emptyList())
+    val datos by remember(codigo) { vm.mesa(codigo) }.collectAsState(MesaDm())
+    val fichas by remember(codigo) { vm.fichas(codigo) }.collectAsState(null)
     var borrando by remember { mutableStateOf(false) }
+    var editando by remember { mutableStateOf(false) }
     var enBorrado by remember { mutableStateOf(false) }
-    var rueda by remember { mutableStateOf(false) }
-    var ambientando by remember { mutableStateOf(false) }
-    val amplia = esAmplia()
-    var expulsando by remember { mutableStateOf<Personaje?>(null) }
-    var quitando by remember { mutableStateOf<ImagenCampana?>(null) }
-    var preparando by remember { mutableStateOf(false) }
-    var lista by remember { mutableStateOf<ImagenLista?>(null) }
-    val elegir = rememberAbrirArchivo(arrayOf("image/*")) { archivo ->
-        preparando = true
-        vm.preparar(archivo) { imagen ->
-            preparando = false
-            if (imagen == null) aviso("No se pudo leer esa imagen", largo = true) else lista = imagen
-        }
+    val mesa = MesaAbierta(campana, vm, datos, documentos, notas, fichas, cargados, enviadas, fallo) { f ->
+        vm.guardarDocumento()
+        VistaPrevia.poner(f.personaje)
+        onAbrir(f.personaje.id)
     }
 
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val reparto = repartoDe(maxWidth, maxHeight)
+        val alto = maxHeight
+        val dos = reparto == Reparto.DOS_LADOS
+        val vistos = if (dos) listOfNotNull(vm.paneles.lastOrNull { it.izquierda }, vm.paneles.lastOrNull { !it.izquierda }) else listOfNotNull(vm.paneles.lastOrNull())
+        val tocar = { p: PanelDm -> if (p in vistos) vm.cerrarPanel(p) else vm.abrirPanel(p, dos) }
+        val enBatalla = vm.vista?.activa == VistaDm.BATALLA
+        // El panel tapa el centro: ir a algo del centro lo cierra
+        val tapado = reparto == Reparto.ENCIMA && vistos.isNotEmpty()
+        val batalla = {
+            if (enBatalla && !tapado) vm.cerrarPestana(VistaDm.BATALLA) else {
+                if (tapado) vistos.forEach(vm::cerrarPanel)
+                vm.activar(VistaDm.BATALLA)
+            }
+        }
+        ManejarAtras(vistos.any { it.name !in vm.vista?.fijados.orEmpty() }) { vistos.filter { it.name !in vm.vista?.fijados.orEmpty() }.forEach(vm::cerrarPanel) }
+        if (reparto == Reparto.ENCIMA) {
+            val activa = vm.vista?.activa
+            var antes by remember { mutableStateOf(activa) }
+            LaunchedEffect(activa, vm.saltos) {
+                if (activa != antes || vm.saltos > 0) vm.paneles.filter { it.name !in vm.vista?.fijados.orEmpty() }.forEach(vm::cerrarPanel)
+                antes = activa
+            }
+        }
+        val panel = @Composable { p: PanelDm, sitio: Modifier ->
+            val fijo = p.name in vm.vista?.fijados.orEmpty()
+            key(p) { Panel(p, mesa, Hueco(sitio, fijo, { vm.fijar(p.name, !fijo) }, { vm.cerrarPanel(p) })) }
+        }
+        val pestana = @Composable { p: PanelDm, sitio: Modifier ->
+            PestanaCarril(p.etiqueta, p.icono, p in vistos, sitio, if (p == PanelDm.MONSTRUOS) datos.enEscena.size else 0) { tocar(p) }
+        }
         Column(Modifier.fillMaxSize()) {
-            Cabecera(
-                navegacion = { BotonIcono(onVolver, "Volver a mis campañas") { Icon(Icons.AutoMirrored.Sharp.ArrowBack, null, Modifier.size(24.dp)) } },
-                acciones = {
-                    Box {
-                        BotonIcono({ menu = true }, "Opciones de la campaña") { Icon(Icons.Sharp.MoreVert, null, Modifier.size(24.dp)) }
-                        MenuHud(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(text = { Text("Editar…", style = Tipos.ui, color = c.tinta) }, onClick = { menu = false; editando = true })
-                            DropdownMenuItem(text = { Text("Borrar campaña", style = Tipos.ui, color = c.sangre) }, onClick = { menu = false; borrando = true })
-                        }
-                    }
+            CabeceraMesa(
+                campana, fichas.orEmpty(), enBorrado, reparto, onVolver, onPersonajes = { if (PanelDm.PERSONAJES !in vistos) tocar(PanelDm.PERSONAJES) },
+                onEditar = { editando = true }, onBorrar = { borrando = true }
+            )
+            if (reparto.carriles) Row(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding()) {
+                Carril {
+                    for (p in PanelDm.entries.filter { it.izquierda }) pestana(p, Modifier.fillMaxWidth().height(76.dp))
+                    PestanaCarril("Batalla", IconoBatalla, enBatalla, Modifier.fillMaxWidth().height(76.dp), onClick = batalla)
                 }
-            ) {
-                EscudoCampana(campana, 44.dp)
-                Box(Modifier.weight(1f)) { TituloPantalla(campana.nombre, if (enBorrado) "Borrando…" else null) }
-            }
-            val panelCodigo = @Composable {
-                Placa(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        FilaAdaptable({ Text(Codigos.formatear(codigo), style = Tipos.cifraMd.copy(fontSize = Tipos.ui.fontSize), color = c.tinta, modifier = Modifier.encogido()) }) {
-                            Boton("Copiar", {
-                                portapapeles.setText(AnnotatedString(Codigos.formatear(codigo)))
-                                aviso("Código copiado")
-                            }, variante = Variante.DISCRETO)
-                        }
-                        Text("Pasa este código a los jugadores: lo escriben al elegir la campaña de su personaje.", style = Tipos.uiSm, color = c.tintaSuave)
-                        Boton(if (preparando) "Preparando…" else "Enviar imagen", elegir, variante = Variante.DORADO, activo = !preparando, bloque = true)
-                    }
-                }
-            }
-            val presentes = personajes.orEmpty()
-            val tarjetas: LazyGridScope.() -> Unit = {
-                entera("titulo_personajes") { Titulo("Personajes", personajes?.size) }
-                if (presentes.isEmpty()) {
-                    entera("sin_personajes") {
-                        Text(if (cargados) "Todavía no se ha unido ningún personaje." else "Buscando personajes…", style = Tipos.ui, color = c.tintaSuave)
-                    }
-                }
-                items(presentes, key = { it.personaje.id }) { r ->
-                    CronicasMarcaTheme(ajustes.paraPersonaje(r.personaje)) {
-                        TarjetaPersonaje(
-                            r,
-                            conJugador = true,
-                            grande = amplia,
-                            onClick = {
-                                VistaPrevia.poner(r.personaje)
-                                onAbrir(r.personaje.id)
-                            }
-                        ) { cerrar ->
-                            DropdownMenuItem(
-                                text = { Text("Quitar de la campaña", style = Tipos.ui, color = Marca.colores.sangre) },
-                                onClick = { cerrar(); expulsando = r.personaje }
-                            )
-                        }
-                    }
-                }
-            }
-            val imagenes = enviadas
-            val sinImagenes = when {
-                fallo -> "No se pueden ver las imágenes enviadas. ¿Hay conexión a internet?"
-                imagenes == null -> "Cargando…"
-                imagenes.isEmpty() -> "A quien tenga la app abierta le aparecen al momento; a los demás, al abrirla. Se guardan en sus notas."
-                else -> null
-            }
-            val avisoImagenes = @Composable { sinImagenes?.let { Text(it, style = Tipos.uiSm, color = if (fallo) c.sangre else c.tintaSuave) } }
-            val fila = @Composable { i: ImagenCampana ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    AsyncImage(i.bytes, null, Modifier.size(if (amplia) 96.dp else 64.dp), contentScale = ContentScale.Crop)
-                    Text(i.titulo.ifBlank { "Sin título" }, style = Tipos.ui, color = c.tinta, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    BotonIcono({ quitando = i }, "Quitar de la campaña ${i.titulo}") { IconoGlifo(Glifo.CERRAR, tamano = 14.dp, color = c.tintaSuave) }
-                }
-            }
-            if (amplia) {
-                // Lo que se envía a los jugadores, a la izquierda; ellos, en el resto de la ventana
-                Row(Modifier.fillMaxSize().padding(start = 32.dp)) {
-                    LazyColumn(
-                        Modifier.width(440.dp),
-                        contentPadding = PaddingValues(top = 12.dp, bottom = 40.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        item(key = "codigo") { panelCodigo() }
-                        item(key = "titulo_pdf") { Titulo("PDF", documentos?.size) }
-                        item(key = "pdf") { PanelPdf(codigo, vm) }
-                        item(key = "titulo_imagenes") { Titulo("Imágenes enviadas", enviadas?.size) }
-                        if (sinImagenes != null) item(key = "sin_imagenes") { avisoImagenes() }
-                        else items(imagenes.orEmpty().asReversed(), key = { it.id }) { fila(it) }
-                        item { Box(Modifier.navigationBarsPadding().height(72.dp)) }
-                    }
-                    BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-                        val r = rejillaGrande(maxWidth, presentes.size.coerceAtLeast(1), minimo = 260.dp)
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(r.columnas),
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 32.dp, end = r.lado * 2 - 32.dp, top = 4.dp, bottom = 40.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            tarjetas()
-                            item { Box(Modifier.navigationBarsPadding().height(72.dp)) }
-                        }
-                    }
-                }
+                val sitio = Modifier.width(if (dos) 364.dp else 352.dp).fillMaxHeight().padding(horizontal = 10.dp, vertical = 12.dp)
+                vistos.firstOrNull { it.izquierda }?.let { panel(it, sitio) }
+                Centro(mesa, Modifier.weight(1f).fillMaxHeight())
+                vistos.firstOrNull { !it.izquierda }?.let { panel(it, sitio) }
+                Carril { for (p in PanelDm.entries.filter { !it.izquierda }) pestana(p, Modifier.fillMaxWidth().height(76.dp)) }
             } else {
-                RejillaPersonajes(false, 1) {
-                    entera("codigo") { panelCodigo() }
-                    tarjetas()
-                    entera("titulo_pdf") { Titulo("PDF", documentos?.size) }
-                    entera("pdf") { PanelPdf(codigo, vm) }
-                    entera("titulo_imagenes") { Titulo("Imágenes enviadas", enviadas?.size) }
-                    if (sinImagenes != null) entera("sin_imagenes") { avisoImagenes() }
-                    else items(imagenes.orEmpty().asReversed(), key = { it.id }) { fila(it) }
-                    item { Box(Modifier.navigationBarsPadding().height(72.dp)) }
+                if (!tapado) Centro(mesa, Modifier.weight(1f).fillMaxWidth())
+                vistos.firstOrNull()?.let {
+                    panel(it, (if (tapado) Modifier.weight(1f) else Modifier.height((alto * 0.34f).coerceIn(340.dp, 480.dp))).fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp))
+                }
+                val c = Marca.colores
+                Box(Modifier.fillMaxWidth().height(1.dp).background(c.dorado.copy(alpha = 0.6f)))
+                BoxWithConstraints(Modifier.fillMaxWidth().background(c.noche.copy(alpha = 0.8f)).navigationBarsPadding()) {
+                    // Las nueve si caben; si no, se desliza
+                    val ancho = (maxWidth - 8.dp) / (PanelDm.entries.size + 1)
+                    val una = Modifier.width(ancho.coerceAtLeast(74.dp)).height(66.dp)
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(4.dp)) {
+                        for (p in PanelDm.entries.filter { it.izquierda }) pestana(p, una)
+                        PestanaCarril("Batalla", IconoBatalla, enBatalla && !tapado, una, onClick = batalla)
+                        for (p in PanelDm.entries.filter { !it.izquierda }) pestana(p, una)
+                    }
                 }
             }
         }
-        BotonAmbiente(
-            Ambiente.de(campana.ambiente), { rueda = true },
-            Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = if (amplia) 32.dp else 16.dp, bottom = if (amplia) 32.dp else 16.dp)
-        )
     }
 
-    DocumentoAbierto(codigo, vm, onAbrir)
-    if (rueda) {
-        RuedaAmbiente(
-            Ambiente.de(campana.ambiente), enCurso = ambientando,
-            onElegir = { a ->
-                ambientando = true
-                vm.ambientar(codigo, a) { ok ->
-                    ambientando = false
-                    if (ok) rueda = false else aviso(SIN_CONEXION, largo = true)
-                }
-            },
-            onDismiss = { rueda = false }
-        )
-    }
-    lista?.let { imagen ->
-        var titulo by remember(imagen) { mutableStateOf("") }
-        var enCurso by remember(imagen) { mutableStateOf(false) }
-        FormularioDialog(
-            "Enviar a la campaña",
-            onDismiss = { lista = null },
-            guardar = if (enCurso) "Enviando…" else "Enviar",
-            guardarActivo = !enCurso,
-            onGuardar = {
-                enCurso = true
-                vm.enviar(codigo, titulo, imagen) { ok ->
-                    enCurso = false
-                    if (ok) { lista = null; aviso("Imagen enviada") } else aviso(SIN_CONEXION, largo = true)
-                }
-            }
-        ) {
-            AsyncImage(imagen.bytes, "Imagen que se va a enviar", Modifier.fillMaxWidth().heightIn(max = 260.dp), contentScale = ContentScale.Fit)
-            Campo(titulo, { titulo = it.take(80) }, "Título (opcional)", marcador = "Las puertas de Robleda")
-        }
-    }
-    quitando?.let { i ->
-        ConfirmarDialog(
-            "Quitar imagen",
-            "Se quita de la campaña: quien se una después no la verá. Quien ya la recibió la conserva en sus notas.",
-            confirmar = "Quitar",
-            onDismiss = { quitando = null }
-        ) { vm.borrarImagen(codigo, i) { ok -> if (!ok) aviso(SIN_CONEXION, largo = true) } }
-    }
-    expulsando?.let { p ->
-        ConfirmarDialog(
-            "Quitar de la campaña",
-            "${p.nombre} deja «${campana.nombre}». El jugador conserva su personaje y podrá volver a unirse con el código.",
-            confirmar = "Quitar",
-            onDismiss = { expulsando = null }
-        ) { vm.expulsar(p.id) }
-    }
     if (editando) EditarCampanaDialog(campana, vm.campanas, onGuardada = { editando = false }, onDismiss = { editando = false })
     if (borrando) {
         ConfirmarDialog(
             "Borrar campaña",
-            "Se borran «${campana.nombre}», sus imágenes y sus PDF de la nube, y no se puede deshacer. Los jugadores conservan sus personajes, " +
-                "sin campaña, y las imágenes de sus notas.",
+            "Se borran «${campana.nombre}», sus imágenes, sus PDF y todo lo que has preparado para ella (monstruos, índice y notas), y no se puede deshacer. " +
+                "Los jugadores conservan sus personajes, sin campaña, y las imágenes de sus notas.",
             confirmar = "Borrar",
             onDismiss = { borrando = false }
         ) {
@@ -302,14 +222,166 @@ fun CampanaScreen(codigo: String, ajustes: AjustesApp, onVolver: () -> Unit, onA
     }
 }
 
-/** Un elemento a todo el ancho de la rejilla. */
-private fun LazyGridScope.entera(clave: String, contenido: @Composable () -> Unit) =
-    item(key = clave, span = { GridItemSpan(maxLineSpan) }) { contenido() }
+@Composable
+private fun Carril(contenido: @Composable () -> Unit) {
+    val c = Marca.colores
+    Column(
+        Modifier.width(84.dp).fillMaxHeight().background(c.noche.copy(alpha = 0.6f)).verticalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) { contenido() }
+}
+
+/** El nombre de la campaña y el grupo. Si no caben en una línea, el grupo va debajo. */
+@Composable
+private fun CabeceraMesa(
+    campana: Campana, fichas: List<FichaMesa>, enBorrado: Boolean, reparto: Reparto, onVolver: () -> Unit, onPersonajes: () -> Unit, onEditar: () -> Unit, onBorrar: () -> Unit
+) {
+    val c = Marca.colores
+    var menu by remember { mutableStateOf(false) }
+    val grupo = @Composable { sitio: Modifier ->
+        BoxWithConstraints(sitio, contentAlignment = Alignment.CenterEnd) {
+            val n = fichas.size.coerceAtLeast(1)
+            val una = ((maxWidth - 8.dp * (n - 1)) / n).coerceIn(168.dp, if (reparto.carriles) 200.dp else 400.dp)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (f in fichas) key(f.personaje.id) { ChipPersonaje(f, Modifier.width(una), onPersonajes) }
+            }
+        }
+    }
+    Column(Modifier.fillMaxWidth().background(c.noche.copy(alpha = 0.8f)).statusBarsPadding()) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 6.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            BotonIcono(onVolver, "Volver a mis campañas") { Icon(Icons.AutoMirrored.Sharp.ArrowBack, null, Modifier.size(24.dp), tint = c.oro) }
+            EscudoCampana(campana, 38.dp)
+            Text(
+                if (enBorrado) "Borrando…" else campana.nombre,
+                (if (reparto.carriles && fichas.isNotEmpty()) Modifier.widthIn(max = 420.dp).weight(1f, fill = false) else Modifier.weight(1f)).semantics { heading() }.encogido(0.7f),
+                style = cinzel(19), color = c.tinta
+            )
+            if (reparto.carriles && fichas.isNotEmpty()) grupo(Modifier.weight(2.2f).padding(start = 8.dp))
+            Box {
+                BotonIcono({ menu = true }, "Opciones de la campaña") { Icon(Icons.Sharp.MoreVert, null, Modifier.size(24.dp), tint = c.oro) }
+                MenuHud(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text("Editar campaña…", style = Tipos.ui, color = c.tinta) }, onClick = { menu = false; onEditar() })
+                    DropdownMenuItem(text = { Text("Borrar campaña", style = Tipos.ui, color = c.sangre) }, onClick = { menu = false; onBorrar() })
+                }
+            }
+        }
+        if (!reparto.carriles && fichas.isNotEmpty()) grupo(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 10.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(c.dorado.copy(alpha = 0.6f)))
+    }
+}
+
+/** Lo imprescindible de un personaje. Al tocarlo se abre el panel de Personajes. */
+@Composable
+private fun ChipPersonaje(f: FichaMesa, modifier: Modifier, onClick: () -> Unit) {
+    val c = Marca.colores
+    val interaccion = remember { MutableInteractionSource() }
+    LetraFija {
+        Row(
+            modifier.height(52.dp).foco(interaccion).clickable(interaccion, null, onClickLabel = "Ver los personajes", role = Role.Button, onClick = onClick)
+                .semantics(mergeDescendants = true) {}
+                .drawBehind {
+                    interior(c, FormaPlaca, cristal(c))
+                    marco(Orn.CHAFLAN, Pintura.Hierro.brocha(c), 16f / 18f * density)
+                }.padding(start = 9.dp, end = 7.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Retrato(remember(f.personaje.fotoPath) { modeloRetrato(f.personaje.fotoPath) }, f.personaje.nombre, llamaDe(f.personaje.claseId), 32.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(f.personaje.nombre, Modifier.encogido(0.6f), style = cinzel(13), color = c.tinta)
+                BarraPg(f.estado.pgActuales, f.estado.pgMaximos, letra = 13)
+            }
+            EscudoCa("${f.hoja.ca.total}", ancho = 33.dp)
+        }
+    }
+}
+
+/** Las pestañas de lo abierto y, debajo, la que se está mirando. */
+@Composable
+private fun Centro(m: MesaAbierta, modifier: Modifier) {
+    val c = Marca.colores
+    val vm = m.vm
+    val vista = vm.vista
+    val (anadiendo, anadir) = rememberAnadirPdf(m.codigo, vm)
+    val todos: List<Documento> = m.documentos.orEmpty() + m.notasAMano
+    Column(modifier) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 50.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp).padding(top = 6.dp),
+            verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            for (id in vista?.abiertos.orEmpty()) key(id) {
+                val elegida = id == vista?.activa
+                if (id == VistaDm.BATALLA) PestanaAbierta("Mapa de batalla", IconoBatalla, elegida, { vm.activar(id) }) { vm.cerrarPestana(id) }
+                else todos.firstOrNull { it.id == id }?.let { d ->
+                    PestanaAbierta(d.titulo, if (m.documento(id) != null) IconoDocumento else Icons.Sharp.Draw, elegida, { vm.activar(id) }) { vm.cerrarPestana(id) }
+                }
+            }
+            if (vista != null) Box {
+                var menu by remember { mutableStateOf(false) }
+                BotonIcono({ menu = true }, "Abrir otra pestaña", Modifier.size(42.dp)) { Icon(Icons.Sharp.Add, null, Modifier.size(24.dp), tint = c.oro) }
+                MenuHud(expanded = menu, onDismissRequest = { menu = false }) {
+                    @Composable
+                    fun opcion(t: String, icono: androidx.compose.ui.graphics.vector.ImageVector, activa: Boolean = true, alTocar: () -> Unit) = DropdownMenuItem(
+                        text = { Text(t, style = Tipos.ui, color = c.tinta) }, leadingIcon = { Icon(icono, null, Modifier.size(20.dp), tint = c.oro) },
+                        onClick = { menu = false; alTocar() }, enabled = activa
+                    )
+                    for (d in m.documentos.orEmpty().filter { it.id !in vista.abiertos }) opcion(d.titulo.ifBlank { "Sin nombre" }, IconoDocumento) { vm.activar(d.id) }
+                    if (VistaDm.BATALLA !in vista.abiertos) opcion("Mapa de batalla", IconoBatalla) { vm.activar(VistaDm.BATALLA) }
+                    opcion("Notas a mano nuevas", Icons.Sharp.Draw) { vm.nuevasNotas(m.codigo) }
+                    opcion(if (anadiendo) "Añadiendo…" else "Añadir PDF…", Icons.Sharp.UploadFile, !anadiendo, anadir)
+                }
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(c.dorado))
+        Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+            val abierto = vm.abierto
+            when {
+                vista == null -> {}
+                vista.activa == VistaDm.BATALLA -> MapaBatalla(m, Modifier.fillMaxSize())
+                abierto != null -> key(abierto.id) { Hojas(m, abierto) }
+                vista.activa != null -> Text("Abriendo…", Modifier.align(Alignment.Center), style = Tipos.ui, color = c.tintaSuave)
+                m.documentos != null -> Column(
+                    Modifier.align(Alignment.Center).widthIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Text(if (m.documentos.isEmpty()) "Pon aquí el módulo de la campaña" else "Nada abierto", style = Tipos.tituloLg, color = c.oro, textAlign = TextAlign.Center)
+                    Text(
+                        "Tendrás el PDF siempre delante, para subrayarlo y escribir encima, y lo demás a los lados. Solo lo ves tú.",
+                        style = Tipos.ui, color = c.tintaSuave, textAlign = TextAlign.Center
+                    )
+                    for (d in m.documentos) Boton(d.titulo.ifBlank { "Sin nombre" }, { vm.activar(d.id) }, imagen = IconoDocumento, bloque = true)
+                    Boton(if (anadiendo) "Añadiendo…" else "Añadir PDF", anadir, variante = Variante.DORADO, imagen = Icons.Sharp.UploadFile, activo = !anadiendo, bloque = true)
+                }
+            }
+        }
+    }
+}
 
 @Composable
-private fun Titulo(texto: String, cuantos: Int?) {
-    Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        PlacaTitulo(texto)
-        if (cuantos != null) Text("$cuantos", style = Tipos.uiSm, color = Marca.colores.tintaSuave)
+private fun Hojas(m: MesaAbierta, a: DmViewModel.Abierto) {
+    val vm = m.vm
+    val avances by vm.sincronizador.avances.collectAsState()
+    val hashes = remember(a) { a.editor.pdfs }
+    val avance = hashes.firstNotNullOfOrNull { avances[it] }
+    LaunchedEffect(a) {
+        snapshotFlow { a.editor.actual }.collectLatest {
+            delay(600)
+            vm.anotarPagina(a.id, it)
+        }
     }
+    LienzoMesa(
+        a.editor, vm.imagenes,
+        ExtrasDocumento(
+            vm.pdfs,
+            aviso = when {
+                a.trayendo && avance != null -> "Descargando el PDF… ${(avance * 100).roundToInt()} %"
+                a.faltaPdf -> "El PDF no está en este dispositivo. Si lo acabas de añadir en otro, espera a que termine de subir y vuelve a abrirlo."
+                else -> null
+            },
+            cambios = a.trayendo
+        ),
+        onFoto = { archivo, fin -> vm.fotoEnDocumento(archivo, fin) }, onGuardar = vm::guardarDocumento, modifier = Modifier.fillMaxSize()
+    )
 }

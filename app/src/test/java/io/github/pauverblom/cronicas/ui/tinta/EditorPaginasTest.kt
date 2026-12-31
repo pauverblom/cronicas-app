@@ -144,4 +144,49 @@ class EditorPaginasTest {
         assertEquals(3, e.hojas.size)
         assertFalse(e.sucio)
     }
+
+    private fun libro(n: Int) = EditorTinta(
+        Nota(personajeId = 0, uid = "d", titulo = "Módulo"), 0, List(n) { HojaAbierta.de(HojaIndice("p$it", 1400f, "ab", it), null) }, Papel.LISO
+    ).apply { medir(Size(1400f, 800f), aDos = true) }
+
+    @Test
+    fun dePaginaEnPaginaComoUnLibro() {
+        val e = libro(6)
+        assertTrue(e.doble)
+        // La portada va sola, en medio
+        assertEquals(0..0, e.actuales)
+        e.irAHoja(1)
+        assertEquals(1..2, e.actuales)
+        e.irAHoja(2)
+        assertEquals(1..2, e.actuales)
+        e.irAHoja(5)
+        assertEquals(5, e.actuales.last)
+        // La 1 y la 2 están a la misma altura, una al lado de la otra
+        assertEquals(e.arriba(1), e.arriba(2), 0f)
+        assertTrue(e.izquierda(2) > e.izquierda(1))
+        assertTrue(e.arriba(3) > e.arriba(2))
+    }
+
+    @Test
+    fun seEscribeEnLaDeLaIzquierdaOEnLaDeLaDerecha() {
+        val e = libro(5)
+        e.irAHoja(1)
+        fun raya(x: Float) { e.empezar(Herramienta.PLUMA, Offset(x, 300f), 0, 0.5f); e.seguir(Offset(x + 40, 305f), 20, 0.5f); e.terminar() }
+        raya(450f)
+        assertEquals(1, e.actual)
+        raya(950f)
+        assertEquals(2, e.actual)
+        assertEquals(listOf(0, 1, 1, 0, 0), e.hojas.map { it.trazos.size })
+    }
+
+    @Test
+    fun alCambiarElSitioSigueEnLaMismaPagina() {
+        val e = libro(20)
+        e.irAHoja(11)
+        e.medir(Size(600f, 800f), aDos = false)
+        assertFalse(e.doble)
+        assertTrue(e.actual in 11..12)
+        e.medir(Size(1400f, 800f), aDos = true)
+        assertTrue(11 in e.actuales)
+    }
 }

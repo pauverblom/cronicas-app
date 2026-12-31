@@ -239,12 +239,12 @@ class DocumentosTest {
     @Test
     fun loAbiertoSeRecuerdaSoloAqui() = runBlocking {
         val a = Dispositivo("a", uid = null)
-        a.docs.recordarVista("CAMP", VistaDm(listOf("d1"), "d1", izquierda = "MONSTRUOS"))
+        a.docs.recordarVista("CAMP", VistaDm(listOf("d1"), "d1", fijados = listOf("MONSTRUOS")))
         a.docs.ponerDm("CAMP", listOf(NotaDm("n1", "T", "x")))
         a.sesion.value = Sesion.Dentro(Usuario("ana", "", ""))
         hasta("se sube") { textos.value["ana"].orEmpty().isNotEmpty() && !a.sinc.porSubir.first() }
         assertEquals(setOf("dm-CAMP-n1"), textos.value.getValue("ana").keys)
-        assertEquals("d1", a.docs.vista("CAMP").activa)
+        assertEquals("d1", a.docs.vista("CAMP")?.activa)
         a.sinc.vaciar()
         assertEquals(setOf("nube"), a.textosAqui.keys)
     }

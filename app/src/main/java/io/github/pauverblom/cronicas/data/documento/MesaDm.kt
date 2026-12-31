@@ -1,5 +1,7 @@
 package io.github.pauverblom.cronicas.data.documento
 
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -73,4 +75,43 @@ fun notasDe(codigo: String): String = "notas:$codigo"
 
 /** Lo que hay abierto en una campaña. Es de este dispositivo: no va a la cuenta. */
 @Serializable
-data class VistaDm(val abiertos: List<String> = emptyList(), val activa: String? = null, val izquierda: String? = null, val derecha: String? = null)
+data class VistaDm(
+    /** Las pestañas: ids de documentos, y [BATALLA]. */
+    val abiertos: List<String> = emptyList(), val activa: String? = null,
+    /** Los paneles fijados. */
+    val fijados: List<String> = emptyList(),
+    /** Por dónde va cada documento abierto. Al cerrarlo pasa a la cuenta (ver [Documento.ultima]). */
+    val paginas: Map<String, Int> = emptyMap()
+) {
+    companion object {
+        /** La pestaña del mapa de batalla. */
+        const val BATALLA = "batalla"
+    }
+}
+
+/** El mapa de batalla: una cuadrícula de [ANCHO] por [ALTO] casillas de [METROS] metros. */
+object Mapa {
+    const val ANCHO = 30
+    const val ALTO = 20
+    const val METROS = 1.5f
+
+    /** La casilla libre más cercana a ([x], [y]), dentro del mapa; ella misma si lo está. */
+    fun libre(x: Int, y: Int, ocupadas: Set<Pair<Int, Int>>): Pair<Int, Int> {
+        val a = x.coerceIn(0, ANCHO - 1)
+        val b = y.coerceIn(0, ALTO - 1)
+        if (a to b !in ocupadas) return a to b
+        return (0 until ANCHO * ALTO).map { it % ANCHO to it / ANCHO }.filter { it !in ocupadas }
+            .minByOrNull { (i, j) -> (i - a) * (i - a) + (j - b) * (j - b) } ?: (a to b)
+    }
+
+    /** Las casillas que hay en línea recta entre dos puntos. */
+    fun casillas(dx: Int, dy: Int): Int = sqrt((dx * dx + dy * dy).toFloat()).roundToInt()
+
+    /** «3 casillas · 4,5 m». */
+    fun distancia(dx: Int, dy: Int): String {
+        val n = casillas(dx, dy)
+        return "${if (n == 1) "1 casilla" else "$n casillas"} · ${metros(n)}"
+    }
+
+    fun metros(n: Int): String = if (n % 2 == 0) "${n / 2 * 3} m" else "${n * 3 / 2},5 m"
+}
