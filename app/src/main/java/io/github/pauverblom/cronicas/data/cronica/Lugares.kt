@@ -1,12 +1,15 @@
 package io.github.pauverblom.cronicas.data.cronica
 
 /** Un lugar con nombre del mapa. [region]: un bosque, una laguna o unas colinas, que no caben en un hexágono. */
-data class Lugar(val nombre: String, val x: Float, val y: Float, val region: Boolean, val descripcion: String) {
-    val hex: Hex get() = Hex.en(x, y)
+data class Lugar(val nombre: String, val x: Float, val y: Float, val region: Boolean, val descripcion: String, val mapa: Mapa = Mapa.MARCA) {
+    val hex: Hex get() = Hex.en(x, y, mapa)
 }
 
-/** Los lugares del mapa que se pueden buscar, con el sitio que les dio Jorge en su diario web. */
-val LUGARES: List<Lugar> = listOf(
+/** Los lugares de los mapas que se pueden buscar. */
+val LUGARES: List<Lugar> by lazy { LUGARES_MARCA + LUGARES_VERMIGOR }
+
+/** Con el sitio que les dio Jorge en su diario web. */
+private val LUGARES_MARCA: List<Lugar> = listOf(
     Lugar("Posada de la Piedra Negra", 3950f, 2472f, false, "Vieja posada fortificada en el camino de Sendaelfo"),
     Lugar("Margallia", 3698f, 2562f, false, ""),
     Lugar("Templo abandonado de Baros", 4116f, 2515f, false, "Lugar muy peligroso, junto al Bosque de las Arañas"),

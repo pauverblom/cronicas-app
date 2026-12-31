@@ -11,6 +11,7 @@ import io.github.pauverblom.cronicas.data.cronica.Conjunto
 import io.github.pauverblom.cronicas.data.cronica.Diario
 import io.github.pauverblom.cronicas.data.cronica.Hex
 import io.github.pauverblom.cronicas.data.cronica.Lugar
+import io.github.pauverblom.cronicas.data.cronica.Mapa
 import io.github.pauverblom.cronicas.data.cronica.Relato
 import io.github.pauverblom.cronicas.data.cronica.distancia2
 import io.github.pauverblom.cronicas.data.cuenta.Sesion
@@ -44,10 +45,16 @@ class CronicaViewModel(app: Application) : AndroidViewModel(app) {
     val diario = cronica.diario
     val cargando = cronica.cargando
     val fallos = cronica.fallos
-    val camara = Camara()
+
+    var mapa by mutableStateOf(Mapa.MARCA)
+        private set
+    private val camaras = Mapa.entries.associateWith(::Camara)
+    /** La de [mapa]: cada uno se queda por donde se estaba mirando. */
+    val camara: Camara get() = camaras.getValue(mapa)
 
     /** La única campaña que se ve, o null para verlas todas. */
     var filtro by mutableStateOf<String?>(null)
+        private set
     /** El mapa se ve por naciones. */
     var naciones by mutableStateOf(false)
     var enLista by mutableStateOf(false)
@@ -66,19 +73,58 @@ class CronicaViewModel(app: Application) : AndroidViewModel(app) {
     var resaltado by mutableStateOf<Conjunto?>(null)
         private set
 
+    init {
+        ponerseAlDia()
+    }
+
     fun visibles(d: Diario): List<Relato> = d.de(filtro)
+
+    private fun enMapa(m: Mapa) = visibles(diario.value).map { it.hex }.filter { it.mapa == m }
+
+    fun verMapa(m: Mapa) {
+        if (m == mapa) return
+        val antes = camara
+        antes.parar()
+        soltar()
+        destino = null
+        resaltado = null
+        mapa = m
+        camara.medirComo(antes)
+        if (!camara.colocada) camara.encuadrar(enMapa(m))
+    }
+
+    /** Al mapa de lo último que se ha escrito, que es por donde va el grupo, y a sus historias. */
+    fun ponerseAlDia() {
+        diario.value.relatos.maxByOrNull { it.id }?.let { verMapa(it.hex.mapa) }
+        encuadrar()
+    }
+
+    fun encuadrar() {
+        camara.parar()
+        camara.encuadrar(enMapa(mapa))
+    }
+
+    /** Si esa campaña no ha pasado por este mapa, se va al suyo. */
+    fun filtrar(campana: String?) {
+        filtro = campana
+        soltar()
+        val suyos = visibles(diario.value)
+        if (campana != null && suyos.none { it.hex.mapa == mapa }) suyos.lastOrNull()?.let { verMapa(it.hex.mapa) }
+    }
 
     fun tocar(h: Hex) {
         if (colocando != null) {
             destino = h
             return
         }
+        verMapa(h.mapa)
         hex = h
         // Si solo hay una historia, se abre sin pasar por la lista
         abierto = visibles(diario.value).filter { it.hex == h }.singleOrNull()?.id
     }
 
     fun abrir(r: Relato) {
+        verMapa(r.hex.mapa)
         hex = r.hex
         abierto = r.id
     }
@@ -95,6 +141,7 @@ class CronicaViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun resaltar(c: Conjunto?) {
+        if (c != null) verMapa(c.mapa)
         val (x, y) = camara.x to camara.y
         resaltado = c?.let { Conjunto(it.nombre, it.clase, it.hexes.sortedBy { h -> distancia2(h.x, h.y, x, y) }) }
         if (c == null) return
@@ -128,7 +175,8 @@ class CronicaViewModel(app: Application) : AndroidViewModel(app) {
     /** Una historia en blanco en [h], que sigue a la última que se escribió. */
     fun nuevo(h: Hex): Relato {
         val d = diario.value
-        val ultima = (if (filtro != null) d.de(filtro) else d.relatos).maxByOrNull { it.id }
+        val posibles = if (filtro != null) d.de(filtro) else d.relatos
+        val ultima = (posibles.filter { it.hex.mapa == h.mapa }.ifEmpty { posibles }).maxByOrNull { it.id }
         val campana = filtro ?: ultima?.campana ?: d.campanas.keys.firstOrNull().orEmpty()
         val anterior = d.de(campana).lastOrNull()
         val sesion = anterior?.sesion ?: 1
@@ -171,7 +219,7 @@ class CronicaViewModel(app: Application) : AndroidViewModel(app) {
         cronica.poner(copia)
         filtro = null
         soltar()
-        camara.encuadrar(diario.value.relatos.map { it.hex })
+        ponerseAlDia()
     }
 
     fun exportar(archivo: Archivo, onFin: (Boolean) -> Unit) = viewModelScope.launch {

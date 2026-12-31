@@ -5,8 +5,9 @@ table; the app keeps the sheet and fills in everything the rules derive.
 
 ## Features
 
-- **Crónica (prototype):** the third door on the home screen, next to Jugador and DM. The map of the Marca with what each
-  campaign did on its hexes: tap a hex to read or write a story, follow a campaign's route, search places and stories.
+- **Crónica (prototype):** the third door on the home screen, next to Jugador and DM. The maps of the Marca and of
+  Vermigor with what each
+  campaign did on their hexes: tap a hex to read or write a story, follow a campaign's route, search places and stories.
   There is one chronicle for everybody: anyone signed in to the app reads and changes it. It can be imported and exported as
   the JSON copy of Jorge's *Diario de la Marca*.
 - **Characters:** home screen of portrait cards; step-by-step creation wizard with illustrated carousels from the rulebook (name and portrait, species, class with
@@ -335,6 +336,10 @@ The tiles of the Crónica map in `app/src/main/assets/mapa/` are made with `scri
 world map (`PlanoHexagonos_25_88x60_221129.tif`, 10394 x 7087 px, not in the repo). What each hexagon holds
 (`data/cronica/Leyenda.kt`) was read once from that image with the icon legend of the *Anexos del Mapamundi*; the
 realms follow the red borders of the map, and `escudo_*.webp` are the coats of arms of the same PDF.
+
+The map of Vermigor (`vn*.webp`) comes without a grid: `scripts/generar_vermigor.py` draws one, placed (and the map gently
+stretched) so that every town and castle sits in the middle of its hexagon. Its hexagons are numbered from column 500 on
+(`Mapa` in `data/cronica/Hex.kt`), so a stored position also says which map it is on and versions up to 1.1.0 skip them.
 
 `web/` is the browser build of the same code (see [Web version](#web-version-iphone-desktop)).
 

@@ -3,26 +3,42 @@ package io.github.pauverblom.cronicas.data.cronica
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** Tamaño del mapa, en sus unidades. Las teselas de assets/mapa (scripts/generar_mapa.py) lo cubren entero. */
-const val ANCHO_MAPA = 10394f
-const val ALTO_MAPA = 7087f
+/**
+ * Los mapas de la crónica. [ancho] y [alto], en sus unidades: en todos, los hexágonos miden lo mismo. [columna]: la primera.
+ * Cada mapa numera las suyas aparte, así que un hexágono ya dice de qué mapa es, y se guarda igual en todos.
+ *
+ * Las teselas están en assets/mapa: empiezan por [teselas], y [detalle] son los píxeles por unidad de cada nivel.
+ */
+enum class Mapa(
+    val nombre: String, val ancho: Float, val alto: Float, val columna: Int, val teselas: String, val detalle: List<Float>, val ejemplo: String
+) {
+    /** scripts/generar_mapa.py */
+    MARCA("La Marca", 10394f, 7087f, 0, "n", listOf(0.25f, 0.5f, 1f), "ruinas en Ofir"),
+    /** scripts/generar_vermigor.py */
+    VERMIGOR("Vermigor", 3376f, 2428f, 500, "vn", listOf(0.5f, 1.5f), "castillos en Svarog");
+
+    fun contiene(x: Float, y: Float) = x in 0f..ancho && y in 0f..alto
+}
 
 /**
- * Un hexágono pequeño del mapa: columna [k] y fila [r]. Tienen el lado plano arriba, y las columnas impares van media
+ * Un hexágono pequeño de un mapa: columna [k] y fila [r]. Tienen el lado plano arriba, y las columnas impares van media
  * fila más abajo. El mapa numera los grandes, que contienen unos 36 pequeños cada uno: [nombre] los combina.
  *
  * Las medidas y la numeración son las del diario web de Jorge, para que sus historias caigan en el mismo sitio.
  */
 data class Hex(val k: Int, val r: Int) {
-    val x: Float get() = (X0 + k * PASO_X).toFloat()
+    val mapa: Mapa get() = if (k >= Mapa.VERMIGOR.columna) Mapa.VERMIGOR else Mapa.MARCA
+
+    val x: Float get() = (X0 + (k - mapa.columna) * PASO_X).toFloat()
     val y: Float get() = (Y0 + r * PASO_Y + if (k and 1 == 1) PASO_Y / 2 else 0.0).toFloat()
 
     /** Como lo guarda el diario: «106,22». */
     val clave: String get() = "$k,$r"
 
-    /** «438-22»: el hexágono grande y, dentro de él, el pequeño, contando por filas. */
+    /** «438-22»: el hexágono grande y, dentro de él, el pequeño, contando por filas. En Vermigor, la columna y la fila. */
     val nombre: String
         get() {
+            if (mapa == Mapa.VERMIGOR) return "${k - mapa.columna}-$r"
             val grande = grande(x, y)
             val dentro = (k - 7..k + 7).flatMap { i -> (r - 7..r + 7).map { Hex(i, it) } }
                 .filter { grande(it.x, it.y) == grande }
@@ -59,8 +75,8 @@ data class Hex(val k: Int, val r: Int) {
         private const val Y0 = 1.389
 
         /** El hexágono que hay en un punto del mapa. */
-        fun en(x: Float, y: Float): Hex {
-            val k = ((x - X0) / PASO_X).roundToInt()
+        fun en(x: Float, y: Float, mapa: Mapa = Mapa.MARCA): Hex {
+            val k = mapa.columna + ((x - X0) / PASO_X).roundToInt()
             return (k - 1..k + 1).flatMap { i ->
                 val r = ((y - Y0 - if (i and 1 == 1) PASO_Y / 2 else 0.0) / PASO_Y).roundToInt()
                 listOf(Hex(i, r), Hex(i, r - 1), Hex(i, r + 1))
@@ -69,7 +85,7 @@ data class Hex(val k: Int, val r: Int) {
 
         fun deClave(clave: String): Hex? {
             val (k, r) = clave.split(',').map { it.trim().toIntOrNull() ?: return null }.takeIf { it.size == 2 } ?: return null
-            return Hex(k, r).takeIf { it.x in 0f..ANCHO_MAPA && it.y in 0f..ALTO_MAPA }
+            return Hex(k, r).takeIf { it.mapa.contiene(it.x, it.y) }
         }
 
         /** El número del hexágono grande que hay en un punto: 26 y 25 por columna, alternando. */

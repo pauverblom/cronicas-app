@@ -35,6 +35,19 @@ class EnElMapaTest {
         assertEquals(emptyList<String>(), nombres("a"))
         assertEquals(emptyList<String>(), nombres("xyzzy"))
         assertEquals(emptyList<String>(), nombres("alta mar"))
-        assertEquals("Cada conjunto sale una vez", CONJUNTOS.size, CONJUNTOS.map { it.clase to it.nombre }.toSet().size)
+        for (m in Mapa.entries) assertEquals("Cada conjunto sale una vez", conjuntos(m).size, conjuntos(m).map { it.clase to it.nombre }.toSet().size)
+    }
+
+    @Test
+    fun buscaEnTodosLosMapasPrimeroEnElQueSeVe() {
+        assertEquals("Svarog", nombres("svarog").single())
+        val aqui = buscarEnMapa("ciudades", Mapa.VERMIGOR)
+        assertEquals(listOf(Mapa.VERMIGOR, Mapa.MARCA), aqui.map { it.mapa }.distinct())
+        val castillos = buscarEnMapa("castillos en svarog", Mapa.VERMIGOR).single()
+        assertEquals("Castillo en Svarog", castillos.nombre)
+        assertEquals(2, castillos.hexes.size)
+        assertTrue(castillos.hexes.all { it.mapa == Mapa.VERMIGOR })
+        assertTrue("Bosque de Hardyff" in nombres("bosques"))
+        for (m in Mapa.entries) assertTrue(m.ejemplo, buscarEnMapa(m.ejemplo, m).isNotEmpty())
     }
 }

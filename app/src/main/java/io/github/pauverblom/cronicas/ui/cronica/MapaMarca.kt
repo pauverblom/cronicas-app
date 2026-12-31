@@ -54,14 +54,14 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import io.github.pauverblom.cronicas.data.cronica.ALTO_MAPA
-import io.github.pauverblom.cronicas.data.cronica.ANCHO_MAPA
 import io.github.pauverblom.cronicas.data.cronica.Clase
 import io.github.pauverblom.cronicas.data.cronica.Conjunto
 import io.github.pauverblom.cronicas.data.cronica.ESCUDOS
 import io.github.pauverblom.cronicas.data.cronica.Hex
+import io.github.pauverblom.cronicas.data.cronica.Mapa
 import io.github.pauverblom.cronicas.data.cronica.Relato
 import io.github.pauverblom.cronicas.data.cronica.distancia2
+import io.github.pauverblom.cronicas.data.cronica.existe
 import io.github.pauverblom.cronicas.ui.common.animacionesActivas
 import io.github.pauverblom.cronicas.ui.plataforma.ahora
 import io.github.pauverblom.cronicas.ui.plataforma.rememberLectorMapa
@@ -82,11 +82,11 @@ import kotlin.math.roundToInt
 
 // ── La cámara ──
 
-/** Qué parte del mapa se ve. [x] e [y] son el punto del mapa que queda en el centro; [escala], píxeles por unidad. */
-class Camara {
-    var x by mutableFloatStateOf(4400f)
+/** Qué parte de [mapa] se ve. [x] e [y] son el punto del mapa que queda en el centro; [escala], píxeles por unidad. */
+class Camara(val mapa: Mapa) {
+    var x by mutableFloatStateOf(mapa.ancho / 2)
         private set
-    var y by mutableFloatStateOf(2850f)
+    var y by mutableFloatStateOf(mapa.alto / 2)
         private set
     var escala by mutableFloatStateOf(0f)
         private set
@@ -105,8 +105,8 @@ class Camara {
 
     private val minima: Float
         get() {
-            val ancho = tamano.width / ANCHO_MAPA
-            val alto = tamano.height / ALTO_MAPA
+            val ancho = tamano.width / mapa.ancho
+            val alto = tamano.height / mapa.alto
             // El mapa entero; en un móvil de pie sería una tira muy fina, y se queda a la mitad de llenarlo
             return maxOf(minOf(ancho, alto), maxOf(ancho, alto) / 2)
         }
@@ -118,6 +118,12 @@ class Camara {
         if (colocada) poner(x, y, escala)
     }
 
+    /** Va a ocupar el sitio de [otra], así que mide lo mismo. */
+    fun medirComo(otra: Camara) {
+        medir(otra.tamano, otra.densidad)
+        tapado = otra.tapado
+    }
+
     fun aPantalla(mx: Float, my: Float) = Offset((mx - x) * escala + tamano.width / 2f, (my - y) * escala + tamano.height / 2f)
     fun aMapa(p: Offset) = Offset((p.x - tamano.width / 2f) / escala + x, (p.y - tamano.height / 2f) / escala + y)
 
@@ -125,9 +131,9 @@ class Camara {
         escala = e.coerceIn(minima, maxOf(minima, maxima))
         val medioX = tamano.width / 2f / escala
         val medioY = tamano.height / 2f / escala
-        x = if (medioX * 2 >= ANCHO_MAPA) ANCHO_MAPA / 2 else nx.coerceIn(medioX, ANCHO_MAPA - medioX)
+        x = if (medioX * 2 >= mapa.ancho) mapa.ancho / 2 else nx.coerceIn(medioX, mapa.ancho - medioX)
         val abajo = tapado / escala
-        y = if (medioY * 2 >= ALTO_MAPA + abajo) ALTO_MAPA / 2 else ny.coerceIn(minOf(medioY, ALTO_MAPA / 2), maxOf(ALTO_MAPA - medioY + abajo, ALTO_MAPA / 2))
+        y = if (medioY * 2 >= mapa.alto + abajo) mapa.alto / 2 else ny.coerceIn(minOf(medioY, mapa.alto / 2), maxOf(mapa.alto - medioY + abajo, mapa.alto / 2))
     }
 
     /** Arrastra [pan] píxeles y amplía [zoom] veces sin que se mueva lo que hay en [centro]. */
@@ -150,6 +156,7 @@ class Camara {
     /** Se desplaza hasta dejar el punto en el centro de lo que no tapa el panel. */
     fun volar(scope: CoroutineScope, mx: Float, my: Float, e: Float = escala, anima: Boolean = true) {
         parar()
+        if (escala == 0f) return
         val fin = e.coerceIn(minima, maxOf(minima, maxima))
         val (x0, y0, e0) = Triple(x, y, escala)
         tarea = scope.launch {
@@ -195,7 +202,8 @@ class Camara {
     fun encuadrar(hexes: List<Hex>) {
         if (tamano == IntSize.Zero) return
         colocada = true
-        if (hexes.isEmpty()) return poner(4400f, 2850f, 0.35f * densidad)
+        // Sin nada que encuadrar, la Marca del Este; los demás mapas, enteros
+        if (hexes.isEmpty()) return if (mapa == Mapa.MARCA) poner(4400f, 2850f, 0.35f * densidad) else poner(mapa.ancho / 2, mapa.alto / 2, 0f)
         val (x0, x1) = hexes.minOf { it.x } to hexes.maxOf { it.x }
         val (y0, y1) = hexes.minOf { it.y } to hexes.maxOf { it.y }
         val e = minOf(tamano.width / (x1 - x0 + 700f), tamano.height / (y1 - y0 + 700f), 0.6f * densidad)
@@ -208,33 +216,34 @@ class Camara {
 private const val LADO_TESELA = 512
 private const val MAX_TESELAS = 80
 
-/** Píxeles por unidad de cada nivel, como los hace scripts/generar_mapa.py. */
-private val DETALLE = floatArrayOf(0.25f, 0.5f, 1f)
-
-private data class Tesela(val nivel: Int, val col: Int, val fila: Int) {
-    val archivo: String get() = if (nivel == 0) "n0" else "n${nivel}_${col}_$fila"
-    val lado: Float get() = LADO_TESELA / DETALLE[nivel]
+private data class Tesela(val mapa: Mapa, val nivel: Int, val col: Int, val fila: Int) {
+    val archivo: String get() = mapa.teselas + if (nivel == 0) "0" else "${nivel}_${col}_$fila"
+    val detalle: Float get() = mapa.detalle[nivel]
+    val lado: Float get() = LADO_TESELA / detalle
 }
 
-private val Entera = Tesela(0, 0, 0)
+private fun entera(mapa: Mapa) = Tesela(mapa, 0, 0, 0)
 
 private fun visibles(cam: Camara): Set<Tesela> {
     if (cam.escala == 0f) return emptySet()
-    val nivel = when { cam.escala > 0.6f -> 2; cam.escala > 0.3f -> 1; else -> return setOf(Entera) }
-    val lado = LADO_TESELA / DETALLE[nivel]
+    val entera = entera(cam.mapa)
+    // Ampliar un poco un nivel no se nota, y ahorra bajar el siguiente
+    val nivel = cam.mapa.detalle.indexOfFirst { cam.escala <= it * 1.2f }.let { if (it < 0) cam.mapa.detalle.lastIndex else it }
+    if (nivel == 0) return setOf(entera)
+    val lado = LADO_TESELA / cam.mapa.detalle[nivel]
     val a = cam.aMapa(Offset.Zero)
     val b = cam.aMapa(Offset(cam.tamano.width.toFloat(), cam.tamano.height.toFloat()))
     fun rango(desde: Float, hasta: Float, total: Float) =
         (desde.coerceAtLeast(0f) / lado).toInt()..(hasta.coerceAtMost(total - 2f) / lado).toInt()
-    return rango(a.x, b.x, ANCHO_MAPA).flatMap { c ->
-        rango(a.y, b.y, ALTO_MAPA).map { Tesela(nivel, c, it) }
-    }.toSet() + Entera
+    return rango(a.x, b.x, cam.mapa.ancho).flatMap { c ->
+        rango(a.y, b.y, cam.mapa.alto).map { Tesela(cam.mapa, nivel, c, it) }
+    }.toSet() + entera
 }
 
 private fun DrawScope.tesela(cam: Camara, t: Tesela, imagen: ImageBitmap) {
     val a = cam.aPantalla(t.col * t.lado, t.fila * t.lado)
-    val b = if (t.nivel == 0) cam.aPantalla(ANCHO_MAPA, ALTO_MAPA)
-    else cam.aPantalla(t.col * t.lado + imagen.width / DETALLE[t.nivel], t.fila * t.lado + imagen.height / DETALLE[t.nivel])
+    val b = if (t.nivel == 0) cam.aPantalla(t.mapa.ancho, t.mapa.alto)
+    else cam.aPantalla(t.col * t.lado + imagen.width / t.detalle, t.fila * t.lado + imagen.height / t.detalle)
     // En píxeles enteros: si no, entre teselas se ve una raya
     val desde = IntOffset(a.x.roundToInt(), a.y.roundToInt())
     val tam = IntSize(b.x.roundToInt() - desde.x, b.y.roundToInt() - desde.y)
@@ -305,7 +314,7 @@ private fun DrawScope.aro(cam: Camara, h: Hex) {
 // ── El mapa ──
 
 /**
- * El mapa con las historias. Se arrastra, se amplía con dos dedos, con la rueda o tocando dos veces. Las marcas se juntan
+ * El mapa de [camara] con sus historias. Se arrastra, se amplía con dos dedos, con la rueda o tocando dos veces. Las marcas se juntan
  * al alejarse; tocar una que reúne varios sitios se acerca a ellos.
  *
  * [relatos], en orden: si son de una sola campaña, una línea une los sitios por los que ha pasado. [resaltado]: lo que se
@@ -350,9 +359,9 @@ fun MapaMarca(
 
     val mancha = remember(resaltado) { resaltado?.takeIf { it.clase != Clase.SITIO }?.let { Mancha(listOf(Oro.copy(alpha = 0.3f) to it.hexes), Oro) } }
     // Se preparan fuera del hilo de la pantalla la primera vez que se ven
-    val vista by produceState<Naciones?>(null, naciones) { value = if (naciones) withContext(Dispatchers.Default) { Naciones() } else null }
+    val vista by produceState<Naciones?>(null, naciones) { value = if (naciones) withContext(Dispatchers.Default) { Naciones(camara.mapa) } else null }
     val escudos = remember { mutableStateMapOf<String, ImageBitmap>() }
-    LaunchedEffect(naciones) { if (naciones) for ((reino, archivo) in ESCUDOS) if (reino !in escudos) leer("escudo_$archivo")?.let { escudos[reino] = it } }
+    LaunchedEffect(naciones) { if (naciones && camara.mapa == Mapa.MARCA) for ((reino, archivo) in ESCUDOS) if (reino !in escudos) leer("escudo_$archivo")?.let { escudos[reino] = it } }
     val nombres = remember(vista, medidor) { vista?.medir(medidor).orEmpty() }
 
     val tocar by rememberUpdatedState { p: Offset ->
@@ -363,17 +372,17 @@ fun MapaMarca(
         when {
             m != null && m.hexes.size == 1 -> onHex(m.hexes[0])
             m != null -> camara.volar(scope, m.x, m.y, camara.escala * 2.5f, anima)
-            punto.x !in 0f..ANCHO_MAPA || punto.y !in 0f..ALTO_MAPA -> Unit
+            !camara.mapa.contiene(punto.x, punto.y) || !Hex.en(punto.x, punto.y, camara.mapa).existe -> Unit
             // Tan de lejos no se acierta con un hexágono: primero se acerca
             Hex.RADIO * camara.escala < 7 * densidad.density -> camara.volar(scope, punto.x, punto.y, 0.45f * densidad.density, anima)
-            else -> onHex(Hex.en(punto.x, punto.y))
+            else -> onHex(Hex.en(punto.x, punto.y, camara.mapa))
         }
     }
 
     Canvas(
         modifier
             .clipToBounds()
-            .semantics { contentDescription = "Mapa de la Marca con ${relatos.size} historias. También están en la lista." }
+            .semantics { contentDescription = "Mapa de ${camara.mapa.nombre} con ${relatos.size} historias. También están en la lista." }
             .onSizeChanged {
                 camara.medir(it, densidad.density)
                 if (!camara.colocada) camara.encuadrar(resaltado?.hexes ?: relatos.map { r -> r.hex })
@@ -446,7 +455,7 @@ fun MapaMarca(
         if (camara.escala == 0f) return@Canvas
         // Debajo, lo borroso: así no quedan huecos mientras llega el detalle
         val hacen = visibles(camara)
-        teselas[Entera]?.let { tesela(camara, Entera, it) }
+        entera(camara.mapa).let { t -> teselas[t]?.let { tesela(camara, t, it) } }
         for (t in hacen) if (t.nivel > 0) teselas[t]?.let { tesela(camara, t, it) }
 
         vista?.let {

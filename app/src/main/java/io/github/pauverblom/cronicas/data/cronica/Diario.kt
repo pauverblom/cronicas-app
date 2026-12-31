@@ -55,12 +55,12 @@ data class Diario(
 
     fun hexDe(l: Lugar): Hex = correcciones[l.nombre] ?: l.hex
 
-    /** «Robleda», «Junto a Robleda» o, lejos de todo lugar con nombre, «Hexágono 438-22». */
+    /** «Robleda», «Junto a Robleda» o, lejos de todo lugar con nombre, «Hexágono 438-22» o «Hexágono 27-30 de Vermigor». */
     fun nombreDe(h: Hex): String {
         val puntos = LUGARES.filter { !it.region }
         puntos.firstOrNull { hexDe(it) == h }?.let { return it.nombre }
         puntos.firstOrNull { hexDe(it).junto(h) }?.let { return "Junto a ${it.nombre}" }
-        return "Hexágono ${h.nombre}"
+        return "Hexágono ${h.nombre}" + if (h.mapa == Mapa.MARCA) "" else " de ${h.mapa.nombre}"
     }
 
     /** Añade lo de [otro]. Si algo está en los dos, se queda lo de [otro]. */

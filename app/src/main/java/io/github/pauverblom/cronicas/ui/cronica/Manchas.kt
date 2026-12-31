@@ -24,9 +24,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import io.github.pauverblom.cronicas.data.cronica.CONJUNTOS
 import io.github.pauverblom.cronicas.data.cronica.Clase
 import io.github.pauverblom.cronicas.data.cronica.Hex
+import io.github.pauverblom.cronicas.data.cronica.Mapa
+import io.github.pauverblom.cronicas.data.cronica.conjuntos
 import io.github.pauverblom.cronicas.data.cronica.distancia2
 import io.github.pauverblom.cronicas.ui.theme.Tipos
 import kotlin.math.roundToInt
@@ -187,10 +188,10 @@ internal class Nacion(val nombre: String, val hexes: List<Hex>) {
     }
 }
 
-/** Todo lo que hace falta para ver el mapa por naciones. Tarda en prepararse. */
-internal class Naciones {
+/** Todo lo que hace falta para ver un mapa por naciones. Tarda en prepararse. */
+internal class Naciones(mapa: Mapa) {
     /** De la mayor a la menor. */
-    val todas: List<Nacion> = CONJUNTOS.filter { it.clase == Clase.REINO }.map { Nacion(it.nombre, it.hexes) }
+    val todas: List<Nacion> = conjuntos(mapa).filter { it.clase == Clase.REINO }.map { Nacion(it.nombre, it.hexes) }
     val mancha: Mancha = Mancha(colorear(todas).map { (n, color) -> color.copy(alpha = 0.62f) to n.hexes }, null)
 
     fun medir(medidor: TextMeasurer): Map<String, TextLayoutResult> = todas.associate {

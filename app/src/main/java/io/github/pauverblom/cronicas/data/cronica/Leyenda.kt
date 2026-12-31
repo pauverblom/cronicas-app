@@ -9,39 +9,57 @@ package io.github.pauverblom.cronicas.data.cronica
  */
 data class EnMapa(val sitio: String?, val terreno: String?, val pasa: List<String>, val reino: String? = null)
 
-fun enMapa(h: Hex): EnMapa? {
-    if (h.k !in 0..<COLUMNAS || h.r !in 0..<FILAS) return null
-    val i = h.k * FILAS + h.r
-    val sitio = Sitios[h.clave]
-    val terreno = TERRENOS.getOrNull(letra(Terreno[i]))
-    val pasa = PASOS.getOrNull(letra(Pasa[i])).orEmpty()
-    val reino = REINOS.getOrNull(letra(Reino[i]))
-    return if (sitio == null && terreno == null && pasa.isEmpty() && reino == null) null else EnMapa(sitio, terreno, pasa, reino)
+fun enMapa(h: Hex): EnMapa? = leyenda(h.mapa).en(h)
+
+/** Si se puede tocar: el mapa de Vermigor tiene alrededor un marco sin hexágonos. */
+val Hex.existe: Boolean get() = mapa == Mapa.MARCA || enMapa(this) != null
+
+/**
+ * Lo que hay en cada hexágono de [mapa]. [terreno], [pasa] y [reino] van por columnas de arriba abajo, una letra por
+ * hexágono: su sitio en la lista. El número que la sigue dice cuántas veces se repite. [sitios]: tipo → hexágonos.
+ */
+internal class Leyenda(
+    private val mapa: Mapa,
+    private val terrenos: List<String>, private val pasos: List<List<String>>, private val reinos: List<String>, sitios: List<Pair<String, String>>,
+    terreno: String, pasa: String, reino: String
+) {
+    val columnas = if (mapa == Mapa.MARCA) 248 else 81
+    val filas = if (mapa == Mapa.MARCA) 147 else 51
+    private val terreno by lazy { desplegar(terreno) }
+    private val pasa by lazy { desplegar(pasa) }
+    private val reino by lazy { desplegar(reino) }
+    private val sitios by lazy { sitios.flatMap { (nombre, claves) -> claves.split(' ').map { it to nombre } }.toMap() }
+
+    fun en(h: Hex): EnMapa? {
+        val k = h.k - mapa.columna
+        if (k !in 0..<columnas || h.r !in 0..<filas) return null
+        val i = k * filas + h.r
+        val m = EnMapa(sitios[h.clave], terrenos.getOrNull(letra(terreno[i])), pasos.getOrNull(letra(pasa[i])).orEmpty(), reinos.getOrNull(letra(reino[i])))
+        return m.takeIf { it != NADA }
+    }
+
+    val hexagonos: Sequence<Hex> get() = (0..<columnas).asSequence().flatMap { k -> (0..<filas).asSequence().map { Hex(mapa.columna + k, it) } }
+
+    private fun desplegar(s: String): String = buildString(columnas * filas) {
+        var i = 0
+        while (i < s.length) {
+            val c = s[i++]
+            var n = 0
+            while (i < s.length && s[i].isDigit()) n = n * 10 + (s[i++] - '0')
+            repeat(maxOf(n, 1)) { append(c) }
+        }
+    }
+
+    private fun letra(c: Char): Int = when (c) { in 'A'..'Z' -> c - 'A'; in 'a'..'z' -> c - 'a' + 26; else -> -1 }
 }
 
-internal const val COLUMNAS = 248
-internal const val FILAS = 147
+private val NADA = EnMapa(null, null, emptyList())
+
+internal fun leyenda(mapa: Mapa): Leyenda = if (mapa == Mapa.MARCA) LEYENDA_MARCA else LEYENDA_VERMIGOR
 
 // Los datos se sacaron una vez de la imagen del mapa, comparando cada hexágono con los dibujos de la leyenda. Donde un
-// rótulo tapa el dibujo puede haber algún error. Van por columnas de arriba abajo, una letra por hexágono; el número que
-// la sigue dice cuántas veces se repite.
-
-private val Terreno by lazy { desplegar(TERRENO) }
-private val Pasa by lazy { desplegar(PASA) }
-private val Reino by lazy { desplegar(REINO) }
-private val Sitios by lazy { SITIOS.flatMap { (nombre, claves) -> claves.split(' ').map { it to nombre } }.toMap() }
-
-private fun desplegar(s: String): String = buildString(COLUMNAS * FILAS) {
-    var i = 0
-    while (i < s.length) {
-        val c = s[i++]
-        var n = 0
-        while (i < s.length && s[i].isDigit()) n = n * 10 + (s[i++] - '0')
-        repeat(maxOf(n, 1)) { append(c) }
-    }
-}
-
-private fun letra(c: Char): Int = when (c) { in 'A'..'Z' -> c - 'A'; in 'a'..'z' -> c - 'a' + 26; else -> -1 }
+// rótulo tapa el dibujo puede haber algún error.
+private val LEYENDA_MARCA by lazy { Leyenda(Mapa.MARCA, TERRENOS, PASOS, REINOS, SITIOS, TERRENO, PASA, REINO) }
 
 private val TERRENOS = listOf(
     "Aguas costeras", "Alta mar", "Llanura", "Pradera", "Palmeral", "Estribación montañosa",

@@ -28,6 +28,7 @@ val compartidos = listOf(
     "data/cronica/EnElMapa.kt",
     "data/cronica/Hex.kt",
     "data/cronica/Leyenda.kt",
+    "data/cronica/LeyendaVermigor.kt",
     "data/cronica/Lugares.kt",
     "data/cuenta/Cuenta.kt",
     "data/Actualizaciones.kt",

@@ -48,6 +48,7 @@ import io.github.pauverblom.cronicas.data.cronica.EnMapa
 import io.github.pauverblom.cronicas.data.cronica.Hex
 import io.github.pauverblom.cronicas.data.cronica.LUGARES
 import io.github.pauverblom.cronicas.data.cronica.Lugar
+import io.github.pauverblom.cronicas.data.cronica.Mapa
 import io.github.pauverblom.cronicas.data.cronica.Relato
 import io.github.pauverblom.cronicas.data.cronica.enMapa
 import io.github.pauverblom.cronicas.ui.common.CampoNumero
@@ -139,7 +140,8 @@ fun HexagonoElegido(h: Hex, diario: Diario, relatos: List<Relato>, onAbrir: (Rel
         if (relatos.isEmpty()) Text("Aquí todavía no ha pasado nada.", style = Tipos.cuerpo, color = c.tintaSuave)
         relatos.forEach { TarjetaRelato(it, diario, elegida = false, conSitio = false) { onAbrir(it) } }
         Boton("Escribir qué pasó aquí", onEscribir, variante = Variante.DORADO, bloque = true)
-        if (lugar != null) Boton("${lugar.nombre} no está aquí", { onRecolocar(lugar) }, variante = Variante.DISCRETO, bloque = true)
+        // Los de la Marca los colocó Jorge a ojo; los de Vermigor salen del propio mapa
+        if (lugar?.mapa == Mapa.MARCA) Boton("${lugar.nombre} no está aquí", { onRecolocar(lugar) }, variante = Variante.DISCRETO, bloque = true)
     }
 }
 

@@ -72,15 +72,17 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.pauverblom.cronicas.data.cronica.CONJUNTOS
 import io.github.pauverblom.cronicas.data.cronica.Clase
 import io.github.pauverblom.cronicas.data.cronica.Conjunto
 import io.github.pauverblom.cronicas.data.cronica.Diario
 import io.github.pauverblom.cronicas.data.cronica.Hex
 import io.github.pauverblom.cronicas.data.cronica.LUGARES
 import io.github.pauverblom.cronicas.data.cronica.Lugar
+import io.github.pauverblom.cronicas.data.cronica.Mapa
 import io.github.pauverblom.cronicas.data.cronica.Relato
 import io.github.pauverblom.cronicas.data.cronica.buscarEnMapa
+import io.github.pauverblom.cronicas.data.cronica.conjuntos
+import io.github.pauverblom.cronicas.data.cronica.enMapa
 import io.github.pauverblom.cronicas.data.cronica.paraBuscar
 import io.github.pauverblom.cronicas.ui.common.ConfirmarDialog
 import io.github.pauverblom.cronicas.ui.common.animacionesActivas
@@ -116,7 +118,7 @@ internal fun Modifier.tocable(onClick: () -> Unit): Modifier = composed {
 }
 
 /**
- * El diario del grupo sobre el mapa de la Marca. En una ventana ancha, la lista y el mapa están a la vez; en un móvil, en
+ * El diario del grupo sobre los mapas de la Marca y de Vermigor. En una ventana ancha, la lista y el mapa están a la vez; en un móvil, en
  * dos pestañas, y lo que se toca en el mapa se lee en un panel que sube desde abajo.
  */
 @Composable
@@ -130,12 +132,13 @@ fun CronicaScreen(onVolver: () -> Unit, vm: CronicaViewModel = viewModel()) {
     // Si las historias llegan con el mapa ya abierto, se encuadran entonces
     var esperaba by remember { mutableStateOf(cargando) }
     LaunchedEffect(cargando) {
-        if (esperaba && !cargando && vm.hex == null) vm.camara.encuadrar(vm.visibles(vm.diario.value).map { it.hex })
+        if (esperaba && !cargando && vm.hex == null && vm.colocando == null) vm.ponerseAlDia()
         esperaba = cargando
     }
     val amplia = esAmplia()
     val densidad = LocalDensity.current.density
     val relatos = remember(diario, vm.filtro) { vm.visibles(diario) }
+    val enEsteMapa = remember(relatos, vm.mapa) { relatos.filter { it.hex.mapa == vm.mapa } }
 
     // Al volver de una historia, la lista sigue por donde iba
     val lista = rememberLazyListState()
@@ -166,6 +169,7 @@ fun CronicaScreen(onVolver: () -> Unit, vm: CronicaViewModel = viewModel()) {
         vm.enLista = false
         buscando = false
         val h = diario.hexDe(l)
+        vm.verMapa(h.mapa)
         if (l.region) vm.soltar() else vm.tocar(h)
         volarA(h.x, h.y, cerca = !l.region)
     }
@@ -195,7 +199,9 @@ fun CronicaScreen(onVolver: () -> Unit, vm: CronicaViewModel = viewModel()) {
     }
     val mapa = @Composable { m: Modifier ->
         Box(m) {
-            MapaMarca(vm.camara, relatos, diario.campanas, vm.destino ?: vm.hex, vm.resaltado, vm.naciones, vm::tocar, Modifier.fillMaxSize())
+            key(vm.mapa) {
+                MapaMarca(vm.camara, enEsteMapa, diario.campanas, vm.destino ?: vm.hex, vm.resaltado, vm.naciones, vm::tocar, Modifier.fillMaxSize())
+            }
             vm.resaltado?.let { que ->
                 CartelResaltado(que, vm.hex, { vm.tocar(it); volarA(it.x, it.y) }, { vm.resaltar(null) }, Modifier.align(Alignment.TopCenter))
             }
@@ -205,7 +211,7 @@ fun CronicaScreen(onVolver: () -> Unit, vm: CronicaViewModel = viewModel()) {
         }
     }
     val chips = @Composable {
-        if (diario.campanas.size > 1) ChipsCampanas(diario, vm.filtro, amplia) { vm.filtro = it; vm.soltar() }
+        if (diario.campanas.size > 1) ChipsCampanas(diario, vm.filtro, amplia, vm::filtrar)
     }
     val vacio = @Composable { m: Modifier ->
         Box(m, contentAlignment = Alignment.Center) {
@@ -240,11 +246,11 @@ fun CronicaScreen(onVolver: () -> Unit, vm: CronicaViewModel = viewModel()) {
         if (amplia) Row(Modifier.fillMaxSize()) {
             Column(Modifier.width(460.dp).fillMaxHeight()) {
                 if (vm.hex == null) {
-                    Campo(consulta, { consulta = it }, null, Modifier.padding(horizontal = 16.dp), marcador = "Lugar, historia o «ruinas en Ofir»")
+                    Campo(consulta, { consulta = it }, null, Modifier.padding(horizontal = 16.dp), marcador = "Lugar, historia o «${vm.mapa.ejemplo}»")
                     if (consulta.isBlank()) {
                         chips()
                         if (relatos.isEmpty()) vacio(Modifier.fillMaxSize()) else ListaRelatos(diario, relatos, vm.abierto, lista, ::abrir, Modifier.weight(1f))
-                    } else Resultados(consulta, diario, ::irA, ::abrir, ::resaltar, Modifier.weight(1f))
+                    } else Resultados(consulta, vm.mapa, diario, ::irA, ::abrir, ::resaltar, Modifier.weight(1f))
                 } else {
                     CabeceraDetalle(diario.nombreDe(vm.hex!!), vm::cerrar, volver = true)
                     key(vm.hex, vm.abierto) {
@@ -252,15 +258,15 @@ fun CronicaScreen(onVolver: () -> Unit, vm: CronicaViewModel = viewModel()) {
                     }
                 }
             }
-            LaunchedEffect(Unit) { vm.camara.tapado = 0f }
+            LaunchedEffect(vm.mapa) { vm.camara.tapado = 0f }
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 mapa(Modifier.fillMaxSize())
-                BotonesMapa(vm, scope, anima, relatos, Modifier.align(Alignment.BottomEnd).padding(24.dp))
-                SelectorVista(vm.naciones, { vm.naciones = it }, Modifier.align(Alignment.BottomStart).padding(24.dp))
+                BotonesMapa(vm, scope, anima, enEsteMapa.isNotEmpty(), Modifier.align(Alignment.BottomEnd).padding(24.dp))
+                Selectores(vm, Modifier.align(Alignment.BottomStart).padding(24.dp))
             }
         } else if (buscando) {
-            Campo(consulta, { consulta = it }, null, Modifier.padding(horizontal = 16.dp), marcador = "Lugar, historia o «ruinas en Ofir»", enfocarAlAbrir = true)
-            Resultados(consulta, diario, ::irA, ::abrir, ::resaltar, Modifier.weight(1f).imePadding())
+            Campo(consulta, { consulta = it }, null, Modifier.padding(horizontal = 16.dp), marcador = "Lugar, historia o «${vm.mapa.ejemplo}»", enfocarAlAbrir = true)
+            Resultados(consulta, vm.mapa, diario, ::irA, ::abrir, ::resaltar, Modifier.weight(1f).imePadding())
         } else {
             PestanasHoja(listOf("Mapa", "Historias"), if (vm.enLista) 1 else 0, { vm.enLista = it == 1 })
             chips()
@@ -271,8 +277,8 @@ fun CronicaScreen(onVolver: () -> Unit, vm: CronicaViewModel = viewModel()) {
                 mapa(Modifier.fillMaxSize())
                 val h = vm.hex
                 if (h == null) {
-                    LaunchedEffect(Unit) { vm.camara.tapado = 0f }
-                    BotonesMapa(vm, scope, anima, relatos, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp))
+                    LaunchedEffect(vm.mapa) { vm.camara.tapado = 0f }
+                    BotonesMapa(vm, scope, anima, enEsteMapa.isNotEmpty(), Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp))
                     Column(
                         Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 16.dp, bottom = 16.dp, end = 88.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -283,7 +289,7 @@ fun CronicaScreen(onVolver: () -> Unit, vm: CronicaViewModel = viewModel()) {
                                 Boton("Importar copia", importar, variante = Variante.DORADO)
                             }
                         }
-                        SelectorVista(vm.naciones, { vm.naciones = it }, Modifier)
+                        Selectores(vm, Modifier)
                     }
                 } else {
                     var entero by remember { mutableStateOf(false) }
@@ -378,24 +384,33 @@ private fun CartelColocar(que: Colocando, destino: String?, onPoner: () -> Unit,
 }
 
 @Composable
-private fun BotonesMapa(vm: CronicaViewModel, scope: kotlinx.coroutines.CoroutineScope, anima: Boolean, relatos: List<Relato>, modifier: Modifier) {
+private fun BotonesMapa(vm: CronicaViewModel, scope: kotlinx.coroutines.CoroutineScope, anima: Boolean, hayHistorias: Boolean, modifier: Modifier) {
     val c = Marca.colores
     Column(modifier.clip(androidx.compose.foundation.shape.CutCornerShape(8.dp)).background(c.vitela100).padding(vertical = 2.dp)) {
         @Composable
         fun boton(icono: ImageVector, descripcion: String, f: () -> Unit) = BotonIcono(f, descripcion) { Icon(icono, null, Modifier.size(24.dp)) }
         boton(Icons.Sharp.Add, "Acercar") { vm.camara.ampliar(scope, 1.6f, anima) }
         boton(Icons.Sharp.Remove, "Alejar") { vm.camara.ampliar(scope, 1 / 1.6f, anima) }
-        if (relatos.isNotEmpty()) boton(Icons.Sharp.CropFree, "Ver todas las historias") { vm.camara.parar(); vm.camara.encuadrar(relatos.map { it.hex }) }
+        if (hayHistorias) boton(Icons.Sharp.CropFree, "Ver todas las historias", vm::encuadrar)
     }
 }
 
-/** Cómo se ve el mapa: tal cual, o cada nación de un color. */
+/** Qué mapa se ve, y cómo: tal cual, o cada nación de un color. */
 @Composable
-private fun SelectorVista(naciones: Boolean, onElegir: (Boolean) -> Unit, modifier: Modifier) {
+private fun Selectores(vm: CronicaViewModel, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Un lugar no se muda a otro mapa
+        if (vm.colocando !is Colocando.UnLugar) Selector(Mapa.entries.map { it.nombre to it }, vm.mapa, vm::verMapa)
+        Selector(listOf("Mapa" to false, "Naciones" to true), vm.naciones) { vm.naciones = it }
+    }
+}
+
+@Composable
+private fun <T> Selector(opciones: List<Pair<String, T>>, elegido: T, onElegir: (T) -> Unit) {
     val c = Marca.colores
-    Row(modifier.clip(androidx.compose.foundation.shape.CutCornerShape(8.dp)).background(c.vitela100)) {
-        for ((texto, valor) in listOf("Mapa" to false, "Naciones" to true)) {
-            val elegida = valor == naciones
+    Row(Modifier.clip(androidx.compose.foundation.shape.CutCornerShape(8.dp)).background(c.vitela100)) {
+        for ((texto, valor) in opciones) {
+            val elegida = valor == elegido
             Box(
                 Modifier.heightIn(min = 48.dp).tocable { onElegir(valor) }.semantics { selected = elegida }
                     .drawBehind { if (elegida) drawRect(c.oro, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - 3.dp.toPx()), size = size.copy(height = 3.dp.toPx())) }
@@ -440,18 +455,19 @@ private fun Chip(texto: String, elegido: Boolean, color: Int? = null, onClick: (
 // ── Búsqueda ──
 
 @Composable
-private fun Resultados(consulta: String, diario: Diario, onLugar: (Lugar) -> Unit, onRelato: (Relato) -> Unit, onConjunto: (Conjunto) -> Unit, modifier: Modifier) {
+private fun Resultados(consulta: String, mapa: Mapa, diario: Diario, onLugar: (Lugar) -> Unit, onRelato: (Relato) -> Unit, onConjunto: (Conjunto) -> Unit, modifier: Modifier) {
     val c = Marca.colores
     val q = paraBuscar(consulta.trim())
-    // Primero lo que empieza por lo escrito
-    val lugares = remember(q) { LUGARES.filter { q in paraBuscar(it.nombre) }.sortedWith(compareBy({ !paraBuscar(it.nombre).startsWith(q) }, { it.nombre })) }
+    // Primero lo que empieza por lo escrito, y lo de este mapa
+    val lugares = remember(q, mapa) { LUGARES.filter { q in paraBuscar(it.nombre) }.sortedWith(compareBy({ !paraBuscar(it.nombre).startsWith(q) }, { it.mapa != mapa }, { it.nombre })) }
     val relatos = remember(q, diario) { if (q.isEmpty()) emptyList() else diario.de(null).filter { q in paraBuscar(it.titulo) || q in paraBuscar(it.texto) } }
-    val conjuntos = remember(q) { buscarEnMapa(q) }
+    val conjuntos = remember(q, mapa) { buscarEnMapa(q, mapa) }
+    fun con(detalle: String, m: Mapa) = listOfNotNull(detalle.ifEmpty { null }, m.nombre.takeIf { m != mapa }).joinToString(" · ")
     LazyColumn(modifier, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
-        if (q.isEmpty()) item { TiposDeSitio(onConjunto) }
-        items(conjuntos, key = { "${it.clase} ${it.nombre}" }) { Resultado(iconoDe(it), it.nombre, detalleDe(it)) { onConjunto(it) } }
+        if (q.isEmpty()) item { TiposDeSitio(mapa, onConjunto) }
+        items(conjuntos, key = { "${it.mapa} ${it.clase} ${it.nombre}" }) { Resultado(iconoDe(it), it.nombre, con(detalleDe(it), it.mapa)) { onConjunto(it) } }
         items(relatos, key = { it.id }) { r -> Resultado(Icons.Sharp.AutoStories, r.titulo, "${r.campana}, sesión ${r.sesion}") { onRelato(r) } }
-        items(lugares, key = { it.nombre }) { l -> Resultado(Icons.Sharp.Place, l.nombre, l.descripcion) { onLugar(l) } }
+        items(lugares, key = { it.nombre }) { l -> Resultado(Icons.Sharp.Place, l.nombre, con(l.descripcion.ifEmpty { enMapa(l.hex)?.reino.orEmpty() }, l.mapa)) { onLugar(l) } }
         if (relatos.isEmpty() && lugares.isEmpty() && conjuntos.isEmpty()) item {
             Text("No hay nada en el mapa ni en las historias con «${consulta.trim()}».", style = Tipos.cuerpo, color = c.tintaSuave, modifier = Modifier.padding(vertical = 16.dp))
         }
@@ -461,9 +477,9 @@ private fun Resultados(consulta: String, diario: Diario, onLugar: (Lugar) -> Uni
 
 /** Los tipos de sitio que más hay, para descubrir que se pueden buscar. */
 @Composable
-private fun TiposDeSitio(onElegir: (Conjunto) -> Unit) {
+private fun TiposDeSitio(mapa: Mapa, onElegir: (Conjunto) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        CONJUNTOS.filter { it.clase == Clase.SITIO }.take(12).forEach { Chip(it.nombre, false) { onElegir(it) } }
+        conjuntos(mapa).filter { it.clase == Clase.SITIO }.take(12).forEach { Chip(it.nombre, false) { onElegir(it) } }
     }
 }
 
