@@ -182,6 +182,45 @@ P['Moho amarillo'].update(dg='1 pg',pg=1)
 P['Zombi'].update(dg='2 (d8)',pg=9,nota='El manual no imprime el número de dados de golpe; se han puesto 2 por su valor de 10 PX.')
 P['Gigante de las nubes']['especial']='levitar, visión en la oscuridad'
 
+# La caja roja no trae lista de habilidades: este resumen está escrito a mano a partir de su texto.
+ESPECIAL_CAJA={
+ "cr_arana_cangrejo": "camuflaje (sorprende con 1-4 en 1d6 en su primer ataque), veneno (salvación contra veneno con +2 o muerte en 1d4 asaltos)",
+ "cr_berserker": "furia (pelea hasta la muerte, puede atacar a los suyos), +2 al daño contra humanos y humanoides",
+ "cr_bocon_barbotante": "hasta 6 escupitajos ácidos por asalto, engullir (daño de 5 mordiscos por asalto hasta liberarse)",
+ "cr_cascabel_gigante": "veneno (salvación contra veneno o muerte en 1d6 asaltos), ataca dos veces por asalto",
+ "cr_chillon": "alarma (reacciona a la luz a 20 metros y al movimiento a 10; con 4-6 en 1d6 por asalto llega un monstruo errante en 2d6 asaltos)",
+ "cr_ciclope": "un solo ojo (-2 a sus ataques), lanzar rocas hasta 60 metros, maldición una vez por semana (salvación contra conjuros)",
+ "cr_cobra_escupidora": "escupir veneno hasta 2 metros (salvación contra veneno o ceguera), veneno al morder (salvación contra veneno o muerte en 1d10 turnos)",
+ "cr_corredora_gigante": "muy veloz, sin veneno",
+ "cr_dientes_de_sable": "nada",
+ "cr_dragon_tortuga": "aliento de vapor 3 veces al día (30 x 15 metros, daño igual a sus puntos de golpe actuales)",
+ "cr_escorpion_gigante": "si acierta con una pinza, +2 al ataque con el aguijón; veneno (salvación contra veneno o muerte en 1d4 asaltos)",
+ "cr_golem_de_ambar": "rastrear, detectar criaturas invisibles a 20 metros",
+ "cr_golem_de_bronce": "calor (+1d10 al daño de su golpe salvo resistencia al fuego), sangre ardiente (quien lo hiera con arma cortante: salvación contra armas de aliento o 2d6), inmunidad al fuego",
+ "cr_golem_de_madera": "-1 a la iniciativa, inmunidad al frío, vulnerabilidad al fuego (-2 a la salvación y +1 al daño que recibe)",
+ "cr_gusano_carronero": "trepar por paredes y techos, parálisis (salvación contra parálisis; dura 2d4 turnos), devora al paralizado en 3 asaltos si no lo atacan",
+ "cr_hormiga_gigante": "ataca en grupos (14d6), ácido fórmico (1d4 extra)",
+ "cr_lamia": "ilusiones, hechizar persona, disipar magia y dormir a voluntad; cada golpe quita 1 de SAB (con 3 de SAB la víctima es su esclava)",
+ "cr_leon": "olfato fino, caza en manada",
+ "cr_leon_montanes": "nada",
+ "cr_lobo_gigante": "rastrear",
+ "cr_mimeto": "imitar objetos, tentáculos pegajosos, inteligente",
+ "cr_ojo_tirano": "campo antimagia frontal (20 metros), 10 ojos con rayos (máximo 4 por objetivo): hechizar persona, hechizar monstruo, dormir, telequinesis, de la carne a la piedra, desintegrar, causar miedo, maldición, causar heridas graves, conjuro de muerte; cada tentáculo tiene CA 12 y 12 PG",
+ "cr_pantera": "trepar a los árboles",
+ "cr_piton_de_las_rocas": "constricción (tras acertar, 2d4 adicionales por asalto)",
+ "cr_pudin_negro": "solo le daña el fuego, se divide con los demás ataques (pudin nuevo de 2 DG que causa 1d8), disuelve metal y madera en un turno, pasa por grietas y techos",
+ "cr_rata_comun": "ataca en grupos de 5-10, trepa e intenta derribar, enfermedad",
+ "cr_serpiente_marina": "nadar, veneno (salvación contra veneno o muerte en 1d10 asaltos)",
+ "cr_tarantula_gigante": "veneno mágico (espasmos 2d6 asaltos: -4 a sus ataques y +4 a quien le ataque), contagioso a quien lo vea (salvación contra conjuros)",
+ "cr_tiburon_blanco": "puede destruir embarcaciones pequeñas",
+ "cr_tiburon_mako": "cambia de presa de repente",
+ "cr_tiburon_toro": "embestida (salvación contra parálisis o aturdido 3 asaltos)",
+ "cr_vibora_con_orificios": "siempre gana la iniciativa, infravisión, sensores de calor a 30 metros, veneno (salvación contra veneno o muerte en 1d10 asaltos)",
+ "cr_viuda_negra": "telaraña (como el conjuro), veneno (salvación contra veneno o muerte en un turno)"
+}
+for e in res:
+    if e['id'] in ESPECIAL_CAJA: e['especial']=ESPECIAL_CAJA[e['id']]
+
 # ---------- dibujos: (libro, página, número de imagen de pdfimages) ----------
 D={}
 def dib(libro,s):

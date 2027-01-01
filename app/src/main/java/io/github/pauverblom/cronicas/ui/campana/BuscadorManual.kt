@@ -205,7 +205,7 @@ internal fun FichaEstandar(m: MonstruoEstandar, modifier: Modifier = Modifier) {
             EscudoCa(m.ca, ancho = 46.dp)
         }
         m.dibujo?.let(Ilustraciones::monstruo)?.let { VentanaArte(it, m.nombre, 280.dp) }
-        if (m.antiguo) Text("Es de la caja roja, un reglamento anterior: puede que tengas que ajustar sus datos.", style = Tipos.uiSm, color = c.oro)
+        if (m.antiguo) Text("Es de la caja roja, un reglamento anterior: puede que tengas que ajustar sus datos. Lo de «Especial» es un resumen nuestro de su texto.", style = Tipos.uiSm, color = c.oro)
         m.nota?.let { Text(it, style = Tipos.uiSm, color = c.oro) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             for ((k, v) in listOf("PG" to "${m.pg}", "Ataques" to m.ataques, "Salvación" to m.salvacionEntera, "Moral" to m.moral) + m.otros) Column {

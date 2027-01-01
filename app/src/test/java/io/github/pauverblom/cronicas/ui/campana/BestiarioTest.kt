@@ -91,7 +91,7 @@ class BestiarioTest {
         val ogro = de("ogro")
         // Como lo guardaba la 1.2.2
         val viejo = Monstruo("m", "Ogro", "16", 18, ogro.ataques, notas = "DG: 4 (d8)\nMovimiento: 10 metros\nEspecial: infravisión\nPX: 40", estandar = "ogro")
-        assertEquals(FichaMonstruo("4 (d8)", "infravisión", "Movimiento: 10 metros\nPX: 40", false), viejo.ficha(ogro))
+        assertEquals(FichaMonstruo("4 (d8)", "infravisión", "Movimiento: 10 metros\nPX: 40"), viejo.ficha(ogro))
         // También antes de leer los manuales
         assertEquals(viejo.ficha(ogro), viejo.ficha(null))
         // Lo que cambió quien dirige manda sobre el manual
@@ -99,17 +99,22 @@ class BestiarioTest {
         // Si borró las notas, lo del manual
         viejo.copy(notas = "").ficha(ogro).let { assertEquals("infravisión" to "4 (d8)", it.especial to it.dg) }
         // Con campo propio vale el campo, aunque se haya dejado vacío, y las notas no se tocan
-        viejo.copy(dg = "5", especial = "", notas = "Especial: mío").ficha(ogro).let { assertEquals(FichaMonstruo("5", "", "Especial: mío", false), it) }
+        viejo.copy(dg = "5", especial = "", notas = "Especial: mío").ficha(ogro).let { assertEquals(FichaMonstruo("5", "", "Especial: mío"), it) }
         // Uno a mano
-        assertEquals(FichaMonstruo("", "", "vive en la cueva", false), Monstruo("m", "Uno", notas = "vive en la cueva").ficha(null))
+        assertEquals(FichaMonstruo("", "", "vive en la cueva"), Monstruo("m", "Uno", notas = "vive en la cueva").ficha(null))
     }
 
     @Test
-    fun losDeLaCajaRojaRemitenAlTexto() {
-        for (m in todas) m.paraLaCampana("i", m.nombre).ficha(m).let { f ->
-            assertEquals(m.nombre, m.antiguo, f.enElTexto)
-            assertEquals(m.nombre, m.dg, f.dg)
+    fun todosTraenLoEspecial() {
+        for (m in todas) {
+            assertFalse(m.nombre, m.especial.isNullOrBlank())
+            val esperado = m.especial!!.takeIf { it != "nada" }.orEmpty()
+            m.paraLaCampana("i", m.nombre).ficha(m).let { f -> assertEquals(m.nombre, esperado to m.dg, f.especial to f.dg) }
+            assertTrue(m.nombre, esperado.length <= 1000)
         }
+        // Uno de la caja roja añadido con la 1.2.2, que no lo traía
+        val pudin = de("cr_pudin_negro")
+        assertTrue("solo le daña el fuego" in Monstruo("m", "Pudin negro", notas = "DG: 10\nPX: 1", estandar = pudin.id).ficha(pudin).especial)
     }
 
     @Test

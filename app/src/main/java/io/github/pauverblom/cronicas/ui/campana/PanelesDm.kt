@@ -316,7 +316,6 @@ private fun TarjetaMonstruo(m: MesaAbierta, x: Monstruo, manual: MonstruoEstanda
             val ataque = listOf(x.ataques, x.dano).filter { it.isNotBlank() }.joinToString(" · ")
             if (ataque.isNotEmpty()) Linea("Ataque", ataque)
             if (f.especial.isNotBlank()) Linea("Especial", f.especial)
-            else if (f.enElTexto) Enlace("Sus habilidades, en el texto del manual") { enManual = true }
             if (abierta) {
                 if (x.moral.isNotBlank()) Linea("Moral", x.moral)
                 if (x.salvacion.isNotBlank()) Linea("Salvación", x.salvacion)

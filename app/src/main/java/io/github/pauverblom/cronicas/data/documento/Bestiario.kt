@@ -50,11 +50,7 @@ data class MonstruoEstandar(
 }
 
 /** Lo que se consulta de un monstruo: sus [notas] van sin lo que ya sale en [dg] y en [especial]. */
-data class FichaMonstruo(
-    val dg: String, val especial: String, val notas: String,
-    /** El manual cuenta sus habilidades en el texto, sin una lista que enseñar aquí: las de la caja roja. */
-    val enElTexto: Boolean
-)
+data class FichaMonstruo(val dg: String, val especial: String, val notas: String)
 
 /**
  * Los datos de un monstruo de la campaña. La 1.2.2 dejaba los DG y lo especial en las notas, cada uno en su línea («Especial: …»):
@@ -65,7 +61,7 @@ fun Monstruo.ficha(manual: MonstruoEstandar?): FichaMonstruo {
     fun enNotas(k: String): String? = resto.firstOrNull { it.startsWith("$k: ") }?.let { l -> resto = resto - l; l.removePrefix("$k: ").trim() }
     val d = dg ?: enNotas("DG") ?: manual?.dg.orEmpty()
     val e = especial ?: enNotas("Especial") ?: manual?.especial?.takeIf { it != "nada" }.orEmpty()
-    return FichaMonstruo(d, e, resto.joinToString("\n").trim(), enElTexto = e.isBlank() && manual != null && manual.especial == null)
+    return FichaMonstruo(d, e, resto.joinToString("\n").trim())
 }
 
 private val jsonBestiario = Json { ignoreUnknownKeys = true }
