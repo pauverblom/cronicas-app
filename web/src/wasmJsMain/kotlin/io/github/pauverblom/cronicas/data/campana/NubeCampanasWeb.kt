@@ -91,6 +91,18 @@ class NubeCampanasWeb(override val disponible: Boolean) : NubeCampanas {
         )
         awaitClose { Nube.dejar(id) }
     }.conflate()
+
+    override suspend fun susurrar(personaje: String, s: Susurro) = Nube.susurrar(personaje, Json.encodeToString(Susurro.serializer(), s))
+    override fun susurros(personaje: String, campana: String): Flow<List<Susurro>> = callbackFlow {
+        val id = Nube.escucharSusurros(
+            personaje, campana,
+            { texto -> trySend(Json.decodeFromString<List<Susurro>>(texto)) },
+            { error -> close(IllegalStateException(error)) }
+        )
+        awaitClose { Nube.dejar(id) }
+    }.conflate().distinctUntilChanged()
+    override suspend fun susurroLeido(personaje: String, id: String) = Nube.susurroLeido(personaje, id)
+    override suspend fun coger(personaje: String, id: String, marca: String): Boolean = Nube.cogerSusurro(personaje, id, marca)
 }
 
 class CampanasGuardadas : GuardadoCampanas {

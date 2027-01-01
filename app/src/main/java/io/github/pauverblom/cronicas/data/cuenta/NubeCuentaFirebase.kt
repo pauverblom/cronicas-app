@@ -13,6 +13,7 @@ import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Source
 import io.github.pauverblom.cronicas.data.Backup
 import io.github.pauverblom.cronicas.data.PersonajeExportado
+import io.github.pauverblom.cronicas.data.campana.NubeCampanasFirestore
 import io.github.pauverblom.cronicas.data.sync.Sincronizador
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -118,6 +119,10 @@ class NubeCuentaFirebase(context: Context) : NubeCuenta {
             .delete(ref.collection(Sincronizador.COLECCION_RETRATO).document(Sincronizador.DOC_RETRATO))
             .commit().addOnFailureListener { Log.w("Cuenta", "No se pudo borrar $codigo", it) }
         for (hash in imagenes) ref.collection(Sincronizador.COLECCION_IMAGENES).document(hash).delete()
+        // Con la ficha borrada ya no los lee nadie más; aquí se quitan del todo
+        ref.collection(NubeCampanasFirestore.COLECCION_SUSURROS).get()
+            .addOnSuccessListener { s -> s.documents.forEach { it.reference.delete() } }
+            .addOnFailureListener { Log.w("Cuenta", "No se pudieron borrar los susurros", it) }
     }
 
     override suspend fun esperarEnvios() {

@@ -28,6 +28,7 @@ val compartidos = listOf(
     "data/documento/SincronizadorDocumentos.kt",
     "data/campana/Ambiente.kt",
     "data/campana/Campanas.kt",
+    "data/campana/Susurros.kt",
     "data/cronica/Cronica.kt",
     "data/cronica/Diario.kt",
     "data/cronica/EnElMapa.kt",

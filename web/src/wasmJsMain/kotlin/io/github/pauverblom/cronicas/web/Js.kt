@@ -261,6 +261,18 @@ private external fun jsNubeBorrarImagen(codigo: String, id: String): Promise<JsA
 @JsFun("(c, d, cb, f) => window.cronicasNube.escucharImagenes(c, d, cb, f)")
 private external fun jsNubeEscucharImagenes(codigo: String, desde: Double, cb: (String) -> Unit, alFallar: (String) -> Unit): Int
 
+@JsFun("(p, s) => window.cronicasNube.susurrar(p, s)")
+private external fun jsNubeSusurrar(personaje: String, susurro: String): Promise<JsAny?>
+
+@JsFun("(p, c, cb, f) => window.cronicasNube.escucharSusurros(p, c, cb, f)")
+private external fun jsNubeEscucharSusurros(personaje: String, campana: String, cb: (String) -> Unit, alFallar: (String) -> Unit): Int
+
+@JsFun("(p, i) => window.cronicasNube.susurroLeido(p, i)")
+private external fun jsNubeSusurroLeido(personaje: String, id: String): Promise<JsAny?>
+
+@JsFun("(p, i, m) => window.cronicasNube.cogerSusurro(p, i, m)")
+private external fun jsNubeCogerSusurro(personaje: String, id: String, marca: String): Promise<JsBoolean>
+
 @JsFun("(cb, f) => window.cronicasNube.escucharCronica(cb, f)")
 private external fun jsNubeEscucharCronica(cb: (String) -> Unit, alFallar: (String) -> Unit): Int
 
@@ -385,6 +397,14 @@ object Nube {
     /** [cb] recibe un JSON con la lista de imágenes. */
     fun escucharImagenes(codigo: String, desde: Long, cb: (String) -> Unit, alFallar: (String) -> Unit): Int =
         jsNubeEscucharImagenes(codigo, desde.toDouble(), cb, alFallar)
+
+    // Susurros, en el JSON de Susurro
+    suspend fun susurrar(personaje: String, susurro: String) { jsNubeSusurrar(personaje, susurro).await<JsAny?>() }
+    /** [cb] recibe un JSON con la lista de susurros. */
+    fun escucharSusurros(personaje: String, campana: String, cb: (String) -> Unit, alFallar: (String) -> Unit): Int =
+        jsNubeEscucharSusurros(personaje, campana, cb, alFallar)
+    suspend fun susurroLeido(personaje: String, id: String) { jsNubeSusurroLeido(personaje, id).await<JsAny?>() }
+    suspend fun cogerSusurro(personaje: String, id: String, marca: String): Boolean = jsNubeCogerSusurro(personaje, id, marca).await<JsBoolean>().toBoolean()
 
     // Crónica, en el JSON de las copias (Diario.kt)
     /** [cb] recibe además "borrados" (ids) y "confirmada" (si es lo que tiene el servidor). */

@@ -401,7 +401,9 @@ fun Campo(
     teclado: KeyboardOptions = KeyboardOptions.Default,
     onClick: (() -> Unit)? = null,
     final: (@Composable () -> Unit)? = null,
-    enfocarAlAbrir: Boolean = false
+    enfocarAlAbrir: Boolean = false,
+    /** El alto de uno de varias líneas antes de escribir; si no, sitio para unas cuantas. */
+    altoMinimo: Dp? = null
 ) {
     val c = Marca.colores
     val interaccion = remember { MutableInteractionSource() }
@@ -426,7 +428,7 @@ fun Campo(
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = if (multilinea) (minLineas * 24 + 32).coerceAtLeast(120).dp else 52.dp)
+                .heightIn(min = altoMinimo ?: if (multilinea) (minLineas * 24 + 32).coerceAtLeast(120).dp else 52.dp)
                 .drawBehind {
                     if (enfocado && error == null) halo(FormaPlaca.contorno(this), c.metalBajo.copy(alpha = 0.6f), 5.dp.toPx())
                     interior(c, FormaPlaca, SolidColor(c.vitela300), TipoTextura.PLACA)

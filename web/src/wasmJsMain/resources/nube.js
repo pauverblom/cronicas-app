@@ -16,6 +16,7 @@ async function iniciar() {
     const refImagen = (codigo, hash) => fs.doc(db, "personajes", codigo, "imagenes", hash);
     const refCampana = (codigo) => fs.doc(db, "campanas", codigo);
     const imagenesCampana = (codigo) => fs.collection(db, "campanas", codigo, "imagenes");
+    const susurros = (codigo) => fs.collection(db, "personajes", codigo, "susurros");
     const personajesCampana = (codigo) => fs.collection(db, "campanas", codigo, "personajes");
     const relatos = fs.collection(db, "relatos");
     const mapaCronica = fs.doc(db, "cronica", "mapa");
@@ -91,6 +92,9 @@ async function iniciar() {
             for (const hash of JSON.parse(imagenes)) {
                 fs.deleteDoc(refImagen(codigo, hash)).catch((e) => console.warn("No se pudo borrar la imagen", hash, e));
             }
+            // Con la ficha borrada ya no los lee nadie más; aquí se quitan del todo
+            fs.getDocs(susurros(codigo)).then((s) => Promise.all(s.docs.map((d) => fs.deleteDoc(d.ref))))
+                .catch((e) => console.warn("No se pudieron borrar los susurros", e));
         },
         esperarEnvios: async () => { await fs.waitForPendingWrites(db); return true; },
 
@@ -205,6 +209,41 @@ async function iniciar() {
             ));
             return id;
         },
+
+        // ── Susurros (data/campana/Susurros.kt): lo mismo que NubeCampanasFirestore.kt ──
+        susurrar: async (codigo, susurro) => {
+            const { id, campana, deDm, texto, objeto, imagen, ancho, alto } = JSON.parse(susurro);
+            await fs.setDoc(fs.doc(susurros(codigo), id), {
+                campana, autor: deDm ? "dm" : "jugador", texto: texto ?? "", objeto: objeto ?? null, imagen: imagen ?? null, ancho: ancho ?? 0, alto: alto ?? 0,
+                creado: fs.serverTimestamp(), leido: null, cogido: null, cogidoPor: null
+            });
+            return true;
+        },
+        // El filtro no es solo para quien juega: las reglas solo dejan a quien dirige listar los de su campaña
+        escucharSusurros: (codigo, campana, cb, alFallar) => {
+            const id = ++siguiente;
+            escuchas.set(id, fs.onSnapshot(fs.query(susurros(codigo), fs.where("campana", "==", campana)), (s) => cb(JSON.stringify(s.docs.map((d) => {
+                // Lo que aún no ha confirmado el servidor lleva la hora de aquí
+                const hora = (campo) => {
+                    const t = d.get(campo, { serverTimestamps: "estimate" });
+                    return t ? t.seconds * 1e6 + Math.floor(t.nanoseconds / 1000) : null;
+                };
+                return {
+                    id: d.id, campana, deDm: d.get("autor") === "dm", texto: d.get("texto") ?? "", objeto: d.get("objeto") ?? null, imagen: d.get("imagen") ?? null,
+                    ancho: d.get("ancho") ?? 0, alto: d.get("alto") ?? 0, creado: hora("creado") ?? 0, leido: hora("leido"), cogido: hora("cogido"),
+                    cogidoPor: d.get("cogidoPor") ?? null, pendiente: !d.get("creado")
+                };
+            }))), (e) => alFallar(String(e))));
+            return id;
+        },
+        susurroLeido: async (codigo, id) => { await fs.updateDoc(fs.doc(susurros(codigo), id), { leido: fs.serverTimestamp() }); return true; },
+        // Una transacción: si otro dispositivo lo coge a la vez, se repite y ve la marca del otro
+        cogerSusurro: (codigo, id, marca) => fs.runTransaction(db, async (t) => {
+            const r = fs.doc(susurros(codigo), id), d = await t.get(r);
+            if (d.get("cogido")) return d.get("cogidoPor") === marca;
+            t.update(r, { cogido: fs.serverTimestamp(), cogidoPor: marca });
+            return true;
+        }),
 
         // ── Documentos y PDF de la cuenta (data/documento): lo mismo que NubeDocumentosFirestore.kt ──
         escribirDocumento: async (clave, texto) => { await fs.setDoc(mio("documentos", clave), { texto, actualizado: fs.serverTimestamp() }); return true; },

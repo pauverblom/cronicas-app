@@ -10,6 +10,7 @@ import io.github.pauverblom.cronicas.data.Backup
 import io.github.pauverblom.cronicas.data.Caracteristicas
 import io.github.pauverblom.cronicas.data.ImagenLista
 import io.github.pauverblom.cronicas.data.Nota
+import io.github.pauverblom.cronicas.data.Objeto
 import io.github.pauverblom.cronicas.data.Personaje
 import io.github.pauverblom.cronicas.data.PersonajeExportado
 import io.github.pauverblom.cronicas.data.Repository
@@ -26,6 +27,7 @@ import io.github.pauverblom.cronicas.data.sync.SincronizadorImagenes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -82,6 +84,38 @@ class CampanasTest {
             }
             override fun personajes(codigo: String) =
                 this@NubeFalsa.personajes(codigo).map { l -> l.filter { fichas.value[it]?.dueno != uid() }.toSet() }.distinctUntilChanged()
+
+            // Como las reglas: el dueño de la ficha, o quien dirige la campaña del susurro si es la de la ficha
+            private fun esSuyo(personaje: String) = fichas.value[personaje]?.dueno == uid()
+            private fun narra(personaje: String, campana: String) =
+                fichas.value[personaje]?.let { !it.borrado && it.dueno != null && it.ficha.personaje.mesa == campana } == true && masters[campana] == uid()
+            override suspend fun susurrar(personaje: String, s: Susurro) {
+                check(if (s.deDm) narra(personaje, s.campana) else esSuyo(personaje) && s.objeto == null && s.imagen == null) { "Sin permiso" }
+                this@NubeFalsa.susurrar(personaje, s)
+            }
+            override fun susurros(personaje: String, campana: String) = combine(this@NubeFalsa.susurros(personaje, campana), fichas) { l, _ ->
+                check(esSuyo(personaje) || narra(personaje, campana)) { "Sin permiso" }
+                l
+            }.distinctUntilChanged()
+        }
+
+        /** Cada personaje con sus susurros. */
+        val susurros = MutableStateFlow(emptyMap<String, List<Susurro>>())
+        private fun cambiar(personaje: String, id: String, f: (Susurro) -> Susurro) =
+            susurros.update { m -> m + (personaje to m.getValue(personaje).map { if (it.id == id) f(it) else it }) }
+        private var hora = 0L
+        /** La respuesta del servidor al coger un objeto se pierde por el camino. */
+        var seCortaAlCoger = false
+        override suspend fun susurrar(personaje: String, s: Susurro) =
+            susurros.update { it + (personaje to it[personaje].orEmpty() + s.copy(creado = ++hora * 1_000_000)) }
+        override fun susurros(personaje: String, campana: String): Flow<List<Susurro>> =
+            susurros.map { m -> m[personaje].orEmpty().filter { it.campana == campana } }.distinctUntilChanged()
+        override suspend fun susurroLeido(personaje: String, id: String) = cambiar(personaje, id) { it.copy(leido = it.leido ?: 99) }
+        override suspend fun coger(personaje: String, id: String, marca: String): Boolean = synchronized(this) {
+            check(!sinConexion.value) { "Sin conexión" }
+            cambiar(personaje, id) { if (it.cogido == null) it.copy(cogido = 99, cogidoPor = marca) else it }
+            check(!seCortaAlCoger) { "Se ha cortado" }
+            susurros.value.getValue(personaje).first { it.id == id }.cogidoPor == marca
         }
 
         override val disponible = true
@@ -287,6 +321,166 @@ class CampanasTest {
             Canonica.de(Backup.instantanea(a.repo, pa, conRetrato = false)),
             Canonica.de(Backup.instantanea(b.repo, pb, conRetrato = false))
         )
+    }
+
+    /** El DM con [n] personajes de una jugadora en su campaña: el dispositivo de ella, el de él y los ids en cada uno. */
+    private inner class Mesa(val nube: NubeFalsa, n: Int = 1) {
+        val ana = Dispositivo(nube, "ana")
+        val dm = Dispositivo(nube, "dm")
+        val deAna: List<Long> = runBlocking {
+            nube.masters[CODIGO] = "dm"
+            ana.iniciar()
+            dm.iniciar()
+            scope.launch { dm.campanas.seguirPersonajes(CODIGO) {} }
+            (1..n).map { i -> ana.personaje("P$i").also { ana.unir(it, CODIGO) } }
+        }
+        val delDm: List<Long> = runBlocking {
+            deAna.forEach { pid -> esperar(ana.campanas.estado) { ana.vinculos.value[pid] in it.propios } }
+            esperar(dm.campanas.personajes(CODIGO)) { it.size == n }.sortedBy { it.personaje.nombre }.map { it.personaje.id }
+        }
+
+        suspend fun leeAna(i: Int = 0, condicion: (List<Susurro>) -> Boolean) = esperar(ana.campanas.susurros.de(deAna[i]), condicion)
+        suspend fun leeDm(i: Int = 0, condicion: (List<Susurro>) -> Boolean) =
+            esperar(dm.campanas.susurros.deCampana(CODIGO)) { condicion(it[delDm[i]].orEmpty()) }.getValue(delDm[i])
+        suspend fun enviar(texto: String, vararg a: Int, objeto: Objeto? = null, imagen: ImagenLista? = null) =
+            dm.campanas.susurros.enviar(CODIGO, a.map { delDm[it] }, texto, objeto, imagen)
+    }
+
+    private val daga = Objeto(personajeId = 7, id = 3, nombre = "Daga negra", equipado = true, contenedorId = 5, conjuroId = 9, notas = "Susurra")
+
+    @Test
+    fun unSusurroLlegaSoloASuPersonajeYSeSabeCuandoSeLee() = runBlocking {
+        val m = Mesa(nubeConJueves(), 2)
+        assertEquals(emptySet<Long>(), m.enviar("  El posadero miente ", 0))
+        val s = m.leeAna { it.size == 1 }.single()
+        assertEquals("El posadero miente", s.texto)
+        assertTrue(s.deDm)
+        assertEquals(listOf(s), listOf(s).sinLeerDelDm)
+        assertEquals(emptyList<Susurro>(), m.ana.campanas.susurros.de(m.deAna[1]).first())
+        assertNull(m.leeDm { it.size == 1 }.single().leido)
+
+        m.ana.campanas.susurros.leer(m.deAna[0], listOf(s))
+        m.leeDm { it.singleOrNull()?.leido != null }
+        assertEquals(emptyList<Susurro>(), m.leeAna { it.singleOrNull()?.leido != null }.sinLeerDelDm)
+    }
+
+    @Test
+    fun elMismoSusurroAVariosSonMensajesSueltos() = runBlocking {
+        val m = Mesa(nubeConJueves(), 3)
+        m.enviar("Corred", 0, 2)
+        val a = m.leeAna(0) { it.size == 1 }.single()
+        val b = m.leeAna(2) { it.size == 1 }.single()
+        assertEquals("Corred" to "Corred", a.texto to b.texto)
+        assertTrue(a.id != b.id)
+        assertNull(m.nube.susurros.value[m.ana.vinculos.value.getValue(m.deAna[1])])
+    }
+
+    @Test
+    fun laRespuestaLeLlegaAQuienDirige() = runBlocking {
+        val m = Mesa(nubeConJueves())
+        m.enviar("¿Lo coges?", 0)
+        m.leeAna { it.size == 1 }
+        assertTrue(m.ana.campanas.susurros.responder(m.deAna[0], "Sí, sin que me vean"))
+        val l = m.leeDm { it.size == 2 }
+        assertEquals(listOf(true, false), l.map { it.deDm })
+        assertEquals(listOf("Sí, sin que me vean"), l.sinLeerDelJugador.map { it.texto })
+        m.dm.campanas.susurros.leer(m.delDm[0], l.sinLeerDelJugador)
+        assertEquals(emptyList<Susurro>(), m.leeDm { x -> x.lastOrNull()?.leido != null }.sinLeerDelJugador)
+    }
+
+    @Test
+    fun elObjetoSeCogeUnaSolaVezAunqueSeToqueDosYHayaDosDispositivos() = runBlocking {
+        val m = Mesa(nubeConJueves())
+        val otro = Dispositivo(m.nube, "ana2", uid = "ana")
+        otro.iniciar()
+        val pidOtro = esperar(otro.campanas.propios) { it.size == 1 }.single().personaje.id
+        m.enviar("", 0, objeto = daga)
+        val s = m.leeAna { it.size == 1 }.single()
+        val veces = listOf(
+            async(Dispatchers.IO) { m.ana.campanas.susurros.coger(m.deAna[0], s) },
+            async(Dispatchers.IO) { m.ana.campanas.susurros.coger(m.deAna[0], s) },
+            async(Dispatchers.IO) { otro.campanas.susurros.coger(pidOtro, s) }
+        ).map { it.await() }
+        assertEquals(1, veces.count { it })
+        m.leeDm { it.singleOrNull()?.cogido != null }
+        for ((d, pid) in listOf(m.ana to m.deAna[0], otro to pidOtro)) {
+            val o = esperar(d.repo.objetos(pid)) { it.isNotEmpty() }.single()
+            assertEquals("Daga negra" to "Susurra", o.nombre to o.notas)
+            // Lo que era de la ficha de quien lo mandó no viaja
+            assertEquals(listOf(null, null, false), listOf(o.contenedorId, o.conjuroId, o.equipado))
+            assertTrue(d.campanas.estado.value.cogiendo.isEmpty())
+        }
+        assertFalse(m.ana.campanas.susurros.coger(m.deAna[0], s))
+        delay(300)
+        assertEquals(1, m.ana.repo.objetos(m.deAna[0]).first().size)
+    }
+
+    @Test
+    fun siSeCortaAlCogerloElObjetoNoSePierde() = runBlocking {
+        val m = Mesa(nubeConJueves())
+        m.enviar("", 0, objeto = daga)
+        val s = m.leeAna { it.size == 1 }.single()
+        m.nube.sinConexion.value = true
+        assertTrue(runCatching { m.ana.campanas.susurros.coger(m.deAna[0], s) }.isFailure)
+        assertEquals(emptyList<Objeto>(), m.ana.repo.objetos(m.deAna[0]).first())
+        m.nube.sinConexion.value = false
+        // La nube lo apunta, pero este dispositivo no llega a saberlo: al ver el susurro cogido con su marca, lo mete
+        m.nube.seCortaAlCoger = true
+        assertTrue(runCatching { m.ana.campanas.susurros.coger(m.deAna[0], s) }.isFailure)
+        m.leeAna { it.singleOrNull()?.cogido != null }
+        assertEquals("Daga negra", esperar(m.ana.repo.objetos(m.deAna[0])) { it.isNotEmpty() }.single().nombre)
+        esperar(m.ana.campanas.estado) { it.cogiendo.isEmpty() }
+        m.leeAna { it.singleOrNull()?.cogido != null }
+        delay(300)
+        assertEquals(1, m.ana.repo.objetos(m.deAna[0]).first().size)
+    }
+
+    @Test
+    fun laImagenDeUnSusurroSeGuardaEnLasNotasUnaVez() = runBlocking {
+        val m = Mesa(nubeConJueves())
+        m.enviar("El sello", 0, imagen = imagen(5))
+        val s = m.leeAna { it.size == 1 }.single()
+        assertArrayEquals(imagen(5).bytes, s.imagenBytes)
+        // No llega a las notas hasta que se guarda
+        assertEquals(0, m.ana.repo.notas(m.deAna[0]).first().size)
+        repeat(2) { m.ana.campanas.susurros.guardarEnNotas(m.deAna[0], s) }
+        val nota = m.ana.esperarNotas(m.deAna[0], 1).single()
+        assertEquals("El sello", nota.titulo)
+        assertArrayEquals(imagen(5).bytes, m.ana.almacen.leer(nota.listaImagenes.single().hash))
+    }
+
+    @Test
+    fun alCambiarDeCampanaNadieVeLosDeAntes() = runBlocking {
+        val nube = nubeConJueves()
+        val m = Mesa(nube)
+        m.enviar("Del jueves", 0)
+        m.leeAna { it.size == 1 }
+        nube.campanas.update { it + ("VIERNES22222" to Campana("VIERNES22222", "Viernes")) }
+        nube.masters["VIERNES22222"] = "leo"
+        val leo = Dispositivo(nube, "leo")
+        leo.iniciar()
+        scope.launch { leo.campanas.seguirPersonajes("VIERNES22222") {} }
+        m.ana.unir(m.deAna[0], "VIERNES22222")
+        val pid = esperar(leo.campanas.personajes("VIERNES22222")) { it.size == 1 }.single().personaje.id
+        assertEquals(emptyList<Susurro>(), m.leeAna { it.isEmpty() })
+        assertEquals(emptySet<Long>(), leo.campanas.susurros.enviar("VIERNES22222", listOf(pid), "Del viernes", null, null))
+        val visto = esperar(leo.campanas.susurros.deCampana("VIERNES22222")) { it[pid].orEmpty().isNotEmpty() }
+        assertEquals(listOf("Del viernes"), visto.getValue(pid).map { it.texto })
+        assertEquals(listOf("Del viernes"), m.leeAna { it.size == 1 }.map { it.texto })
+        // Quien dirigía antes ya no le puede susurrar
+        esperar(m.dm.campanas.personajes(CODIGO)) { it.isEmpty() }
+        m.ana.repo.setMesa(m.deAna[0], null)
+        assertEquals(emptyList<Susurro>(), m.leeAna { it.isEmpty() })
+        assertFalse(m.ana.campanas.susurros.responder(m.deAna[0], "¿Hola?"))
+    }
+
+    @Test
+    fun quienDirigeNoVeComoSuyosLosDeUnJugador() = runBlocking {
+        val m = Mesa(nubeConJueves())
+        m.enviar("Chis", 0)
+        m.leeDm { it.size == 1 }
+        // La copia de la ficha en su dispositivo no es un personaje suyo
+        assertEquals(emptyList<Susurro>(), m.dm.campanas.susurros.de(m.delDm[0]).first())
     }
 
     @Test

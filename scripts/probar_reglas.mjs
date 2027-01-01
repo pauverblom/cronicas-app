@@ -1,6 +1,7 @@
 // Prueba firestore.rules contra el emulador de Firestore, sin tocar la base de datos de verdad:
-//   java -jar cloud-firestore-emulator.jar --port 8080     (necesita Java 25)
+//   java -Duser.language=en -jar cloud-firestore-emulator.jar --port 8080     (necesita Java 25)
 //   node scripts/probar_reglas.mjs
+// Con el sistema en español, el emulador falla (error 500) al escribir algunos de sus mensajes: por eso va en inglés.
 import { readFileSync } from "node:fs";
 
 const BASE = `http://${process.env.FIRESTORE_EMULATOR_HOST ?? "127.0.0.1:8080"}`;
@@ -40,13 +41,13 @@ const lista = (uid, padre, coleccion, campo, igual) => pedir(`/v1/${DOCS}${padre
 });
 
 let fallos = 0, hechas = 0;
-async function comprueba(esperado, nombre, respuesta, denegado = 403) {
+async function comprueba(esperado, nombre, respuesta) {
     const r = await respuesta;
     // Leer un documento que no existe da 404 si está permitido
     const permitido = r.ok || r.status === 404;
     const texto = await r.text();
     hechas++;
-    if (permitido === esperado && (permitido || r.status === denegado)) return;
+    if (permitido === esperado && (permitido || r.status === 403)) return;
     fallos++;
     console.log(`MAL: ${nombre}: ${r.status} ${texto.slice(0, 300)}`);
 }
@@ -60,6 +61,9 @@ const vieja = { formato: 1, datos: "{}", retratoHash: "", actualizado: HORA };
 const campana = (master) => ({ nombre: "Jueves", icono: "gema", color: null, imagen: null, master, creado: HORA });
 const inscrito = (dueno) => ({ nombre: "Ghitano", jugador: "", dueno, actualizado: HORA });
 const retrato = { hash: "h", imagen: "AA" };
+const susurro = (autor, mas = {}) => ({
+    campana: C, autor, texto: "Chis", objeto: null, imagen: null, ancho: 0, alto: 0, creado: HORA, leido: null, cogido: null, cogidoPor: null, ...mas
+});
 
 /** Deja la base de datos con ana (dueña de P, que está en la campaña C), dm (dirige C y OTRA) y un personaje sin dueño. */
 async function preparar() {
@@ -85,8 +89,7 @@ await no("sin sesión no", lee(null, `personajes/${P}`));
 await si("leer uno que no existe", lee("eva", "personajes/NADIE2222222"));
 await si("la dueña lista los suyos", lista("ana", "", "personajes", "dueno", "ana"));
 await no("nadie lista los de otra", lista("eva", "", "personajes", "dueno", "ana"));
-// Sin filtro, la regla no encuentra «dueno»: no se devuelve nada, pero el emulador lo cuenta como un error 500
-await comprueba(false, "nadie los lista todos", lista("ana", "", "personajes"), 500);
+await no("nadie los lista todos", lista("ana", "", "personajes"));
 for (const doc of ["retrato/actual", `imagenes/${H}`]) {
     await si(`la dueña lee ${doc}`, lee("ana", `personajes/${P}/${doc}`));
     await si(`quien dirige lee ${doc}`, lee("dm", `personajes/${P}/${doc}`));
@@ -163,6 +166,103 @@ await no("los demás no", escribe("ana", ["pone", `campanas/${C}/imagenes/i2`, i
 await si("los jugadores las reciben", lista("ana", `/campanas/${C}`, "imagenes"));
 await no("solo quien dirige borra la campaña", escribe("ana", ["borra", `campanas/${C}`]));
 await si("quien dirige la borra", escribe("dm", ["borra", `campanas/${C}`]));
+
+// ── Susurros: solo entre quien dirige y el dueño de la ficha
+await preparar();
+const W = "PERSONAJE333", S = `personajes/${P}/susurros`;
+const montar = () => escribe("admin", ["pone", `personajes/${W}`, ficha("eva", C)], ["pone", `campanas/${C}/personajes/${W}`, inscrito("eva")],
+    ["pone", `${S}/s1`, susurro("dm")], ["pone", `${S}/o1`, susurro("dm", { objeto: "{}" })], ["pone", `${S}/r1`, susurro("jugador")]);
+// «eva» juega en la misma campaña, y «leo» no tiene nada que ver. Las dos saben todos los códigos
+await si("(preparar los susurros)", montar());
+await si("quien dirige susurra", escribe("dm", ["pone", `${S}/s2`, susurro("dm")]));
+await si("con un objeto y una imagen", escribe("dm", ["pone", `${S}/s3`, susurro("dm", { texto: "", objeto: "{}", imagen: "AA", ancho: 4, alto: 3 })]));
+await si("la dueña contesta", escribe("ana", ["pone", `${S}/r2`, susurro("jugador")]));
+for (const [quien, uid] of [["la dueña", "ana"], ["quien dirige", "dm"]]) {
+    await si(`${quien} lee uno`, lee(uid, `${S}/s1`));
+    await si(`${quien} los lista`, lista(uid, `/personajes/${P}`, "susurros", "campana", C));
+}
+for (const [quien, uid] of [["otra jugadora de la campaña", "eva"], ["otra cuenta", "leo"], ["sin cuenta", null]]) {
+    await no(`${quien} no lee uno`, lee(uid, `${S}/s1`));
+    await no(`${quien} no sabe ni si existe`, lee(uid, `${S}/nada`));
+    await no(`${quien} no los lista`, lista(uid, `/personajes/${P}`, "susurros", "campana", C));
+    await no(`${quien} no los lista sin filtro`, lista(uid, `/personajes/${P}`, "susurros"));
+    await no(`${quien} no escribe como dm`, escribe(uid, ["pone", `${S}/x`, susurro("dm")]));
+    await no(`${quien} no escribe como jugador`, escribe(uid, ["pone", `${S}/x`, susurro("jugador")]));
+    await no(`${quien} no marca leído`, escribe(uid, ["cambia", `${S}/s1`, { leido: HORA }]));
+    await no(`${quien} no coge el objeto`, escribe(uid, ["cambia", `${S}/o1`, { cogido: HORA, cogidoPor: "x" }]));
+    await no(`${quien} no lo borra`, escribe(uid, ["borra", `${S}/s1`]));
+}
+const grupo = (uid) => pedir(`/v1/${DOCS}:runQuery`, uid, { structuredQuery: { from: [{ collectionId: "susurros", allDescendants: true }] } });
+for (const uid of ["eva", "dm", "ana"]) await no(`${uid} no lista los de todos los personajes`, grupo(uid));
+await no("quien dirige no se hace pasar por la jugadora", escribe("dm", ["pone", `${S}/x`, susurro("jugador")]));
+await no("ni la dueña por quien dirige", escribe("ana", ["pone", `${S}/x`, susurro("dm")]));
+await no("ni manda objetos", escribe("ana", ["pone", `${S}/x`, susurro("jugador", { objeto: "{}" })]));
+await no("ni imágenes", escribe("ana", ["pone", `${S}/x`, susurro("jugador", { imagen: "AA" })]));
+await no("vacío no", escribe("dm", ["pone", `${S}/x`, susurro("dm", { texto: "" })]));
+await no("ni enorme", escribe("dm", ["pone", `${S}/x`, susurro("dm", { texto: "x".repeat(2001) })]));
+await no("ni con un objeto enorme", escribe("dm", ["pone", `${S}/x`, susurro("dm", { objeto: "x".repeat(8001) })]));
+await no("ni con campos de más", escribe("dm", ["pone", `${S}/x`, susurro("dm", { otro: 1 })]));
+await no("ni con otra hora", escribe("dm", ["pone", `${S}/x`, susurro("dm", { creado: 5 })]));
+await no("ni ya leído", escribe("dm", ["pone", `${S}/x`, susurro("dm", { leido: HORA })]));
+await no("ni para otra campaña suya", escribe("dm", ["pone", `${S}/x`, susurro("dm", { campana: OTRA })]));
+await no("la dueña tampoco contesta a otra campaña", escribe("ana", ["pone", `${S}/x`, susurro("jugador", { campana: OTRA })]));
+await no("quien dirige no marca leído el suyo", escribe("dm", ["cambia", `${S}/s1`, { leido: HORA }]));
+await no("ni lo coge", escribe("dm", ["cambia", `${S}/o1`, { cogido: HORA, cogidoPor: "x" }]));
+await no("ni cambia lo que dijo", escribe("dm", ["cambia", `${S}/s1`, { texto: "Otra cosa" }]));
+await no("la dueña no cambia lo que le dijeron", escribe("ana", ["cambia", `${S}/s1`, { texto: "Otra cosa", leido: HORA }]));
+await no("ni pone otra hora", escribe("ana", ["cambia", `${S}/s1`, { leido: 5 }]));
+await si("la dueña marca leído", escribe("ana", ["cambia", `${S}/s1`, { leido: HORA }]));
+await no("una sola vez", escribe("ana", ["cambia", `${S}/s1`, { leido: HORA }]));
+await no("y no lo desmarca", escribe("ana", ["cambia", `${S}/s1`, { leido: null }]));
+await no("la dueña no marca leído lo que ha escrito ella", escribe("ana", ["cambia", `${S}/r1`, { leido: HORA }]));
+await si("quien dirige sí", escribe("dm", ["cambia", `${S}/r1`, { leido: HORA }]));
+await no("no se coge donde no hay objeto", escribe("ana", ["cambia", `${S}/s1`, { cogido: HORA, cogidoPor: "a" }]));
+await no("ni sin decir quién", escribe("ana", ["cambia", `${S}/o1`, { cogido: HORA }]));
+await no("ni se dice quién sin cogerlo", escribe("ana", ["cambia", `${S}/o1`, { cogidoPor: "a" }]));
+await si("la dueña coge el objeto", escribe("ana", ["cambia", `${S}/o1`, { cogido: HORA, cogidoPor: "a" }]));
+await no("solo una vez", escribe("ana", ["cambia", `${S}/o1`, { cogido: HORA, cogidoPor: "b" }]));
+await no("ni cambia quién", escribe("ana", ["cambia", `${S}/o1`, { cogidoPor: "b" }]));
+await si("y luego lo marca leído", escribe("ana", ["cambia", `${S}/o1`, { leido: HORA }]));
+await no("quien dirige no los borra", escribe("dm", ["borra", `${S}/s1`]));
+
+// Cambia de campaña: a la de otra persona
+await si("(otra campaña, de leo)", escribe("admin", ["pone", "campanas/DELEO2222222", campana("leo")]));
+await si("ana se cambia a la de leo", escribe("ana", ["cambia", `personajes/${P}`, cambios("DELEO2222222")]));
+await no("leo no lee los de antes", lee("leo", `${S}/s1`));
+await no("ni los lista", lista("leo", `/personajes/${P}`, "susurros", "campana", C));
+await no("ni sin filtro", lista("leo", `/personajes/${P}`, "susurros"));
+await si("lista los suyos, aún ninguno", lista("leo", `/personajes/${P}`, "susurros", "campana", "DELEO2222222"));
+await no("no escribe como si fuera la de antes", escribe("leo", ["pone", `${S}/x`, susurro("dm")]));
+await si("susurra en la suya", escribe("leo", ["pone", `${S}/l1`, susurro("dm", { campana: "DELEO2222222" })]));
+await no("quien dirigía antes ya no lee los suyos", lee("dm", `${S}/s1`));
+await no("ni los lista", lista("dm", `/personajes/${P}`, "susurros", "campana", C));
+await no("ni los nuevos", lista("dm", `/personajes/${P}`, "susurros", "campana", "DELEO2222222"));
+await no("ni susurra", escribe("dm", ["pone", `${S}/x`, susurro("dm")]));
+await si("ana lee los de las dos", lista("ana", `/personajes/${P}`, "susurros"));
+
+// Sin campaña, borrada y sin dueño
+await preparar(); await montar();
+await si("quien dirige la saca de la campaña", escribe("dm", ["cambia", `personajes/${P}`, cambios(null)]));
+await no("y ya no lee sus susurros", lista("dm", `/personajes/${P}`, "susurros", "campana", C));
+await no("ana no susurra a una campaña en la que no está", escribe("ana", ["pone", `${S}/x`, susurro("jugador")]));
+await preparar(); await montar();
+await si("ana borra la ficha", escribe("ana", ["cambia", `personajes/${P}`, { borrado: true, datos: "", retratoHash: "", actualizado: HORA }]));
+await no("quien dirige ya no lee", lee("dm", `${S}/s1`));
+await no("ni lista", lista("dm", `/personajes/${P}`, "susurros", "campana", C));
+await no("ni susurra", escribe("dm", ["pone", `${S}/x`, susurro("dm")]));
+await si("ana los encuentra para borrarlos", lista("ana", `/personajes/${P}`, "susurros"));
+await si("y los borra", escribe("ana", ["borra", `${S}/s1`], ["borra", `${S}/o1`], ["borra", `${S}/r1`]));
+await si("(una ficha sin dueño en la campaña)", escribe("admin", ["pone", `personajes/${V}`, { ...vieja, campana: C }], ["pone", `personajes/${V}/susurros/s1`, susurro("dm")]));
+for (const uid of ["dm", "ana", "leo"]) {
+    await no(`${uid} no lee los de una ficha sin dueño`, lee(uid, `personajes/${V}/susurros/s1`));
+    await no(`${uid} no los lista`, lista(uid, `/personajes/${V}`, "susurros", "campana", C));
+    await no(`${uid} no susurra como dm`, escribe(uid, ["pone", `personajes/${V}/susurros/x`, susurro("dm")]));
+    await no(`${uid} no susurra como jugador`, escribe(uid, ["pone", `personajes/${V}/susurros/x`, susurro("jugador")]));
+}
+await preparar(); await montar();
+await si("quien dirige borra la campaña", escribe("dm", ["borra", `campanas/${C}`]));
+await no("y ya no lee", lista("dm", `/personajes/${P}`, "susurros", "campana", C));
+await si("ana sigue leyendo los suyos", lista("ana", `/personajes/${P}`, "susurros", "campana", C));
 
 // Lo de cada cuenta es solo suyo
 const mio = (ruta) => `cuentas/ana/${ruta}`;

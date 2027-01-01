@@ -95,7 +95,7 @@ enum class PanelDm(val etiqueta: String, val titulo: String, val izquierda: Bool
     AMBIENTE("Ambiente", "Ambientación"),
     CAMPANA("Campaña", "Campaña");
 
-    /** Al de los personajes se llega tocando a uno de ellos en la cabecera. */
+    /** Al de los personajes se llega desde los susurros de uno de ellos, que se abren tocándolo en la cabecera. */
     val conPestana get() = this != PERSONAJES
 
     internal val icono: ImageVector

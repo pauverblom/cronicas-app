@@ -34,7 +34,8 @@ import kotlinx.serialization.Serializable
 /*
  * Campañas: quien dirige crea una y pasa su código; cada personaje pertenece a una. En Firestore, `campanas/{codigo}`,
  * con sus personajes en `campanas/{codigo}/personajes/{código del personaje}` y sus imágenes en
- * `campanas/{codigo}/imagenes/{id}`. Lo comparten Android y la web.
+ * `campanas/{codigo}/imagenes/{id}`. Lo que se dice en secreto a un personaje va aparte: Susurros.kt. Lo comparten Android
+ * y la web.
  *
  * Un personaje sabe su campaña por [Personaje.mesa] (el nombre viene de la versión 0.7, en la que las campañas eran
  * «mesas»), que viaja con la ficha. Quien dirige tiene en sus dispositivos una copia sincronizada de cada uno: así ve y
@@ -80,7 +81,9 @@ data class EstadoCampanas(
     /** Códigos de los personajes borrados aquí: que no los vuelva a traer una lista atrasada. */
     val borrados: Set<String> = emptySet(),
     /** Ya se han descargado los personajes de la cuenta. */
-    val cargada: Boolean = false
+    val cargada: Boolean = false,
+    /** Objetos de un susurro que se están cogiendo: id del susurro → la marca con la que lo coge este dispositivo. */
+    val cogiendo: Map<String, String> = emptyMap()
 ) {
     fun campana(codigo: String?): Campana? = campanas.firstOrNull { it.codigo == codigo }
 
@@ -124,6 +127,14 @@ interface NubeCampanas {
     suspend fun borrarImagen(codigo: String, id: String)
     /** Las imágenes enviadas después de [desde], de la más antigua a la más nueva, cada vez que cambian. */
     fun imagenes(codigo: String, desde: Long): Flow<List<ImagenCampana>>
+
+    /** Guarda el susurro [s] en el personaje de código [personaje]. Sin conexión queda en cola y no vuelve hasta que llega. */
+    suspend fun susurrar(personaje: String, s: Susurro)
+    /** Los susurros del personaje en la campaña [campana], cada vez que cambian. */
+    fun susurros(personaje: String, campana: String): Flow<List<Susurro>>
+    suspend fun susurroLeido(personaje: String, id: String)
+    /** Coge el objeto del susurro [id] con [marca], si no lo ha cogido nadie. Cierto si está cogido con esa marca. */
+    suspend fun coger(personaje: String, id: String, marca: String): Boolean
 }
 
 /** La sincronización de fichas, que hacen Sincronizador en Android y en la web. */
@@ -165,6 +176,8 @@ class Campanas(
     private val otrasImagenes: suspend () -> Set<String> = { emptySet() }
 ) {
     val disponible: Boolean get() = nube.disponible
+
+    val susurros: Susurros by lazy { Susurros(repo, almacen, nube, fichas, this, scope) }
 
     private val _estado = MutableStateFlow(
         guardado.leer() ?: EstadoCampanas(guardado.mesasAntiguas().map { Campana(it.codigo, it.nombre, dirigida = true) })

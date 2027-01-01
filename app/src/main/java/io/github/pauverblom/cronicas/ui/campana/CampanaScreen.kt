@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -36,8 +37,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -45,9 +48,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
@@ -56,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.pauverblom.cronicas.data.AjustesApp
 import io.github.pauverblom.cronicas.data.campana.Campana
+import io.github.pauverblom.cronicas.data.campana.sinLeerDelJugador
 import io.github.pauverblom.cronicas.data.documento.CON_EJEMPLARES
 import io.github.pauverblom.cronicas.data.documento.CON_MAPA_DE_BATALLA
 import io.github.pauverblom.cronicas.data.documento.Documento
@@ -133,6 +141,10 @@ fun CampanaScreen(codigo: String, @Suppress("UNUSED_PARAMETER") ajustes: Ajustes
     val notas by remember(codigo) { vm.notasAMano(codigo) }.collectAsState(emptyList())
     val datos by remember(codigo) { vm.mesa(codigo) }.collectAsState(MesaDm())
     val fichas by remember(codigo) { vm.fichas(codigo) }.collectAsState(null)
+    val susurros by remember(codigo) { vm.susurros(codigo) }.collectAsState(emptyMap())
+    // A quién se le está susurrando, y dónde está su ficha de la cabecera
+    var susurrando by rememberSaveable { mutableStateOf<Long?>(null) }
+    val anclas = remember { mutableStateMapOf<Long, Rect>() }
     var borrando by remember { mutableStateOf(false) }
     var editando by remember { mutableStateOf(false) }
     var enBorrado by remember { mutableStateOf(false) }
@@ -180,7 +192,13 @@ fun CampanaScreen(codigo: String, @Suppress("UNUSED_PARAMETER") ajustes: Ajustes
         }
         Column(Modifier.fillMaxSize()) {
             CabeceraMesa(
-                campana, fichas.orEmpty(), vacio = cargados && fichas?.isEmpty() == true, enBorrado, reparto, onVolver, onCodigo = { if (PanelDm.CAMPANA !in vistos) tocar(PanelDm.CAMPANA) }, onPersonajes = { if (PanelDm.PERSONAJES !in vistos) tocar(PanelDm.PERSONAJES) },
+                campana, fichas.orEmpty(), vacio = cargados && fichas?.isEmpty() == true, enBorrado, reparto, onVolver, onCodigo = { if (PanelDm.CAMPANA !in vistos) tocar(PanelDm.CAMPANA) },
+                chip = { f, sitio ->
+                    val id = f.personaje.id
+                    ChipPersonaje(f, sitio.onGloballyPositioned { anclas[id] = it.boundsInRoot() }, abierto = susurrando == id, conRespuesta = susurros[id].orEmpty().sinLeerDelJugador.isNotEmpty()) {
+                        susurrando = if (susurrando == id) null else id
+                    }
+                },
                 onEditar = { editando = true }, onBorrar = { borrando = true }
             )
             if (reparto.carriles) Row(Modifier.weight(1f).fillMaxWidth()) {
@@ -210,6 +228,15 @@ fun CampanaScreen(codigo: String, @Suppress("UNUSED_PARAMETER") ajustes: Ajustes
                         for (p in PanelDm.entries.filter { !it.izquierda }) pestana(p, una)
                     }
                 }
+            }
+        }
+        fichas?.firstOrNull { it.personaje.id == susurrando }?.let { f ->
+            val lista = susurros[f.personaje.id].orEmpty()
+            val cerrarlo = { susurrando = null }
+            val verTodos = { cerrarlo(); if (PanelDm.PERSONAJES !in vistos) tocar(PanelDm.PERSONAJES) }
+            key(f.personaje.id) {
+                if (reparto == Reparto.ENCIMA) SusurroSheet(f, mesa, lista, bajo = alto < 600.dp, verTodos, cerrarlo)
+                else anclas[f.personaje.id]?.let { SusurroAnclado(f, mesa, lista, it, verTodos, cerrarlo) }
             }
         }
     }
@@ -244,7 +271,8 @@ private fun Carril(rayaDerecha: Boolean, contenido: @Composable () -> Unit) {
 /** El nombre de la campaña y el grupo. Si no caben en una línea, el grupo va debajo. */
 @Composable
 private fun CabeceraMesa(
-    campana: Campana, fichas: List<FichaMesa>, vacio: Boolean, enBorrado: Boolean, reparto: Reparto, onVolver: () -> Unit, onCodigo: () -> Unit, onPersonajes: () -> Unit,
+    campana: Campana, fichas: List<FichaMesa>, vacio: Boolean, enBorrado: Boolean, reparto: Reparto, onVolver: () -> Unit, onCodigo: () -> Unit,
+    chip: @Composable (FichaMesa, Modifier) -> Unit,
     onEditar: () -> Unit, onBorrar: () -> Unit
 ) {
     val c = Marca.colores
@@ -254,7 +282,7 @@ private fun CabeceraMesa(
             val n = fichas.size.coerceAtLeast(1)
             val una = ((maxWidth - 8.dp * (n - 1)) / n).coerceIn(168.dp, if (reparto.carriles) 200.dp else 400.dp)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (f in fichas) key(f.personaje.id) { ChipPersonaje(f, Modifier.width(una), onPersonajes) }
+                for (f in fichas) key(f.personaje.id) { chip(f, Modifier.width(una)) }
             }
         }
     }
@@ -299,22 +327,25 @@ private fun SinGrupo(onCodigo: () -> Unit, modifier: Modifier) {
     }
 }
 
-/** Lo imprescindible de un personaje. Al tocarlo se abre el panel de Personajes. */
+/** Lo imprescindible de un personaje. Al tocarlo se le susurra; con un punto si ha contestado. */
 @Composable
-private fun ChipPersonaje(f: FichaMesa, modifier: Modifier, onClick: () -> Unit) {
+private fun ChipPersonaje(f: FichaMesa, modifier: Modifier, abierto: Boolean, conRespuesta: Boolean, onClick: () -> Unit) {
     val c = Marca.colores
     val interaccion = remember { MutableInteractionSource() }
     LetraFija {
         Row(
-            modifier.height(52.dp).foco(interaccion).clickable(interaccion, null, onClickLabel = "Ver los personajes", role = Role.Button, onClick = onClick)
-                .semantics(mergeDescendants = true) {}
+            modifier.height(52.dp).foco(interaccion).clickable(interaccion, null, onClickLabel = if (abierto) "Cerrar los susurros" else "Susurrar a ${f.personaje.nombre}", role = Role.Button, onClick = onClick)
+                .semantics(mergeDescendants = true) { if (conRespuesta) stateDescription = "Ha contestado en secreto" }
                 .drawBehind {
                     interior(c, FormaPlaca, cristal(c))
-                    marco(Orn.CHAFLAN, Pintura.Hierro.brocha(c), 16f / 18f * density)
+                    marco(Orn.CHAFLAN, (if (abierto) Pintura.Metal else Pintura.Hierro).brocha(c), 16f / 18f * density)
                 }.padding(start = 9.dp, end = 7.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Retrato(remember(f.personaje.fotoPath) { modeloRetrato(f.personaje.fotoPath) }, f.personaje.nombre, llamaDe(f.personaje.claseId), 32.dp)
+            Box {
+                Retrato(remember(f.personaje.fotoPath) { modeloRetrato(f.personaje.fotoPath) }, f.personaje.nombre, llamaDe(f.personaje.claseId), 32.dp)
+                if (conRespuesta) PuntoSusurro(Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp))
+            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(f.personaje.nombre, Modifier.encogido(0.6f), style = cinzel(13), color = c.tinta)
                 BarraPg(f.estado.pgActuales, f.estado.pgMaximos, letra = 13)

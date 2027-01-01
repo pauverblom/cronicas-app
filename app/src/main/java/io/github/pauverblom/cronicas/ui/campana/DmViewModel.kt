@@ -7,6 +7,7 @@ import io.github.pauverblom.cronicas.CronicasApp
 import io.github.pauverblom.cronicas.data.ImagenLista
 import io.github.pauverblom.cronicas.data.campana.Ambiente
 import io.github.pauverblom.cronicas.data.campana.ImagenCampana
+import io.github.pauverblom.cronicas.data.campana.Susurro
 import io.github.pauverblom.cronicas.data.prepararImagen
 import io.github.pauverblom.cronicas.ui.plataforma.Archivo
 import io.github.pauverblom.cronicas.ui.plataforma.leerArchivo
@@ -22,6 +23,7 @@ import io.github.pauverblom.cronicas.data.Condicion
 import io.github.pauverblom.cronicas.data.Estado
 import io.github.pauverblom.cronicas.data.ImagenNota
 import io.github.pauverblom.cronicas.data.Nota
+import io.github.pauverblom.cronicas.data.Objeto
 import io.github.pauverblom.cronicas.data.Papel
 import io.github.pauverblom.cronicas.data.Personaje
 import io.github.pauverblom.cronicas.data.documento.ArchivoPdf
@@ -66,6 +68,32 @@ import kotlinx.coroutines.withContext
 
 /** Un personaje de la campaña, con lo que hace falta en la mesa. */
 class FichaMesa(val personaje: Personaje, val estado: Estado, val condiciones: List<Condicion>, val hoja: HojaDerivada)
+
+/** Un susurro a medio escribir. */
+internal class BorradorSusurro {
+    var texto by mutableStateOf("")
+    var objeto by mutableStateOf<Objeto?>(null)
+    var imagen by mutableStateOf<ImagenLista?>(null)
+    /** Los demás que recibirán lo mismo, cada uno el suyo. */
+    var tambien by mutableStateOf(emptySet<Long>())
+
+    val vacio get() = texto.isBlank() && objeto == null && imagen == null
+
+    fun vaciar() {
+        texto = ""
+        objeto = null
+        imagen = null
+        tambien = emptySet()
+    }
+
+    /** Lo que no se ha podido enviar, sin perder lo que se haya escrito mientras. */
+    fun devolver(texto: String, objeto: Objeto?, imagen: ImagenLista?, tambien: Set<Long>) {
+        this.texto = listOf(texto, this.texto).filter { it.isNotBlank() }.joinToString("\n")
+        this.objeto = this.objeto ?: objeto
+        this.imagen = this.imagen ?: imagen
+        this.tambien += tambien
+    }
+}
 
 /** Lo que hace quien dirige: sus campañas, los personajes que tienen y las imágenes que envía. */
 class DmViewModel(app: Application) : AndroidViewModel(app) {
@@ -113,6 +141,33 @@ class DmViewModel(app: Application) : AndroidViewModel(app) {
     fun enviar(codigo: String, titulo: String, imagen: ImagenLista, onFin: (Boolean) -> Unit) = hacer(onFin) { campanas.enviar(codigo, titulo, imagen) }
 
     fun borrarImagen(codigo: String, imagen: ImagenCampana, onFin: (Boolean) -> Unit) = hacer(onFin) { campanas.borrarImagen(codigo, imagen) }
+
+    // ── Los susurros ──
+
+    /** La conversación secreta con cada personaje de la campaña. */
+    fun susurros(codigo: String): Flow<Map<Long, List<Susurro>>> = campanas.susurros.deCampana(codigo)
+
+    fun leerSusurros(pid: Long, lista: List<Susurro>) = campanas.susurros.leer(pid, lista)
+
+    /** Lo que se está escribiendo a cada uno: se puede cerrar, mirar el PDF y seguir. */
+    private val borradores = mutableMapOf<Long, BorradorSusurro>()
+
+    internal fun borrador(pid: Long) = borradores.getOrPut(pid) { BorradorSusurro() }
+
+    /** Envía el borrador de [pid], también a los que se hayan marcado. [onFallo]: a quiénes no se ha podido; les queda escrito. */
+    fun susurrar(codigo: String, pid: Long, onFallo: (Set<Long>) -> Unit) = viewModelScope.launch {
+        val b = borrador(pid)
+        if (b.vacio) return@launch
+        val (texto, objeto, imagen) = Triple(b.texto, b.objeto, b.imagen)
+        val a = setOf(pid) + b.tambien
+        b.vaciar()
+        val fallidos = campanas.susurros.enviar(codigo, a, texto, objeto, imagen)
+        if (fallidos.isEmpty()) return@launch
+        // Si al primero sí le ha llegado, vuelve al borrador de uno de los que faltan: así no lo recibe dos veces
+        val quien = if (pid in fallidos) pid else fallidos.first()
+        borrador(quien).devolver(texto, objeto, imagen, fallidos - quien)
+        onFallo(fallidos)
+    }
 
     // ── Los PDF de la campaña ──
 

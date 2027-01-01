@@ -1,5 +1,15 @@
 package io.github.pauverblom.cronicas.ui.hoja
 
+import io.github.pauverblom.cronicas.ui.hud.foco
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import io.github.pauverblom.cronicas.data.campana.sinLeerDelDm
+import io.github.pauverblom.cronicas.ui.campana.PuntoSusurro
+import io.github.pauverblom.cronicas.ui.campana.SusurrosDelDm
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.pager.PagerScope
@@ -111,6 +121,10 @@ private fun HojaContenido(ui: HojaUi?, vm: HojaViewModel, ajustes: AjustesApp, o
     var menu by remember { mutableStateOf(false) }
     var borrar by remember { mutableStateOf(false) }
     var tema by remember { mutableStateOf(false) }
+    // Lo que le ha dicho en secreto quien dirige: solo lo dice un punto en el retrato
+    val susurros by vm.susurros.collectAsState()
+    var leyendo by remember { mutableStateOf(false) }
+    val toque = remember { MutableInteractionSource() }
     val exportar = rememberGuardarArchivo("application/json") { archivo ->
         vm.exportar(archivo) { ok -> aviso(if (ok) "Personaje exportado" else "No se pudo exportar") }
     }
@@ -147,7 +161,14 @@ private fun HojaContenido(ui: HojaUi?, vm: HojaViewModel, ajustes: AjustesApp, o
             // Mientras se carga, la cabecera ya se pinta con el personaje de la lista (el destino de la transición)
             val p = ui?.personaje ?: vm.previa
             if (p != null) {
-                RetratoAvatar(p.fotoPath, p.nombre, 52.dp, Modifier.compartido("retrato-${p.id}"), claseId = p.claseId)
+                val sinLeer = susurros.sinLeerDelDm.isNotEmpty()
+                Box(
+                    if (susurros.isEmpty()) Modifier else Modifier.foco(toque).clickable(toque, null, onClickLabel = "Ver los susurros del DM", role = Role.Button) { leyendo = true }
+                        .semantics { if (sinLeer) stateDescription = "Hay un susurro sin leer" }
+                ) {
+                    RetratoAvatar(p.fotoPath, p.nombre, 52.dp, Modifier.compartido("retrato-${p.id}"), claseId = p.claseId)
+                    if (sinLeer) PuntoSusurro(Modifier.align(Alignment.TopEnd))
+                }
                 Column(Modifier.weight(1f)) {
                     Text(
                         p.nombre,
@@ -227,6 +248,12 @@ private fun HojaContenido(ui: HojaUi?, vm: HojaViewModel, ajustes: AjustesApp, o
                 }
             }
         }
+    }
+
+    // Si se queda sin campaña con la hoja abierta, no hay nada que enseñar
+    if (leyendo && ui != null) {
+        if (susurros.isEmpty()) LaunchedEffect(Unit) { leyendo = false }
+        else SusurrosDelDm(ui, vm, susurros) { leyendo = false }
     }
 
     if (tema && ui != null) {

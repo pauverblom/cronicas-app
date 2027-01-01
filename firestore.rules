@@ -73,6 +73,61 @@ service cloud.firestore {
             || puedeVerlo(get(/databases/$(database)/documents/personajes/$(codigo)).data));
         allow delete: if request.auth != null && esSuyo(getAfter(/databases/$(database)/documents/personajes/$(codigo)).data);
       }
+
+      // Los susurros: lo que se dicen en secreto quien dirige y este personaje. Su dueño los lee todos; quien dirige, solo los
+      // de su campaña y mientras el personaje siga en ella. Nadie más, tampoco los demás jugadores. En una ficha sin dueño
+      // (de antes de las cuentas) no hay. Lo escrito no se cambia: solo se anota cuándo se leyó y cuándo se cogió el objeto
+      match /susurros/{id} {
+        function ficha() {
+          return get(/databases/$(database)/documents/personajes/$(codigo)).data;
+        }
+        function enCampana(c) {
+          return c != null && ficha().get('campana', null) == c && ficha().get('borrado', false) == false;
+        }
+        function narra(c) {
+          return ficha().get('dueno', null) != null && enCampana(c) && dirige(c);
+        }
+        function susurroValido() {
+          let d = request.resource.data;
+          return id.size() <= 40
+            && d.keys().hasOnly(['campana', 'autor', 'texto', 'objeto', 'imagen', 'ancho', 'alto', 'creado', 'leido', 'cogido', 'cogidoPor'])
+            && d.campana is string
+            && d.texto is string && d.texto.size() <= 2000
+            && (d.objeto == null || (d.objeto is string && d.objeto.size() <= 8000))
+            && (d.imagen == null || (d.imagen is string && d.imagen.size() < 1000000))
+            && (d.texto.size() > 0 || d.objeto != null || d.imagen != null)
+            && d.ancho is int && d.alto is int
+            && d.creado == request.time
+            && d.leido == null && d.cogido == null && d.cogidoPor == null;
+        }
+        function cambiaSolo(campos) {
+          return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
+        }
+        // Una hora que se pone una vez y ya no se cambia
+        function sello(campo) {
+          return request.resource.data[campo] == resource.data[campo]
+            || (resource.data[campo] == null && request.resource.data[campo] == request.time);
+        }
+        allow read: if request.auth != null && esSuyo(ficha());
+        allow read: if request.auth != null && narra(resource.data.campana);
+        allow create: if request.auth != null && susurroValido() && (
+          (request.resource.data.autor == 'dm' && narra(request.resource.data.campana))
+          // Quien juega contesta con texto
+          || (request.resource.data.autor == 'jugador' && esSuyo(ficha()) && enCampana(request.resource.data.campana)
+            && request.resource.data.objeto == null && request.resource.data.imagen == null)
+        );
+        allow update: if request.auth != null && (
+          (resource.data.autor == 'dm' && esSuyo(ficha())
+            && cambiaSolo(['leido', 'cogido', 'cogidoPor']) && sello('leido') && sello('cogido')
+            // Lo coge un solo dispositivo, una sola vez
+            && (!cambiaSolo(['leido'])
+              ? (resource.data.objeto != null && resource.data.cogido == null && request.resource.data.cogido == request.time
+                && request.resource.data.cogidoPor is string && request.resource.data.cogidoPor.size() <= 40)
+              : true))
+          || (resource.data.autor == 'jugador' && narra(resource.data.campana) && cambiaSolo(['leido']) && sello('leido'))
+        );
+        allow delete: if request.auth != null && esSuyo(ficha());
+      }
     }
 
     // Campañas: campanas/{codigo}. Los jugadores que conocen el código la ven y reciben sus imágenes; solo la cuenta que

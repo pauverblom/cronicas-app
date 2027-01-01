@@ -30,9 +30,12 @@ table; the app keeps the sheet and fills in everything the rules derive.
   character can join one when it is created, when it is opened or from its menu, or go on without a campaign. The game
   master sees each player's sheet live and can change it. See [Campaigns](#campaigns).
 - **The game master's control center:** a campaign opens with its PDF in the middle, in tabs that remember their page (two
-  pages at once when they fit), the party always in view at the top (tap a character for the rest) and panels at the sides that open next to the PDF
+  pages at once when they fit), the party always in view at the top (tap a character to whisper to them, or for the rest) and panels at the sides that open next to the PDF
   without covering it: monsters, index, notes, PDFs, images, mood and campaign. Two panels at a time on a
   computer, one on a tablet, from below when it is upright; on a phone the panel takes the place of the PDF.
+- **Whispers:** the game master tells one character, or several separately, something the others don't see: a message, an
+  item or a picture. The player only gets a small dot on the portrait of their sheet, holds to read, takes the item into
+  their equipment and can answer in secret.
 - **Monsters:** the game master picks monsters from the two rulebooks (148 creatures with their stats, text and, for most,
   a drawing) or writes them down by hand. Each one is a
   reference card: AC, HP, attacks with their damage and special abilities at a glance.
@@ -267,6 +270,13 @@ doesn't see the *Notas* tab (the notes are in the synced sheet, though: this is 
 Images are shrunk to fit in one document (about 690 KB). There are no push notifications: images arrive while the app is
 open, or the next time it is opened. The code is in `data/campana/Campanas.kt`.
 
+Whispers are `personajes/{character code}/susurros/{id}`, one document each (`data/campana/Susurros.kt`): text, item (an
+`Objeto` as JSON) or picture, and when it was read (`leido`) and the item taken (`cogido`). One sent to several characters is
+several unrelated documents. Only the owner of the sheet and the game master of the campaign it is in can read them, and only those of that
+campaign: in another one they are not shown, and its game master can't open them. An item is taken in a transaction that writes
+which device took it (`cogidoPor`), so it enters the equipment once. They are not in the synced sheet nor in exports, and versions before
+them ignore them.
+
 In v0.7 campaigns were *mesas* (`mesas/{code}`). The game master's device publishes its old tables as campaigns with
 the same code the first time v0.8 runs, so players stay in them, but a v0.7 device doesn't receive images sent to a
 campaign.
@@ -275,10 +285,10 @@ The mood is only painted over the sheet (`data/campana/Ambiente.kt`, `ui/campana
 the character. The game master sees the sheets as usual.
 
 Accounts and campaigns need the current [`firestore.rules`](firestore.rules): publish them **before** releasing v0.8, and again
-before v1.0 (the mood is a new field) and before the version with the Crónica (`relatos`, `cronica/mapa`) and before the one with PDFs (`cuentas`).
+before v1.0 (the mood is a new field) and before the version with the Crónica (`relatos`, `cronica/mapa`) and before the one with PDFs (`cuentas`) and before the one with whispers (`susurros`).
 v0.7 devices keep working with them. With the Firebase CLI signed in (`npx firebase-tools login`), `npx firebase-tools deploy --only firestore:rules` publishes them.
 To test the rules, download the Firestore emulator (`firebase
-setup:emulators:firestore`), run it on port 8080 and then:
+setup:emulators:firestore`), run it on port 8080 (with `-Duser.language=en`: in Spanish some denials come back as errors) and then:
 
 ```bash
 node scripts/probar_reglas.mjs
@@ -329,7 +339,7 @@ app/src/main/java/io/github/pauverblom/cronicas/
 │   ├── cronica/            Hex numbering, places and the stories of each campaign
 │   ├── cuenta/             Google account and which characters belong to it
 │   ├── sync/               Firebase sync of characters between devices
-│   └── campana/            Campaigns: their characters and the images sent to them
+│   └── campana/            Campaigns: their characters, the images sent to them and whispers
 ├── rules/                  Rules engine: Hoja.kt computes the whole derived sheet; Reglas.kt has progression,
 │   │                       saves, load, spell slots and coins
 │   └── data/               Rulebook data: classes, species, alignments, item catalog

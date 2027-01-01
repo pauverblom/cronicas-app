@@ -153,7 +153,60 @@ class NubeCampanasFirestore(context: Context) : NubeCampanas {
         )
     }.getOrNull()
 
-    private companion object {
+    private fun susurros(personaje: String) = firestore.collection("personajes").document(personaje).collection(COLECCION_SUSURROS)
+
+    override suspend fun susurrar(personaje: String, s: Susurro) {
+        val datos = mapOf(
+            "campana" to s.campana, "autor" to if (s.deDm) AUTOR_DM else AUTOR_JUGADOR, "texto" to s.texto, "objeto" to s.objeto,
+            "imagen" to s.imagen, "ancho" to s.ancho, "alto" to s.alto, "creado" to FieldValue.serverTimestamp(),
+            CAMPO_LEIDO to null, CAMPO_COGIDO to null, CAMPO_COGIDO_POR to null
+        )
+        susurros(personaje).document(s.id).set(datos).await()
+    }
+
+    override fun susurros(personaje: String, campana: String): Flow<List<Susurro>> = callbackFlow {
+        // El filtro no es solo para quien juega: las reglas solo dejan a quien dirige listar los de su campaña
+        val escucha = susurros(personaje).whereEqualTo("campana", campana).addSnapshotListener { snap, error ->
+            if (error != null) close(error)
+            else if (snap != null) trySend(snap.documents.map(::leerSusurro))
+        }
+        awaitClose { escucha.remove() }
+    }.conflate().distinctUntilChanged()
+
+    private fun leerSusurro(d: DocumentSnapshot): Susurro {
+        // Lo que aún no ha confirmado el servidor lleva la hora de aquí
+        fun hora(campo: String) = d.getTimestamp(campo, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)?.let { it.seconds * 1_000_000 + it.nanoseconds / 1000 }
+        return Susurro(
+            d.id, d.getString("campana").orEmpty(), d.getString("autor") == AUTOR_DM, d.getString("texto").orEmpty(), d.getString("objeto"),
+            d.getString("imagen"), d.getLong("ancho")?.toInt() ?: 0, d.getLong("alto")?.toInt() ?: 0, hora("creado") ?: 0,
+            hora(CAMPO_LEIDO), hora(CAMPO_COGIDO), d.getString(CAMPO_COGIDO_POR), pendiente = d.getTimestamp("creado") == null
+        )
+    }
+
+    override suspend fun susurroLeido(personaje: String, id: String) {
+        susurros(personaje).document(id).update(CAMPO_LEIDO, FieldValue.serverTimestamp()).await()
+    }
+
+    override suspend fun coger(personaje: String, id: String, marca: String): Boolean {
+        val doc = susurros(personaje).document(id)
+        // Una transacción: si otro dispositivo lo coge a la vez, se repite y ve la marca del otro
+        return firestore.runTransaction { t ->
+            val d = t.get(doc)
+            if (d.getTimestamp(CAMPO_COGIDO) != null) d.getString(CAMPO_COGIDO_POR) == marca
+            else {
+                t.update(doc, mapOf(CAMPO_COGIDO to FieldValue.serverTimestamp(), CAMPO_COGIDO_POR to marca))
+                true
+            }
+        }.await()
+    }
+
+    internal companion object {
+        const val COLECCION_SUSURROS = "susurros"
+        private const val AUTOR_DM = "dm"
+        private const val AUTOR_JUGADOR = "jugador"
+        private const val CAMPO_LEIDO = "leido"
+        private const val CAMPO_COGIDO = "cogido"
+        private const val CAMPO_COGIDO_POR = "cogidoPor"
         const val CAMPO_MASTER = "master"
         const val CAMPO_DUENO = "dueno"
         const val CAMPO_AMBIENTE = "ambiente"

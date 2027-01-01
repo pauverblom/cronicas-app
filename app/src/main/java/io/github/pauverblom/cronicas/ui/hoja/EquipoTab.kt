@@ -421,9 +421,9 @@ fun detalleArticulo(a: ArticuloDef): String = listOfNotNull(
     a.unidades.takeIf { it > 1 }?.let { "lote de $it" }
 ).joinToString(" · ")
 
-/** El borde de arriba de la hoja del catálogo: doble filo de metal que sigue las esquinas cortadas. */
+/** El borde de arriba de una hoja que sale por debajo: doble filo de metal que sigue las esquinas cortadas. */
 @Composable
-private fun Modifier.bordeHoja(): Modifier {
+internal fun Modifier.bordeHoja(): Modifier {
     val c = Marca.colores
     return this.drawWithContent {
         drawContent()
@@ -447,11 +447,13 @@ private fun Modifier.bordeHoja(): Modifier {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CatalogoSheet(
-    tesoro: Tesoro,
+internal fun CatalogoSheet(
+    /** Con qué se paga; null si no se compra, porque lo elige quien dirige. */
+    tesoro: Tesoro?,
     onDismiss: () -> Unit,
     onAnadir: (ArticuloDef, Int, Boolean, (Boolean) -> Unit) -> Unit,
-    onPersonalizado: () -> Unit
+    onPersonalizado: () -> Unit,
+    titulo: String = "Añadir al inventario"
 ) {
     val aviso = rememberAviso()
     val c = Marca.colores
@@ -483,7 +485,7 @@ private fun CatalogoSheet(
                 .padding(top = 16.dp)
         ) {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilaAdaptable({ Text("Añadir al inventario", style = Tipos.tituloLg, color = c.tinta) }) {
+                FilaAdaptable({ Text(titulo, style = Tipos.tituloLg, color = c.tinta) }) {
                     Boton("Personalizado", onPersonalizado, variante = Variante.DISCRETO)
                 }
                 Campo(busqueda, { busqueda = it }, null, marcador = "Buscar")
@@ -531,19 +533,19 @@ private fun CatalogoSheet(
     }
     elegido?.let { a ->
         var lotes by remember(a) { mutableStateOf("1") }
-        var comprar by remember(a) { mutableStateOf(a.precioMc > 0) }
+        var comprar by remember(a) { mutableStateOf(tesoro != null && a.precioMc > 0) }
         val n = (lotes.toIntOrNull() ?: 1).coerceAtLeast(1)
         val total = a.precioMc * n
-        val disponible = Monedas.Bolsa(tesoro.cobre, tesoro.plata, tesoro.electro, tesoro.oro, tesoro.platino).totalMc
         FormularioDialog(a.nombre, onDismiss = { elegido = null }, guardar = "Añadir", onGuardar = {
             onAnadir(a, n, comprar) { ok ->
-                aviso(if (ok) "${a.nombre} añadido" else "No tienes suficiente dinero")
+                if (tesoro != null) aviso(if (ok) "${a.nombre} añadido" else "No tienes suficiente dinero")
             }
             elegido = null
         }) {
             Text(detalleArticulo(a), style = Tipos.cuerpoSm, color = c.tintaSuave)
             CampoNumero(lotes, { lotes = it }, if (a.unidades > 1) "Lotes de ${a.unidades}" else "Cantidad")
-            Casilla(comprar, { comprar = it }, activa = a.precioMc > 0) {
+            if (tesoro != null) Casilla(comprar, { comprar = it }, activa = a.precioMc > 0) {
+                val disponible = Monedas.Bolsa(tesoro.cobre, tesoro.plata, tesoro.electro, tesoro.oro, tesoro.platino).totalMc
                 Column(Modifier.padding(start = 4.dp)) {
                     Text("Comprar (${Monedas.formato(total)})", style = Tipos.ui, color = c.tinta)
                     Text(
@@ -560,9 +562,10 @@ private fun CatalogoSheet(
 // ── Diálogos de edición ──
 
 @Composable
-private fun ObjetoDialog(
+internal fun ObjetoDialog(
     o: Objeto,
-    ui: HojaUi,
+    /** Null si el objeto no es de ninguna ficha todavía: no se pregunta dónde está ni qué conjuro guarda. */
+    ui: HojaUi?,
     conjuros: List<Conjuro>,
     onDismiss: () -> Unit,
     onGuardar: (Objeto) -> Unit,
@@ -586,10 +589,10 @@ private fun ObjetoDialog(
     val lugares = buildList {
         add(Lugar("Encima", null, null))
         if (cat != Categoria.CONTENEDOR) {
-            ui.objetos.filter { Categoria.of(it.categoria) == Categoria.CONTENEDOR && it.id != o.id }
+            ui?.objetos.orEmpty().filter { Categoria.of(it.categoria) == Categoria.CONTENEDOR && it.id != o.id }
                 .forEach { add(Lugar("Dentro de: ${it.nombre}", it.id, it.companiaId)) }
         }
-        ui.companias.filter { it.capacidadVe > 0 }.forEach { add(Lugar("Cargado en: ${it.nombre.ifBlank { it.tipo }}", null, it.id)) }
+        ui?.companias.orEmpty().filter { it.capacidadVe > 0 }.forEach { add(Lugar("Cargado en: ${it.nombre.ifBlank { it.tipo }}", null, it.id)) }
     }
     val lugarActual = lugares.firstOrNull { it.contenedorId == e.contenedorId && (it.contenedorId != null || it.companiaId == e.companiaId) } ?: lugares.first()
 
@@ -623,8 +626,8 @@ private fun ObjetoDialog(
                 CampoNumero(cantidad, { cantidad = it }, "Cantidad", Modifier.weight(1f))
                 CampoNumero(ve, { ve = it }, "VE por unidad", Modifier.weight(1f), decimales = true, sufijo = "VE")
             }
-            Desplegable("Dónde está", lugares, lugarActual, { it.etiqueta }, { l -> e = e.copy(contenedorId = l.contenedorId, companiaId = l.companiaId) })
-            if (cat in EQUIPABLES && e.contenedorId == null && e.companiaId == null) {
+            if (ui != null) Desplegable("Dónde está", lugares, lugarActual, { it.etiqueta }, { l -> e = e.copy(contenedorId = l.contenedorId, companiaId = l.companiaId) })
+            if (ui != null && cat in EQUIPABLES && e.contenedorId == null && e.companiaId == null) {
                 Casilla(e.equipado, { e = e.copy(equipado = it) }, etiqueta = if (cat == Categoria.ARMA) "En mano" else "Puesto / en uso")
             }
             if (cat == Categoria.ARMA) {
@@ -652,7 +655,7 @@ private fun ObjetoDialog(
                 CampoNumero(bono, { bono = it }, if (cat == Categoria.ARMA) "Bono mágico (ataque y daño)" else "Bono mágico", negativos = true)
             }
             Casilla(e.esMagico, { e = e.copy(esMagico = it) }, etiqueta = "Objeto mágico")
-            if (e.esPergamino) {
+            if (ui != null && e.esPergamino) {
                 Column(Modifier.dosColumnas(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SeccionPergamino(e, o.id != 0L, ui, conjuros, onConjuro = { e = e.copy(conjuroId = it) }, onCrearConjuro, onGastar = { gastar = true })
                 }

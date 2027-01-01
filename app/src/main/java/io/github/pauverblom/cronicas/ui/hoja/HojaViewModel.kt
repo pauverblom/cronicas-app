@@ -33,6 +33,7 @@ import io.github.pauverblom.cronicas.data.Personaje
 import io.github.pauverblom.cronicas.data.Tesoro
 import io.github.pauverblom.cronicas.data.campana.Ambiente
 import io.github.pauverblom.cronicas.data.campana.EstadoCampanas
+import io.github.pauverblom.cronicas.data.campana.Susurro
 import io.github.pauverblom.cronicas.rules.Hoja
 import io.github.pauverblom.cronicas.rules.data.ArticuloDef
 import io.github.pauverblom.cronicas.rules.data.Categoria
@@ -55,6 +56,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -115,6 +117,23 @@ class HojaViewModel(app: Application, savedState: SavedStateHandle) : AndroidVie
 
     /** La de ahora mismo, para que la ficha se abra ya con ella. */
     fun ambienteAhora(): Ambiente? = ambienteDe((ui.value?.personaje ?: previa)?.mesa, campanas.estado.value)
+
+    // ── Los susurros del DM ──
+
+    /** Vacía si no hay ninguno, si no tiene campaña o si la ficha la abre quien dirige. */
+    val susurros = (if (dm) flowOf(emptyList()) else campanas.susurros.de(pid)).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun leerSusurro(s: Susurro) = campanas.susurros.leer(pid, listOf(s))
+
+    fun contestarSusurro(texto: String, onFin: (Boolean) -> Unit) = lanzar { onFin(campanas.susurros.responder(pid, texto)) }
+
+    /** [onFin]: false si ya se había cogido; null si no se ha podido. */
+    fun cogerSusurro(s: Susurro, onFin: (Boolean?) -> Unit) = lanzar { onFin(runCatching { campanas.susurros.coger(pid, s) }.getOrNull()) }
+
+    fun guardarSusurro(s: Susurro, onFin: (Boolean) -> Unit) = lanzar { onFin(runCatching { campanas.susurros.guardarEnNotas(pid, s) }.isSuccess) }
+
+    /** Si su imagen ya está en las notas. */
+    fun susurroGuardado(s: Susurro, notas: List<Nota>): Boolean = campanas.susurros.uidNota(s).let { uid -> notas.any { it.uid == uid } }
 
     val catalogoConjuros = repo.conjuros().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
