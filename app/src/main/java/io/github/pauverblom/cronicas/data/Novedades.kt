@@ -11,6 +11,13 @@ data class Novedad(val version: String, val fecha: String, val cambios: List<Str
 object Novedades {
     val lista: List<Novedad> = listOf(
         Novedad(
+            "1.2.4", "01/01/2027", listOf(
+                "Susurros: el DM manda mensajes, objetos e imágenes en secreto a cada personaje. Se abre tocando su ficha en la cabecera de la campaña.",
+                "Si tienes un susurro, sale un punto morado en tu retrato. Tócalo y mantén el dedo encima del mensaje para leerlo sin que lo vea nadie más.",
+                "Puedes contestar en secreto, coger el objeto y guardar la imagen en tus notas."
+            )
+        ),
+        Novedad(
             "1.2.3", "01/01/2027", listOf(
                 "Los monstruos del DM son ahora fichas de consulta: la CA, los puntos de golpe, los ataques con su daño y las habilidades especiales, todo a la vista. Toca una para ver lo demás.",
                 "Cada enemigo sale una sola vez: cuántos hay y la vida de cada uno los llevas tú en tu hoja. Para hacer una variante, duplícalo y cámbialo.",
