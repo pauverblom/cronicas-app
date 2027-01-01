@@ -11,6 +11,14 @@ data class Novedad(val version: String, val fecha: String, val cambios: List<Str
 object Novedades {
     val lista: List<Novedad> = listOf(
         Novedad(
+            "1.2.6", "01/01/2027", listOf(
+                "Si cambias una ficha en dos dispositivos, o la cambiáis el DM y tú a la vez, ahora se juntan los cambios en vez de perderse unos.",
+                "Copias de seguridad: la app las guarda sola en cada dispositivo. Recupéralas desde Ajustes o desde el menú de la ficha, aunque hayas eliminado al personaje.",
+                "Las copias no llevan el retrato y se borran al cerrar sesión.",
+                "Actualizad todos los de la mesa: una versión anterior todavía puede pisar los cambios de los demás."
+            )
+        ),
+        Novedad(
             "1.2.5", "01/01/2027", listOf(
                 "43 monstruos nuevos, los de Visirtán, en «Manuales» del panel Monstruos. Ya son 191, y puedes ver solo los de Visirtán.",
                 "Visirtán es de un reglamento anterior: cada ficha lo avisa, por si quieres ajustar sus datos.",
