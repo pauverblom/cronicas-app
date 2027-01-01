@@ -14,7 +14,8 @@ object Novedades {
             "1.2.4", "01/01/2027", listOf(
                 "Susurros: el DM manda mensajes, objetos e imágenes en secreto a cada personaje. Se abre tocando su ficha en la cabecera de la campaña.",
                 "Si tienes un susurro, sale un punto morado en tu retrato. Tócalo y mantén el dedo encima del mensaje para leerlo sin que lo vea nadie más.",
-                "Puedes contestar en secreto, coger el objeto y guardar la imagen en tus notas."
+                "Puedes contestar en secreto, coger el objeto y guardar la imagen en tus notas.",
+                "Los susurros solo se ven desde esta versión: actualizad todos los de la mesa."
             )
         ),
         Novedad(
