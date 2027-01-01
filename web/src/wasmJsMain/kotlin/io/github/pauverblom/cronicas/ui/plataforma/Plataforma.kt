@@ -223,6 +223,10 @@ fun leerPuntero(evento: PointerEvent, p: PointerInputChange): LecturaPuntero {
     return LecturaPuntero(lapiz, jsPunteroTipo() == "mouse", lapiz && jsPunteroGoma(), if (lapiz) jsPunteroPresion() else null)
 }
 
+/** El navegador no avisa de que falta memoria. */
+@Composable
+fun AlFaltarMemoria(f: () -> Unit) = Unit
+
 /** Lo que mide una unidad de la rueda del ratón, en píxeles independientes: el navegador ya los da (100 por muesca, o pocos y seguidos con el panel táctil). */
 const val PUNTOS_POR_RUEDA = 1f
 

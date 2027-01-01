@@ -95,5 +95,5 @@ internal class Movimiento(private val editor: EditorTinta, private val scope: Co
     private fun mover(f: suspend () -> Unit) { tarea = scope.launch { f() } }
 }
 
-/** Lo que frena: con 1, un impulso de 1000 píxeles por segundo recorre unos 260. */
-private const val FRENO = 0.9f
+/** Lo que frena: con 1, un impulso de 1000 píxeles por segundo recorre unos 390. */
+private const val FRENO = 0.6f

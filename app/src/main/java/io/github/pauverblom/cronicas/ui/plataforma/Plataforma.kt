@@ -1,5 +1,10 @@
 package io.github.pauverblom.cronicas.ui.plataforma
 
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
+import android.content.res.Configuration
+import android.content.ComponentCallbacks2
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.Canvas
@@ -186,6 +191,23 @@ fun leerPuntero(evento: PointerEvent, p: PointerInputChange): LecturaPuntero {
 }
 
 /** Ventana de los diálogos: ocupa la pantalla para poder apartarse del teclado. */
+/** Llama a [f] cuando el sistema se queda sin memoria, o cuando la app deja de verse. */
+@Composable
+fun AlFaltarMemoria(f: () -> Unit) {
+    val contexto = LocalContext.current.applicationContext
+    val hacer by rememberUpdatedState(f)
+    DisposableEffect(contexto) {
+        val aviso = object : ComponentCallbacks2 {
+            override fun onTrimMemory(level: Int) = hacer()
+            override fun onConfigurationChanged(c: Configuration) = Unit
+            @Deprecated("Deprecated in Java")
+            override fun onLowMemory() = hacer()
+        }
+        contexto.registerComponentCallbacks(aviso)
+        onDispose { contexto.unregisterComponentCallbacks(aviso) }
+    }
+}
+
 /** Lo que mide una unidad de la rueda del ratón, en píxeles independientes: en Android viene en muescas. */
 const val PUNTOS_POR_RUEDA = 64f
 

@@ -84,6 +84,8 @@ internal class TrazoPintado(val trazo: Trazo) {
     }
 }
 
+private val COLOR_ESPERA = Color(0xFFE9E9EC)
+
 /** La de lo subrayado hasta la 1.2.0, cuando no se podía cambiar. Esos trazos tienen un color opaco. */
 private const val ALFA_DE_ANTES = 0.38f
 
@@ -190,8 +192,23 @@ internal fun DrawScope.pintarFondo(
     if (esPdf) {
         // En unidades de página, que ya lleva puestas la escala: el destino se redondea a unidades enteras
         if (pdf != null) drawImage(pdf, dstSize = IntSize(ANCHO_PAGINA.toInt(), alto.roundToInt()), filterQuality = FilterQuality.Medium)
+        else pintarEspera(alto)
     } else pintarPauta(papel, alto, visible)
     pintarImagenes(imagenes, pintores, visible)
+}
+
+/** Mientras no está pintada una página de PDF: renglones pálidos, para que se sepa que falta y no que está en blanco. */
+private fun DrawScope.pintarEspera(alto: Float) {
+    val margen = ANCHO_PAGINA * 0.1f
+    var y = margen * 1.4f
+    var n = 0
+    while (y < alto - margen * 1.4f) {
+        // Cada cinco, uno corto: el final de un párrafo
+        val fin = if (n % 5 == 4) ANCHO_PAGINA * 0.55f else ANCHO_PAGINA - margen
+        drawLine(COLOR_ESPERA, Offset(margen, y), Offset(fin, y), 12f, StrokeCap.Round)
+        y += if (n % 5 == 4) 60f else 34f
+        n++
+    }
 }
 
 private fun DrawScope.pintarPauta(papel: Papel, alto: Float, visible: Rect) {

@@ -41,7 +41,7 @@ class MovimientoTest {
         val pasos = ArrayList<Float>()
         var antes = 0f
         con(Reloj { pasos.add(antes - e.desplazamiento.y); antes = e.desplazamiento.y }) { Movimiento(e, this, 1f).lanzar(Offset(0f, -2000f)) }
-        assertEquals(-525f, e.desplazamiento.y, 30f)
+        assertEquals(-785f, e.desplazamiento.y, 40f)
         // Cada paso es más corto que el anterior, y el último casi nada: no se para de golpe
         val dados = pasos.filter { it > 0f }
         assertTrue(dados.zipWithNext().all { (a, b) -> b <= a + 0.01f })
