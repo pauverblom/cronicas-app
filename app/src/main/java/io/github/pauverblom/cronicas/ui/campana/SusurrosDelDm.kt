@@ -119,11 +119,13 @@ private fun Mensaje(s: Susurro, abierto: Boolean, ui: HojaUi, vm: HojaViewModel)
         leido -> horaSusurro(s.creado)
         else -> "Sin leer"
     }
-    Burbuja(propia = !s.deDm, pie) {
-        if (abierto) ContenidoSusurro(s)
-        else Tapado(if (s.deDm) "Mantén el dedo para leer" else "Tu respuesta", alVer = { if (!leido) vm.leerSusurro(s) }) { ContenidoSusurro(s) }
+    Column {
+        Burbuja(propia = !s.deDm, pie) {
+            if (abierto) ContenidoSusurro(s)
+            else Tapado(if (s.deDm) "Mantén el dedo para leer" else "Tu respuesta", alVer = { if (!leido) vm.leerSusurro(s) }) { ContenidoSusurro(s) }
+        }
+        if (s.deDm && leido) Acciones(s, ui, vm)
     }
-    if (s.deDm && leido) Acciones(s, ui, vm)
 }
 
 /** Lo que se hace con lo que trae, una vez leído. */
