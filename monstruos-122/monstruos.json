@@ -103,7 +103,8 @@
    "Este tipo de araña suelen medir aproximadamente un metro de longitud y tiene la habilidad de mimetizarse con el entorno como si fuera un camaleón, de tal forma que es muy difícil de detectar. Su táctica favorita consiste en colgarse del techo, o las paredes, y saltar sobre su presa. Antes de realizar el ataque, se lanza 1d6 y, si se obtiene un resultado entre 1-4, el objetivo es sorprendido. Después del primer ataque de la araña, su presencia queda delatada durante el resto del combate. La víctima de su picadura debe superar una tirada de salvación contra veneno o morirá en 1d4 asaltos. Sin embargo, el aguijón de la araña cangrejo es poco consistente y la víctima suma +2 a su tirada de salvación."
   ],
   "dibujo": "monstruo_aranas_gigantes",
-  "compartido": true
+  "compartido": true,
+  "especial": "camuflaje (sorprende con 1-4 en 1d6 en su primer ataque), veneno (salvación contra veneno con +2 o muerte en 1d4 asaltos)"
  },
  {
   "id": "arana_grande",
@@ -316,7 +317,8 @@
    "El berserker es un arquetipo de bárbaro que vive para guerrear y saquear sin compasión. Su furia adormecida despierta cuando entra en combate, en una especie de salvaje explosión que convierten al berserker en una bestia incontrolada capaz de atacar a todo cuanto le rodea, incluso a sus propios camaradas. Una vez que comienza la batalla, son capaces de pelear hasta la muerte y nada, sino su propia destrucción, puede detenerle. Cuando se enfrenta con humanos, o criaturas de tipo humanoide, recibe un +2 extra al daño."
   ],
   "dibujo": "monstruo_berserker",
-  "compartido": false
+  "compartido": false,
+  "especial": "furia (pelea hasta la muerte, puede atacar a los suyos), +2 al daño contra humanos y humanoides"
  },
  {
   "id": "cr_bocon_barbotante",
@@ -338,7 +340,8 @@
    "El bocón barbotante es una masa informe de carne gelatinosa que se arrastra penosamente. Mientras se mueve, su cuerpo se va amasando en un sinsentido de ojos y fauces de aspecto terrible que constantemente están murmurando sonidos grotescos al tiempo que lanzan escupitajos ácidos a sus víctimas. En total, puede lanzar seis de estas flemas durante cada asalto. Además tiene la habilidad de atrapar con su carne pastosa a criaturas que se le acerquen demasiado mediante un mordisco. Quienes caigan presa de su cuerpo, serán engullidas en la masa de bocas recibiendo el daño correspondiente a 5 mordiscos durante cada asalto, hasta que consigan liberarse."
   ],
   "dibujo": "monstruo_bocon_barbotante",
-  "compartido": false
+  "compartido": false,
+  "especial": "hasta 6 escupitajos ácidos por asalto, engullir (daño de 5 mordiscos por asalto hasta liberarse)"
  },
  {
   "id": "bodak",
@@ -439,7 +442,8 @@
    "Esta serpiente puede alcanzar fácilmente los tres metros de tamaño. Su piel es de color blanco y marrón formando rombos. Su cola está integrada por una costra de escamas secas que, al sacudirlas, generan un característico sonido que le sirve para ahuyentar a los intrusos. La víctima de una cascabel debe superar una tirada de salvación contra veneno o morirá en 1d6 asaltos. Gracias a su velocidad, esta serpiente ataca dos veces por asalto."
   ],
   "dibujo": "monstruo_serpientes",
-  "compartido": true
+  "compartido": true,
+  "especial": "veneno (salvación contra veneno o muerte en 1d6 asaltos), ataca dos veces por asalto"
  },
  {
   "id": "cr_chillon",
@@ -461,7 +465,8 @@
    "Los chillones son criaturas similares a hongos repugnantes que habitan en oscuras mazmorras. Su escaso tamaño, así como su debilidad estructural, no les hace especialmente peligrosos, si bien son temidas criaturas para todo amante del sigilo, pues los chillones son alarmas naturales que pueden alertar a enemigos más poderosos que se encuentren en las inmediaciones. Los chillones reaccionan ante la luz (a 20 metros) y al movimiento (a 10 metros) emitiendo un agudo sonido similar al grito de un niño que puede alertar a monstruos errantes o patrullas. Determina el resultado arrojando 1d6 durante cada asalto que los aventureros permanezcan próximos a una de estas criaturas. Una puntuación de entre 4-6 revelará la presencia de los invasores a oídos no deseados y un monstruo errante se presentará en 2d6 asaltos."
   ],
   "dibujo": "monstruo_chillon",
-  "compartido": false
+  "compartido": false,
+  "especial": "alarma (reacciona a la luz a 20 metros y al movimiento a 10; con 4-6 en 1d6 por asalto llega un monstruo errante en 2d6 asaltos)"
  },
  {
   "id": "cr_ciclope",
@@ -483,7 +488,8 @@
    "Los cíclopes son criaturas enormes, midiendo entre cinco y seis metros, emparentados con los gigantes, habitan en bosques profundos, cuevas y páramos montañosos, donde crían ovejas y cultivan viñedos que emplean para crear su propio vino, que goza de una excelente fama. De normal no son criaturas agresivas, pero son muy territoriales y celosas de sus cuitas y propiedades. Destacan por poseer un único ojo, algo que penaliza su visión, obteniendo un -2 a sus tiradas de ataque por este motivo. Pueden lanzar rocas hasta una distancia de sesenta metros, y no son muy avispados, así que cualquier personaje de mente despierta puede engañarlos con cierta facilidad. Un cíclope tiene la habilidad innata de lanzar una maldición, a elección del Narrador, sobre un personaje una vez a la semana. El personaje tiene derecho a una tirada de salvación contra conjuros. Esta maldición sólo puede ser eliminada con un conjuro de Quitar maldición."
   ],
   "dibujo": "monstruo_ciclope",
-  "compartido": false
+  "compartido": false,
+  "especial": "un solo ojo (-2 a sus ataques), lanzar rocas hasta 60 metros, maldición una vez por semana (salvación contra conjuros)"
  },
  {
   "id": "ciempies_gigante",
@@ -557,7 +563,8 @@
    "Esta serpiente de color blanco mortecino puede llegar a medir casi un metro de largo. Dependiendo de la situación, la cobra puede elegir entre atacar a sus víctimas escupiéndole un chorro de veneno a los ojos (pueden llegar a alcanzar los dos metros de distancia), o mordiendo con sus afilados colmillos. Si el salivazo alcanza su objetivo, la infortunada víctima deberá superar una tirada de salvación contra veneno o quedará ciega. Por el contrario, si la serpiente elige morder, su objetivo también deberá superar una tirada de salvación contra veneno o morirá en 1d10 turnos."
   ],
   "dibujo": "monstruo_serpientes",
-  "compartido": true
+  "compartido": true,
+  "especial": "escupir veneno hasta 2 metros (salvación contra veneno o ceguera), veneno al morder (salvación contra veneno o muerte en 1d10 turnos)"
  },
  {
   "id": "cocatriz",
@@ -632,7 +639,8 @@
    "La ventaja de este tipo de serpientes reside en su celeridad. La corredora gigante es una asesina letal que puede moverse y atacar a una velocidad increíble. No inyecta veneno en su víctima, pero sus afilados colmillos pueden causar importantes heridas en su víctima."
   ],
   "dibujo": "monstruo_serpientes",
-  "compartido": true
+  "compartido": true,
+  "especial": "muy veloz, sin veneno"
  },
  {
   "id": "cubo_gelatinoso",
@@ -706,7 +714,8 @@
   "texto": [
    "Esta antigua especie de felino es la más grande de todas. Posee dos enormes colmillos creciéndole en las fauces con los que suele despedazar a sus presas. Son escasos en número y es poco frecuente encontrarse con ellos. Habitan en tundras frías y páramos."
   ],
-  "dibujo": null
+  "dibujo": null,
+  "especial": "nada"
  },
  {
   "id": "doppelganger",
@@ -975,7 +984,8 @@
    "El dragón tortuga es uno de los reyes del mar, una criatura colosal, de origen mágico, una especie de hibridación mitológica entre un dragón y una tortuga. Su caparazón es tan duro como el acero y su cabeza es la de un dragón capaz de expulsar una nube ardiente de vapor de agua tres veces al día, con una alcance de treinta metros y quince metros de ancho y cuyo daño es equivalente a los puntos de vida que tenga el dragón tortuga en ese momento. Quedan muy pocos dragones tortuga en el mundo, y la mayoría se pueden encontrar en lo más profundo de los mares, ocultos en cuevas submarinas dormitando. De tanto en cuando, uno de estos leviatanes de los océanos puede despertar y nadar hasta la costa para atacar poblaciones o rutas de navegación."
   ],
   "dibujo": "monstruo_dragon_tortuga",
-  "compartido": false
+  "compartido": false,
+  "especial": "aliento de vapor 3 veces al día (30 x 15 metros, daño igual a sus puntos de golpe actuales)"
  },
  {
   "id": "dragon_verde",
@@ -1419,7 +1429,8 @@
    "Un escorpión gigante tiene el mismo aspecto que el arácnido común, pero su tamaño es el de un caballo pequeño o superior. Vive en desiertos, cavernas y ruinas, cazando cualquier cosa que encuentre. Habitualmente ataca de manera inmediata. Lucha apresando a su víctima con sus pinzas para posteriormente aguijonearla. Si cualquiera de las pinzas impacta, el ataque con el aguijón obtiene un bonificador de +2 a la tirada. La picadura es letal de necesidad, pues la víctima debe superar una tirada de salvación contra veneno o morirá en 1d4 asaltos."
   ],
   "dibujo": "monstruo_escorpion_gigante",
-  "compartido": false
+  "compartido": false,
+  "especial": "si acierta con una pinza, +2 al ataque con el aguijón; veneno (salvación contra veneno o muerte en 1d4 asaltos)"
  },
  {
   "id": "espectro",
@@ -1868,7 +1879,8 @@
   "texto": [
    "Su fisionomía suele recordar a los grandes felinos, normalmente tigres o leones. Tienen una habilidad especial para rastrear pistas y poseen la capacidad de detectar criaturas invisibles con un alcance de 20 metros."
   ],
-  "dibujo": null
+  "dibujo": null,
+  "especial": "rastrear, detectar criaturas invisibles a 20 metros"
  },
  {
   "id": "golem_de_arcilla",
@@ -1919,7 +1931,8 @@
   "texto": [
    "Estas creaciones se asemejan a gigantes de fuego. De hecho, su sangre es fuego líquido y cualquier criatura que reciba un ataque de un golem de bronce sufre 1d10 puntos de golpe extra debido al enorme calor que desprende la criatura (a menos que tenga resistencia al fuego). Asimismo, cualquiera que inflija daño a este monstruo utilizando un arma cortante, deberá superar una tirada de salvación contra armas de aliento o sufrirá 2d6 puntos de golpe por las salpicaduras de la incandescente sangre del constructo. Los golem de bronce no se ven afectados por los ataques basados en el fuego."
   ],
-  "dibujo": null
+  "dibujo": null,
+  "especial": "calor (+1d10 al daño de su golpe salvo resistencia al fuego), sangre ardiente (quien lo hiera con arma cortante: salvación contra armas de aliento o 2d6), inmunidad al fuego"
  },
  {
   "id": "golem_de_carne",
@@ -1999,7 +2012,8 @@
   "texto": [
    "Estos monstruos son realizados con apariencia humana a base de tallar madera. Su movimiento es torpe y sufren un penalizador de -1 a las tiradas de iniciativa. Aunque son inmunes a todos los ataques basados en el frío, incluyendo los ataques mágicos, sufren un penalizador de -2 en las tiradas de salvación contra fuego, ya que por su naturaleza arden fácilmente. Asimismo, su atacante obtiene un bonificador +1 adicional por daño infligido."
   ],
-  "dibujo": null
+  "dibujo": null,
+  "especial": "-1 a la iniciativa, inmunidad al frío, vulnerabilidad al fuego (-2 a la salvación y +1 al daño que recibe)"
  },
  {
   "id": "golem_de_piedra",
@@ -2077,7 +2091,8 @@
    "Este enorme gusano puede llegar a medir tres metros de longitud y un metro de alto. Se mueve arrastrándose sobre su cuerpo a considerable velocidad tanto por el suelo, como trepando por paredes o techos. Se alimenta de todo aquello que pueda atrapar con ocho largos tentáculos que le salen de la boca. Si un golpe de uno de sus tentáculos tiene éxito, la víctima queda paralizada y será devorada en tres asaltos a menos que el gusano sea atacado. La criatura atrapada tiene derecho a una tirada de salvación contra parálisis para poder liberarse de la presa. Si la parálisis no ha podido ser curada mediante la magia, ésta desaparecerá al cabo de 2d4 turnos, si es que para entonces aún vive la víctima. Es poco probable encontrarse a un gusano carroñero merodeando fuera de oscuras grutas o húmedas mazmorras."
   ],
   "dibujo": "monstruo_gusano_carronero",
-  "compartido": false
+  "compartido": false,
+  "especial": "trepar por paredes y techos, parálisis (salvación contra parálisis; dura 2d4 turnos), devora al paralizado en 3 asaltos si no lo atacan"
  },
  {
   "id": "hada",
@@ -2401,7 +2416,8 @@
    "Las hormigas gigantes son enormes insectos, parientes lejanos de sus diminutas hermanas. Estos disciplinados seres pueden alcanzar el tamaño de un perro pastor y poseen una fuerza colosal. Atacan en grupos muy numerosos (14d6 individuos) y viven en colonias subterráneas. Las hormigas gigantes no atacan a menos que se les moleste. Las hormigas gigantes sienten una especial atracción por los objetos brillantes, y ocasionalmente puede intentar coger uno de estos objetos para trasportarlo a su colonia. Algunas hormigas, especialmente las soldado, puede inocular una pequeña dosis de ácido fórmico al morder a sus presas, produciendo daño adicional."
   ],
   "dibujo": "monstruo_hormiga_gigante",
-  "compartido": false
+  "compartido": false,
+  "especial": "ataca en grupos (14d6), ácido fórmico (1d4 extra)"
  },
  {
   "id": "incorporeo",
@@ -2530,7 +2546,8 @@
    "Las lamias son nefandas y astutas criaturas, de origen mágico, que resultan contrincantes peligrosos. Generalmente se muestran como una combinación de torsos femeninos, de inusual belleza y bien proporcionados, con cuerpo de león o pantera. Estas bestias habitan típicamente en dungeons, cavernas y complejos subterráneos. Las lamias pueden crear ilusiones para confundir a sus enemigos a voluntad, además pueden lanzar los siguientes hechizos cuantas veces quieran: Hechizar persona, Disipar magia y Dormir. Y ya por último, pero no por ello menos importante, si la lamia logra golpear a su víctima, le quitará un punto en su total de sabiduría (SAB). Y si su contrincante llegará a tres de SAB, se convertirá en esclavo de la lamia para siempre, hasta que uno de los dos muera, o se lance un conjuro de Quitar maldición sobre el desgraciado hechizado (momento en el que recuperará sus puntos perdidos de SAB)."
   ],
   "dibujo": "monstruo_lamia",
-  "compartido": false
+  "compartido": false,
+  "especial": "ilusiones, hechizar persona, disipar magia y dormir a voluntad; cada golpe quita 1 de SAB (con 3 de SAB la víctima es su esclava)"
  },
  {
   "id": "cr_leon",
@@ -2553,7 +2570,8 @@
    "Son los cazadores por excelencia. Suelen reunirse en grandes manadas y poseen un fino olfato para detectar a los intrusos que invaden su territorio."
   ],
   "dibujo": "monstruo_leon",
-  "compartido": false
+  "compartido": false,
+  "especial": "olfato fino, caza en manada"
  },
  {
   "id": "cr_leon_montanes",
@@ -2575,7 +2593,8 @@
   "texto": [
    "De costumbres similares a los leones comunes, los leones montañeses suelen ser más atrevidos y, en ocasiones, pueden ser localizados en mazmorras y oscuras cuevas subterráneas."
   ],
-  "dibujo": null
+  "dibujo": null,
+  "especial": "nada"
  },
  {
   "id": "licantropo",
@@ -2683,7 +2702,8 @@
    "Son similares a los lobos comunes, excepto que los lobos gigantes suelen ser de mayor envergadura y fiereza. Se les considera animales muy inteligentes y pueden seguir un rastro a lo largo de varias jornadas. A veces se les conoce como lobos huargos."
   ],
   "dibujo": "monstruo_lobo_gigante",
-  "compartido": false
+  "compartido": false,
+  "especial": "rastrear"
  },
  {
   "id": "locathah",
@@ -2808,7 +2828,8 @@
    "Los mimetos son criaturas increíbles, capaces de adaptar o simular las formas de casi cualquier objeto que deseen, sobre todo mobiliario corriente y típico, como cofres, puertas, estatuas, letrinas, armarios, camas u otro muebles ordinarios. Los mimetos pueden alcanzar las más variadas dimensiones, pero casi nunca superarán los tres metros de largo. Estas criaturas son inteligentes, hablan su propio idioma y pueden razonar al nivel de un ser humano, cuando no más. Atacan al sentir el mero contacto de sus víctimas, con unos apéndices parecidos a tentáculos que segregan una sustancia pegajosa."
   ],
   "dibujo": "monstruo_mimeto",
-  "compartido": false
+  "compartido": false,
+  "especial": "imitar objetos, tentáculos pegajosos, inteligente"
  },
  {
   "id": "minotauro",
@@ -3018,7 +3039,8 @@
    "Sólo cuatros ojos pueden mirar hacia un mismo objetivo al mismo tiempo. Cada uno de ellos puede lanzar un rayo con diferentes efectos mágicos, tal como están descritos más abajo. Queda a elección del Narrador determinar qué ojos atacan a uno u otro oponente. • Ojo 1: Hechizar persona (alcance 40 metros) • Ojo 2: Hechizar monstruo (alcance 40 metros) • Ojo 3: Dormir (alcance 80 metros) • Ojo 4: Telequinesis (alcance 40 metros) • Ojo 5: De la carne a la piedra (alcance 40 metros) • Ojo 6: Desintegrar (alcance 20 metros) • Ojo 7: Causar miedo (alcance 40 metros) • Ojo 8: Maldición (alcance 80 metros) • Ojo 9: Causar heridas graves (alcance 20 metros) • Ojo 10: Conjuro de muerte (alcance 80 metros)"
   ],
   "dibujo": "monstruo_ojo_tirano",
-  "compartido": false
+  "compartido": false,
+  "especial": "campo antimagia frontal (20 metros), 10 ojos con rayos (máximo 4 por objetivo): hechizar persona, hechizar monstruo, dormir, telequinesis, de la carne a la piedra, desintegrar, causar miedo, maldición, causar heridas graves, conjuro de muerte; cada tentáculo tiene CA 12 y 12 PG"
  },
  {
   "id": "orco",
@@ -3255,7 +3277,8 @@
   "texto": [
    "Es el felino más ágil que se puede encontrar. Habita junglas y sabanas y tiene una habilidad especial para trepar a los árboles."
   ],
-  "dibujo": null
+  "dibujo": null,
+  "especial": "trepar a los árboles"
  },
  {
   "id": "cr_piton_de_las_rocas",
@@ -3278,7 +3301,8 @@
    "Es la serpiente más grande que se conoce. Su longitud habitual ronda los 7 metros y su piel forma un patrón en espiral de color marrón y amarillo. En su primer ataque siempre intentará morder. Si acierta en su ataque, la pitón se enrolla alrededor de su víctima y la aprisiona en el mismo asalto causándole 2d4 puntos de golpe adicional por asalto."
   ],
   "dibujo": "monstruo_serpientes",
-  "compartido": true
+  "compartido": true,
+  "especial": "constricción (tras acertar, 2d4 adicionales por asalto)"
  },
  {
   "id": "cr_pudin_negro",
@@ -3300,7 +3324,8 @@
    "El pudin negro es una criatura muy peligrosa, que puede encontrarse en cavernas, dungeons abandonados, criptas y demás. Aunque no son inteligentes, están dotados de un instinto natural muy agresivo que les empuja a atacar cualquier cosa que se mueva a su alcance. Estas monstruosidades informes tienen el aspecto de una mancha burbujeante de babaza negra que se desplaza con un movimiento ondulatorio por paredes y techos con normalidad. También es capaz de introducirse por pequeños agujeros y grietas. Los pudin negros sólo pueden ser dañados con ataques basados en fuego. Todo ataque normal no basado en fuego, incluyendo conjuros mágicos, provoca que el pudin se divida, pues cada golpe crea un nuevo pudin de dos DG que puede causar 1d8 puntos de golpe en su ataque con éxito. Su ataque de toque puede disolver metal y madera en un turno."
   ],
   "dibujo": "monstruo_pudin_negro",
-  "compartido": false
+  "compartido": false,
+  "especial": "solo le daña el fuego, se divide con los demás ataques (pudin nuevo de 2 DG que causa 1d8), disuelve metal y madera en un turno, pasa por grietas y techos"
  },
  {
   "id": "quimera",
@@ -3349,7 +3374,8 @@
    "Son las ratas más frecuentes de encontrar. Poseen un pelaje que varía en tonos grises y marrones. Siempre atacan juntas en grupos de 5-10 roedores. Su táctica consiste en trepar por la víctima e intentar derribarla."
   ],
   "dibujo": "monstruo_rata_comun",
-  "compartido": false
+  "compartido": false,
+  "especial": "ataca en grupos de 5-10, trepa e intenta derribar, enfermedad"
  },
  {
   "id": "rata_gigante",
@@ -3504,7 +3530,8 @@
    "Es la dueña absoluta del medio acuático. Se puede desplazar a grandes distancias gracias a su habilidad especial para nadar. Su tamaño normal ronda los dos metros, pero se conocen casos de extraordinarias serpientes marinas que han hundido barcos enteros. La mordedura de una serpiente marina es muy sutil y, en ocasiones, ha pasado desapercibida para su víctima hasta que ha sido demasiado tarde. Si no se supera una tirada de salvación contra veneno, la víctima sucumbirá en 1d10 asaltos."
   ],
   "dibujo": "monstruo_serpientes",
-  "compartido": true
+  "compartido": true,
+  "especial": "nadar, veneno (salvación contra veneno o muerte en 1d10 asaltos)"
  },
  {
   "id": "sombra",
@@ -3553,7 +3580,8 @@
    "Al igual que la viuda negra, la tarántula puede alcanzar los dos metros de altura, lo que la convierte en una peligrosa criatura. Su naturaleza es mágica y su picadura no mata, en lugar de ello, las víctimas que reciban su veneno serán afectadas por unos terribles espasmos musculares que incapacitan de manera inmediata. Esta especie de frenesí es mágico y contagioso. Quienes contemplen a una víctima de este extraño veneno deberán, a su vez, superar una tirada de salvación contra conjuros para no sucumbir al mismo frenesí. El efecto de la picadura dura 2d6 asaltos y quienes estén sometidos a este conjuro sufrirán un penalizador -4 en sus tiradas de ataque. Al tiempo que quienes les ataquen obtendrán +4 en sus tiradas de ataque."
   ],
   "dibujo": "monstruo_aranas_gigantes",
-  "compartido": true
+  "compartido": true,
+  "especial": "veneno mágico (espasmos 2d6 asaltos: -4 a sus ataques y +4 a quien le ataque), contagioso a quien lo vea (salvación contra conjuros)"
  },
  {
   "id": "thoul",
@@ -3628,7 +3656,8 @@
    "Miden nueve metros o más y son grises con la parte inferior blanca. Se sabe que son capaces de destruir incluso pequeñas embarcaciones. Son depredadores feroces e implacables."
   ],
   "dibujo": "monstruo_tiburones",
-  "compartido": true
+  "compartido": true,
+  "especial": "puede destruir embarcaciones pequeñas"
  },
  {
   "id": "cr_tiburon_mako",
@@ -3651,7 +3680,8 @@
    "Alcanzan los tres metros y medio y son de un color gris azulado. Los mako son impredecibles, ignorando de repente a una presa para atacar a otra."
   ],
   "dibujo": "monstruo_tiburones",
-  "compartido": true
+  "compartido": true,
+  "especial": "cambia de presa de repente"
  },
  {
   "id": "cr_tiburon_toro",
@@ -3674,7 +3704,8 @@
    "Miden casi dos metros y medio de longitud y son marrones. Los tiburones toro embestirán primero a su presa para aturdirla (tirada de salvación contra parálisis o estará aturdida durante tres asaltos), y luego atacarán en el siguiente asalto, cuando esté indefensa."
   ],
   "dibujo": "monstruo_tiburones",
-  "compartido": true
+  "compartido": true,
+  "especial": "embestida (salvación contra parálisis o aturdido 3 asaltos)"
  },
  {
   "id": "tigre",
@@ -3888,7 +3919,8 @@
    "El nombre de esta serpiente viene dado por dos pequeños orificios que presenta en la cabeza y que actúan como sensores de calor a una distancia de treinta metros. Debido a la combinación de estos sensores y de su infravisión, es muy difícil pelear contra esta víbora, pues siempre ganará la iniciativa, sin necesidad de tirar los dados. Una víctima de la mordedura de la víbora con orificios deberá superar una tirada de salvación contra veneno o morirá en 1d10 asaltos."
   ],
   "dibujo": "monstruo_serpientes",
-  "compartido": true
+  "compartido": true,
+  "especial": "siempre gana la iniciativa, infravisión, sensores de calor a 30 metros, veneno (salvación contra veneno o muerte en 1d10 asaltos)"
  },
  {
   "id": "cr_viuda_negra",
@@ -3911,7 +3943,8 @@
    "Esta araña puede llegar a alcanzar los dos metros de altura y tiene una marca roja en forma de reloj de arena en el vientre. Cuando atrapa a una presa en su red, hay que considerar la tela como si se tratara del conjuro de mago Telaraña para poder liberarse. Una víctima de la picadura de una araña viuda negra debe superar una tirada de salvación contra veneno o morirá en un turno."
   ],
   "dibujo": "monstruo_aranas_gigantes",
-  "compartido": true
+  "compartido": true,
+  "especial": "telaraña (como el conjuro), veneno (salvación contra veneno o muerte en un turno)"
  },
  {
   "id": "zombi",
