@@ -35,6 +35,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -174,7 +176,9 @@ class CampanasTest {
 
             init {
                 scope.launch {
-                    combine(repo.resumenes(), vinculos, seguidos) { _, v, s -> v.filterValues { it in s } }
+                    // Los resúmenes no cambian al cambiar el equipo
+                    val equipos = vinculos.flatMapLatest { v -> combine(v.keys.map { repo.objetos(it) } + flowOf(emptyList())) { it.toList() } }
+                    combine(repo.resumenes(), equipos, vinculos, seguidos) { _, _, v, s -> v.filterValues { it in s } }
                         .collect { v -> v.forEach { (pid, c) -> subir(pid, c) } }
                 }
                 scope.launch {
