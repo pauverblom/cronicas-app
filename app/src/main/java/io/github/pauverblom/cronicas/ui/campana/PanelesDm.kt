@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.sharp.LocationOn
 import androidx.compose.material.icons.sharp.MoreVert
 import androidx.compose.material.icons.sharp.Person
 import androidx.compose.material.icons.sharp.Remove
+import androidx.compose.material.icons.sharp.Search
 import androidx.compose.material.icons.sharp.Share
 import androidx.compose.material.icons.sharp.UploadFile
 import androidx.compose.material.icons.sharp.Visibility
@@ -213,11 +215,22 @@ private fun PanelMonstruos(m: MesaAbierta, hueco: Hueco) {
     var vaciando by remember { mutableStateOf(false) }
     // El que se ve entero: el primero, hasta que se toca otro
     var tocado by rememberSaveable { mutableStateOf<String?>(null) }
+    val manual = m.vm.manual
     hueco.Marco(PanelDm.MONSTRUOS, pie = {
-        Boton("Nuevo monstruo", {
-            val a = m.vm.abierto?.takeIf { m.documento(it.id) != null }
-            editando = Monstruo(nuevoUidNota(), "", documento = a?.id, pagina = a?.editor?.actual?.plus(1))
-        }, imagen = Icons.Sharp.Add, bloque = true)
+        val buscar: @Composable (Modifier) -> Unit = {
+            Boton("Buscar en los manuales", { manual.abierta = true }, it, imagen = Icons.Sharp.Search, bloque = true, variante = Variante.DORADO, margen = 20.dp)
+        }
+        val nuevo: @Composable (Modifier) -> Unit = {
+            Boton("Nuevo monstruo", {
+                val a = m.vm.abierto?.takeIf { d -> m.documento(d.id) != null }
+                editando = Monstruo(nuevoUidNota(), "", documento = a?.id, pagina = a?.editor?.actual?.plus(1))
+            }, it, imagen = Icons.Sharp.Add, bloque = true, margen = 20.dp)
+        }
+        // Uno al lado del otro donde caben: el panel de una tablet en vertical es bajo
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth >= 560.dp) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { buscar(Modifier.weight(1f)); nuevo(Modifier.weight(1f)) }
+            else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { buscar(Modifier); nuevo(Modifier) }
+        }
     }) {
         Buscador(busca, { busca = it }, "Buscar en mis monstruos")
         val escena = m.datos.enEscena
@@ -234,7 +247,7 @@ private fun PanelMonstruos(m: MesaAbierta, hueco: Hueco) {
         Seccion("Mis monstruos")
         val lista = m.datos.monstruos.filter { coincide(busca, it.nombre, it.notas) }
         if (lista.isEmpty()) Explicacion(
-            if (m.datos.monstruos.isEmpty()) "Apunta aquí los monstruos de la partida, con su CA y sus PG. Con + los sacas a escena. Solo los ves tú." else "Ninguno se llama así."
+            if (m.datos.monstruos.isEmpty()) "Búscalos en los manuales, que ya traen sus datos, o apúntalos a mano. Con + los sacas a escena. Solo los ves tú." else "Ninguno se llama así."
         )
         Column {
             for (x in lista) key(x.id) {
@@ -252,6 +265,9 @@ private fun PanelMonstruos(m: MesaAbierta, hueco: Hueco) {
             onGuardar = { m.vm.poner(m.codigo, it); editando = null }, onBorrar = { m.vm.borrarMonstruo(m.codigo, x); editando = null }
         )
     }
+    if (manual.abierta) BuscadorManual(
+        manual, m.datos.monstruos.mapNotNull { it.estandar }.groupingBy { it }.eachCount(), { m.vm.anadirEstandar(m.codigo, it) }, onCerrar = { manual.abierta = false }
+    )
     pgDe?.let { e ->
         var cuanto by remember(e) { mutableStateOf("") }
         val n = cuanto.toIntOrNull() ?: 0
@@ -301,12 +317,17 @@ private fun TarjetaEscena(m: MesaAbierta, e: EnEscena, abierta: Boolean, sitio: 
             }
             if (abierta) {
                 if (x != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for ((k, v) in listOf("Ataque" to x.ataques, "Daño" to x.dano, "Moral" to x.moral, "Salva" to x.salvacion)) Column {
+                    for ((k, v) in listOf("Ataque" to x.ataques, "Daño" to x.dano, "Moral" to x.moral, "Salva" to x.salvacion).filter { (k, v) -> v.isNotBlank() || k != "Daño" }) Column {
                         Text(k.uppercase(), style = Tipos.etiquetaCaps, color = c.oro)
-                        Text(v.ifBlank { "–" }, style = cinzel(17), color = c.tinta)
+                        Text(v.ifBlank { "–" }, style = if (v.length > 24) Tipos.ui else cinzel(17), color = c.tinta)
                     }
                 }
                 if (!x?.notas.isNullOrBlank()) Explicacion(x!!.notas)
+                x?.estandar?.let { id ->
+                    var enManual by remember { mutableStateOf(false) }
+                    Text("Ver en el manual", Modifier.clickable(role = Role.Button) { enManual = true }.padding(vertical = 6.dp), style = Tipos.uiSm, color = c.oro)
+                    if (enManual) FichaEstandarDialog(id) { enManual = false }
+                }
                 Text("Quitar de escena", Modifier.clickable(role = Role.Button) { m.vm.retirar(m.codigo, listOf(e.id)) }.padding(vertical = 6.dp), style = Tipos.uiSm, color = c.oro)
             }
         }
@@ -333,6 +354,11 @@ private fun MonstruoDialog(x: Monstruo, m: MesaAbierta, nuevo: Boolean, onDismis
         extraBoton = if (nuevo) null else ({ Boton("Borrar", { borrando = true }, variante = Variante.PELIGRO) }),
         onGuardar = { onGuardar(e.copy(nombre = e.nombre.trim(), pg = pg.toIntOrNull() ?: 0, pagina = pagina.toIntOrNull()?.takeIf { it > 0 && e.documento != null })) }
     ) {
+        x.estandar?.let { id ->
+            var enManual by remember { mutableStateOf(false) }
+            Boton("Ver en el manual", { enManual = true }, compacto = true)
+            if (enManual) FichaEstandarDialog(id) { enManual = false }
+        }
         RejillaCampos {
             Campo(e.nombre, { e = e.copy(nombre = it.take(80)) }, "Nombre", Modifier.dosColumnas(), enfocarAlAbrir = nuevo)
             Campo(e.ca, { e = e.copy(ca = it.take(12)) }, "CA")

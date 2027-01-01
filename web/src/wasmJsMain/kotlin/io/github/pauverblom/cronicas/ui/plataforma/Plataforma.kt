@@ -223,6 +223,11 @@ fun leerPuntero(evento: PointerEvent, p: PointerInputChange): LecturaPuntero {
     return LecturaPuntero(lapiz, jsPunteroTipo() == "mouse", lapiz && jsPunteroGoma(), if (lapiz) jsPunteroPresion() else null)
 }
 
+/** Lee un texto de los que trae la app, por su nombre. */
+@OptIn(org.jetbrains.compose.resources.ExperimentalResourceApi::class)
+@Composable
+fun rememberLectorTexto(): suspend (String) -> String = remember { { nombre -> io.github.pauverblom.cronicas.web.recursos.Res.readBytes("files/$nombre").decodeToString() } }
+
 /** El navegador no avisa de que falta memoria. */
 @Composable
 fun AlFaltarMemoria(f: () -> Unit) = Unit

@@ -271,6 +271,13 @@ fun Canvas.dibujarMalla(m: Malla, pintura: Paint) = nativeCanvas.drawVertices(
 fun imagenBlanca(lado: Int, alfa: ByteArray): ImageBitmap =
     Bitmap.createBitmap(IntArray(alfa.size) { (alfa[it].toInt() shl 24) or 0xFFFFFF }, lado, lado, Bitmap.Config.ARGB_8888).asImageBitmap()
 
+/** Lee un texto de los que trae la app (assets), por su nombre. */
+@Composable
+fun rememberLectorTexto(): suspend (String) -> String {
+    val assets = LocalContext.current.applicationContext.assets
+    return remember(assets) { { nombre -> withContext(Dispatchers.IO) { assets.open(nombre).bufferedReader().use { it.readText() } } } }
+}
+
 // ── El mapa de la crónica ──
 
 /** Lee una tesela de assets/mapa por su nombre; null si no está. */

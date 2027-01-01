@@ -33,7 +33,8 @@ table; the app keeps the sheet and fills in everything the rules derive.
   pages at once when they fit), the party always in view at the top (tap a character for the rest) and panels at the sides that open next to the PDF
   without covering it: monsters, index, notes, PDFs, images, mood and campaign. Two panels at a time on a
   computer, one on a tablet, from below when it is upright; on a phone the panel takes the place of the PDF.
-- **Monsters:** the game master writes down monsters by hand and brings copies into the scene, each with its own HP.
+- **Monsters:** the game master picks monsters from the two rulebooks (148 creatures with their stats, text and, for most,
+  a drawing) or writes them down by hand, and brings copies into the scene, each with its own HP.
 - **Index and notes of the game master:** mark a page of a PDF as a place, a character or a bookmark and jump back to it;
   private notes, typed or handwritten.
 - **Mood wheel:** the *Ambiente* panel of a campaign has a wheel where the game master picks a mood: battle (flames and
@@ -347,6 +348,13 @@ app/src/main/java/io/github/pauverblom/cronicas/
 
 ```bash
 python3 scripts/extract_spells.py LORE/Cronicasdelamarca.pdf app/src/main/assets/conjuros.json
+```
+
+`app/src/main/assets/monstruos.json` and the `monstruo_*.webp` drawings come from the bestiaries of the rulebook and the red
+box, with `scripts/extract_monstruos.py` (needs pymupdf, Pillow and poppler's `pdfimages`):
+
+```bash
+python3 scripts/extract_monstruos.py LORE/Cronicasdelamarca.pdf LORE/caja_roja.pdf app/src/main/assets/monstruos.json app/src/main/assets/ilustraciones
 ```
 
 The class, species and equipment illustrations in `app/src/main/assets/ilustraciones/` come from the rulebook and from

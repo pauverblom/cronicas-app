@@ -34,6 +34,9 @@ import io.github.pauverblom.cronicas.data.documento.FichaMapa
 import io.github.pauverblom.cronicas.data.documento.ImagenPreparada
 import io.github.pauverblom.cronicas.data.documento.MesaDm
 import io.github.pauverblom.cronicas.data.documento.Monstruo
+import io.github.pauverblom.cronicas.data.documento.MonstruoEstandar
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import io.github.pauverblom.cronicas.data.documento.VistaDm
 import io.github.pauverblom.cronicas.data.documento.nombreCopia
 import io.github.pauverblom.cronicas.data.documento.notasDe
@@ -335,6 +338,19 @@ class DmViewModel(app: Application) : AndroidViewModel(app) {
     fun poner(codigo: String, e: ElementoDm) = viewModelScope.launch { documentos.ponerDm(codigo, listOf(e)) }
 
     fun quitar(codigo: String, vararg ids: String) = viewModelScope.launch { documentos.ponerDm(codigo, quitar = ids.toList()) }
+
+    internal val manual = BusquedaManual()
+
+    /** Uno de los manuales pasa a la lista de la campaña; si ya hay uno con su nombre, con un número detrás. */
+    fun anadirEstandar(codigo: String, e: MonstruoEstandar) = viewModelScope.launch {
+        anadiendo.withLock {
+            val hay = documentos.mesa(codigo).first().monstruos.map { it.nombre }
+            documentos.ponerDm(codigo, listOf(e.paraLaCampana(nuevoUidNota(), nombreCopia(e.nombre, hay))))
+        }
+    }
+
+    /** Dos toques seguidos no ponen dos con el mismo nombre. */
+    private val anadiendo = Mutex()
 
     fun sacarAEscena(codigo: String, m: Monstruo) = viewModelScope.launch {
         val hay = documentos.mesa(codigo).first().enEscena.map { it.nombre }

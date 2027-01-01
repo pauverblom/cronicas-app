@@ -29,4 +29,7 @@ object Ilustraciones {
     fun clase(id: String): String? = uri(archivoClase(id))
     fun especie(id: String): String? = uri(archivoEspecie(id))
     fun articulo(a: ArticuloDef): String? = uri(archivoArticulo(a))
+
+    /** La de una criatura de los manuales, por el nombre que le da monstruos.json. */
+    fun monstruo(dibujo: String): String? = uri("$dibujo.webp")
 }

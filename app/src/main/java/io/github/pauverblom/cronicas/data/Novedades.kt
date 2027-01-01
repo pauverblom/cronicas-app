@@ -11,6 +11,13 @@ data class Novedad(val version: String, val fecha: String, val cambios: List<Str
 object Novedades {
     val lista: List<Novedad> = listOf(
         Novedad(
+            "1.2.2", "01/01/2027", listOf(
+                "Monstruos de los manuales: en la campaña del DM, «Buscar en los manuales» trae 148 criaturas del reglamento y de la caja roja, casi todas con su dibujo. Añade las que quieras y cambia sus datos a tu gusto.",
+                "Las páginas de los PDF ya no se quedan en blanco al pasarlas deprisa: se preparan antes de que llegues y las últimas se recuerdan.",
+                "La página tiene más inercia: con el mismo gesto llega más lejos."
+            )
+        ),
+        Novedad(
             "1.2.1", "01/01/2027", listOf(
                 "Los PDF y las notas a mano tienen inercia: suelta la página deprisa y sigue sola; tócala y se para.",
                 "Ampliar con dos dedos va más fino: desplazar la página con los dos ya no la amplía sin querer, y lo que tienes entre los dedos no se mueve de ahí.",

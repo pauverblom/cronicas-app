@@ -22,6 +22,7 @@ val compartidos = listOf(
     "data/Tinta.kt",
     "data/ImagenesNota.kt",
     "data/Cuaderno.kt",
+    "data/documento/Bestiario.kt",
     "data/documento/Documentos.kt",
     "data/documento/MesaDm.kt",
     "data/documento/SincronizadorDocumentos.kt",
@@ -65,10 +66,10 @@ val copiarCodigo by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("compartido/io/github/pauverblom/cronicas"))
 }
 
-// Tipografías y catálogo de conjuros de la app, como recursos de Compose (se leen con Res.readBytes)
+// Tipografías, catálogo de conjuros y bestiario de la app, como recursos de Compose (se leen con Res.readBytes)
 val copiarRecursos by tasks.registering(Sync::class) {
     from(rootProject.file("app/src/main/res/font")) { into("files/fuentes") }
-    from(rootProject.file("app/src/main/assets")) { include("conjuros.json"); into("files") }
+    from(rootProject.file("app/src/main/assets")) { include("conjuros.json", "monstruos.json"); into("files") }
     into(layout.buildDirectory.dir("recursos"))
 }
 

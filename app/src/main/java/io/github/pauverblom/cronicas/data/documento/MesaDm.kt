@@ -23,7 +23,9 @@ data class Monstruo(
     override val id: String, val nombre: String, val ca: String = "", val pg: Int = 0, val ataques: String = "", val dano: String = "",
     val moral: String = "", val salvacion: String = "", val notas: String = "",
     /** Dónde sale: un PDF de la campaña y la página de él, desde 1. */
-    val documento: String? = null, val pagina: Int? = null
+    val documento: String? = null, val pagina: Int? = null,
+    /** La criatura de los manuales de la que salió (ver [MonstruoEstandar]). */
+    val estandar: String? = null
 ) : ElementoDm
 
 /** Un monstruo en escena: una copia con sus propios PG. */
