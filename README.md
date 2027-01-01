@@ -34,7 +34,8 @@ table; the app keeps the sheet and fills in everything the rules derive.
   without covering it: monsters, index, notes, PDFs, images, mood and campaign. Two panels at a time on a
   computer, one on a tablet, from below when it is upright; on a phone the panel takes the place of the PDF.
 - **Monsters:** the game master picks monsters from the two rulebooks (148 creatures with their stats, text and, for most,
-  a drawing) or writes them down by hand, and brings copies into the scene, each with its own HP.
+  a drawing) or writes them down by hand. Each one is a
+  reference card: AC, HP, attacks with their damage and special abilities at a glance.
 - **Index and notes of the game master:** mark a page of a PDF as a place, a character or a bookmark and jump back to it;
   private notes, typed or handwritten.
 - **Mood wheel:** the *Ambiente* panel of a campaign has a wheel where the game master picks a mood: battle (flames and
@@ -247,7 +248,8 @@ parts because the free plan has no file storage, and `imagenes/{sha256}` the pho
 to a page wins. The free plan stores 1 GiB for everybody, so an account can upload up to 250 MB of PDFs and 100 MB in each; bigger ones
 stay on the device, and the app says so. The rest of what the game master prepares (monsters, scene, battle map, index, notes
 and images not sent yet) goes there too, one `documentos/dm-{campaign}-{id}` for each thing (`data/documento/MesaDm.kt`), so
-the players can't read it; versions before 1.2 ignore those keys. The open tabs and panels stay on each device. The battle map is hidden for now (`CON_MAPA_DE_BATALLA`), and what was placed on it is kept. The code is in `data/documento/`. Android draws the pages with `PdfRenderer`, the web
+the players can't read it; versions before 1.2 ignore those keys. The open tabs and panels stay on each device. The battle map and the copies of a monster in the scene, each with its own HP, are
+hidden for now (`CON_MAPA_DE_BATALLA`, `CON_EJEMPLARES`), and what was there is kept. The code is in `data/documento/`. Android draws the pages with `PdfRenderer`, the web
 with [pdf.js](https://mozilla.github.io/pdf.js/) (Apache 2.0).
 
 ### Campaigns

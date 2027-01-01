@@ -25,6 +25,7 @@ import io.github.pauverblom.cronicas.data.Nota
 import io.github.pauverblom.cronicas.data.Papel
 import io.github.pauverblom.cronicas.data.Personaje
 import io.github.pauverblom.cronicas.data.documento.ArchivoPdf
+import io.github.pauverblom.cronicas.data.documento.CON_EJEMPLARES
 import io.github.pauverblom.cronicas.data.documento.CON_MAPA_DE_BATALLA
 import androidx.compose.runtime.mutableStateMapOf
 import io.github.pauverblom.cronicas.data.documento.Documento
@@ -341,11 +342,19 @@ class DmViewModel(app: Application) : AndroidViewModel(app) {
 
     internal val manual = BusquedaManual()
 
-    /** Uno de los manuales pasa a la lista de la campaña; si ya hay uno con su nombre, con un número detrás. */
+    /** Uno de los manuales pasa a la lista de la campaña, una sola vez: es una ficha de consulta. Si otro se llama igual, con un número detrás. */
     fun anadirEstandar(codigo: String, e: MonstruoEstandar) = viewModelScope.launch {
         anadiendo.withLock {
+            val hay = documentos.mesa(codigo).first().monstruos
+            if (hay.none { it.estandar == e.id }) documentos.ponerDm(codigo, listOf(e.paraLaCampana(nuevoUidNota(), nombreCopia(e.nombre, hay.map { it.nombre }))))
+        }
+    }
+
+    /** Otro igual que [m], para hacer una variante. */
+    fun duplicarMonstruo(codigo: String, m: Monstruo) = viewModelScope.launch {
+        anadiendo.withLock {
             val hay = documentos.mesa(codigo).first().monstruos.map { it.nombre }
-            documentos.ponerDm(codigo, listOf(e.paraLaCampana(nuevoUidNota(), nombreCopia(e.nombre, hay))))
+            documentos.ponerDm(codigo, listOf(m.copy(id = nuevoUidNota(), nombre = nombreCopia(m.nombre, hay))))
         }
     }
 
@@ -367,7 +376,8 @@ class DmViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Lo quita de la lista, y con él sus copias en escena. */
     fun borrarMonstruo(codigo: String, m: Monstruo) = viewModelScope.launch {
-        val copias = documentos.mesa(codigo).first().enEscena.filter { it.monstruo == m.id }.map { it.id }
+        // Mientras no se enseñan, las copias no se borran sin que se vea
+        val copias = if (CON_EJEMPLARES) documentos.mesa(codigo).first().enEscena.filter { it.monstruo == m.id }.map { it.id } else emptyList()
         documentos.ponerDm(codigo, quitar = copias + copias.map(::idFicha) + m.id)
     }
 

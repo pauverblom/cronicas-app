@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.pauverblom.cronicas.data.AjustesApp
 import io.github.pauverblom.cronicas.data.campana.Campana
+import io.github.pauverblom.cronicas.data.documento.CON_EJEMPLARES
 import io.github.pauverblom.cronicas.data.documento.CON_MAPA_DE_BATALLA
 import io.github.pauverblom.cronicas.data.documento.Documento
 import io.github.pauverblom.cronicas.data.documento.MesaDm
@@ -175,7 +176,7 @@ fun CampanaScreen(codigo: String, @Suppress("UNUSED_PARAMETER") ajustes: Ajustes
             key(p) { Panel(p, mesa, Hueco(sitio) { cerrar(p) }) }
         }
         val pestana = @Composable { p: PanelDm, sitio: Modifier ->
-            PestanaCarril(p.etiqueta, p.icono, p in vistos, sitio, if (p == PanelDm.MONSTRUOS) datos.enEscena.size else 0) { tocar(p) }
+            PestanaCarril(p.etiqueta, p.icono, p in vistos, sitio, if (CON_EJEMPLARES && p == PanelDm.MONSTRUOS) datos.enEscena.size else 0) { tocar(p) }
         }
         Column(Modifier.fillMaxSize()) {
             CabeceraMesa(

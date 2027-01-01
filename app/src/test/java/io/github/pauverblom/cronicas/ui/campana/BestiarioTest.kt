@@ -1,7 +1,10 @@
 package io.github.pauverblom.cronicas.ui.campana
 
 import io.github.pauverblom.cronicas.data.documento.ElementoDm
+import io.github.pauverblom.cronicas.data.documento.EnEscena
+import io.github.pauverblom.cronicas.data.documento.FichaMonstruo
 import io.github.pauverblom.cronicas.data.documento.Monstruo
+import io.github.pauverblom.cronicas.data.documento.ficha
 import io.github.pauverblom.cronicas.data.documento.MonstruoEstandar
 import io.github.pauverblom.cronicas.data.documento.bestiarioDesdeJson
 import kotlinx.serialization.encodeToString
@@ -59,11 +62,13 @@ class BestiarioTest {
         assertEquals("7", m.moral)
         assertEquals("Mentales", m.salvacion)
         assertEquals("aboleth", m.estandar)
-        for (x in listOf("DG: 9 (d8)", "Movimiento: 20 metros nadando", "Especial: esclavizar", "PX: 1.600")) assertTrue(x, x in m.notas)
-        assertFalse("Tesoro" in m.notas)
+        for (x in listOf("Movimiento: 20 metros nadando", "PX: 1.600")) assertTrue(x, x in m.notas)
+        for (x in listOf("Tesoro", "DG", "Especial")) assertFalse(x, x in m.notas)
+        assertEquals("9 (d8)", m.dg)
+        assertEquals("esclavizar, habilidades mágicas, causar enfermedad", m.especial)
         // «nada» no dice nada; la nota del zombi, sí
         val z = de("zombi").paraLaCampana("id2", "Zombi")
-        assertFalse("Especial" in z.notas)
+        assertEquals("", z.especial)
         assertTrue(de("zombi").nota!! in z.notas)
         assertEquals("Guerrero 1", todas.first { it.salvacion == "G1" }.salvacionEntera)
         // Caben en los campos con los que se cambian a mano
@@ -79,5 +84,39 @@ class BestiarioTest {
         // La 1.2.1 se salta lo que no conoce: lo demás va donde iba
         val texto = json.encodeToString<ElementoDm>(de("zombi").paraLaCampana("m2", "Zombi"))
         assertTrue("\"estandar\":\"zombi\"" in texto && "\"ca\":\"12\"" in texto && "\"pg\":9" in texto)
+    }
+
+    @Test
+    fun losDeLa122SacanLoEspecialDeSusNotas() {
+        val ogro = de("ogro")
+        // Como lo guardaba la 1.2.2
+        val viejo = Monstruo("m", "Ogro", "16", 18, ogro.ataques, notas = "DG: 4 (d8)\nMovimiento: 10 metros\nEspecial: infravisión\nPX: 40", estandar = "ogro")
+        assertEquals(FichaMonstruo("4 (d8)", "infravisión", "Movimiento: 10 metros\nPX: 40", false), viejo.ficha(ogro))
+        // También antes de leer los manuales
+        assertEquals(viejo.ficha(ogro), viejo.ficha(null))
+        // Lo que cambió quien dirige manda sobre el manual
+        assertEquals("infravisión, furia", viejo.copy(notas = "Especial: infravisión, furia").ficha(ogro).especial)
+        // Si borró las notas, lo del manual
+        viejo.copy(notas = "").ficha(ogro).let { assertEquals("infravisión" to "4 (d8)", it.especial to it.dg) }
+        // Con campo propio vale el campo, aunque se haya dejado vacío, y las notas no se tocan
+        viejo.copy(dg = "5", especial = "", notas = "Especial: mío").ficha(ogro).let { assertEquals(FichaMonstruo("5", "", "Especial: mío", false), it) }
+        // Uno a mano
+        assertEquals(FichaMonstruo("", "", "vive en la cueva", false), Monstruo("m", "Uno", notas = "vive en la cueva").ficha(null))
+    }
+
+    @Test
+    fun losDeLaCajaRojaRemitenAlTexto() {
+        for (m in todas) m.paraLaCampana("i", m.nombre).ficha(m).let { f ->
+            assertEquals(m.nombre, m.antiguo, f.enElTexto)
+            assertEquals(m.nombre, m.dg, f.dg)
+        }
+    }
+
+    @Test
+    fun loQueHabiaEnEscenaSeSigueLeyendo() {
+        val json = Json { ignoreUnknownKeys = true }
+        val e = json.decodeFromString<ElementoDm>("""{"type":"escena","id":"e1","monstruo":"m1","nombre":"Ogro 2","pg":7,"pgMax":18,"creado":5}""")
+        assertEquals(EnEscena("e1", "m1", "Ogro 2", 7, 18, 5), e)
+        assertEquals(e, json.decodeFromString<ElementoDm>(json.encodeToString(e)))
     }
 }

@@ -28,7 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.sharp.ArrowBack
 import androidx.compose.material.icons.sharp.Add
-import androidx.compose.material.icons.sharp.Close
+import androidx.compose.material.icons.sharp.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -97,7 +97,7 @@ internal class BusquedaManual {
 
 /** El bestiario de los manuales, a pantalla completa: la lista, y al lado (o encima, en el móvil) la ficha de la que se toca. */
 @Composable
-internal fun BuscadorManual(manual: BusquedaManual, cuantos: Map<String, Int>, onAnadir: (MonstruoEstandar) -> Unit, onCerrar: () -> Unit) {
+internal fun BuscadorManual(manual: BusquedaManual, puestos: Set<String>, onAnadir: (MonstruoEstandar) -> Unit, onCerrar: () -> Unit) {
     val c = Marca.colores
     val todas = rememberBestiario()
     var busca by manual::busca
@@ -130,7 +130,7 @@ internal fun BuscadorManual(manual: BusquedaManual, cuantos: Map<String, Int>, o
                             if (todas.isEmpty()) "No se ha podido leer el bestiario." else "Ninguno se llama así.", Modifier.padding(horizontal = 16.dp), style = Tipos.ui, color = c.tintaSuave
                         )
                         LazyColumn(Modifier.weight(1f).fillMaxWidth(), estado, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
-                            items(lista, key = { it.id }) { m -> FilaEstandar(m, dos && m.id == x?.id, cuantos[m.id] ?: 0, { vista = m.id }) { onAnadir(m) } }
+                            items(lista, key = { it.id }) { m -> FilaEstandar(m, dos && m.id == x?.id, m.id in puestos, { vista = m.id }) { onAnadir(m) } }
                         }
                     }
                     if (dos) Box(Modifier.width(1.dp).fillMaxHeight().background(c.regla))
@@ -140,13 +140,13 @@ internal fun BuscadorManual(manual: BusquedaManual, cuantos: Map<String, Int>, o
                                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) { FichaEstandar(x, Modifier.widthIn(max = 760.dp)) }
-                            val n = cuantos[x.id] ?: 0
+                            val puesto = x.id in puestos
                             Row(
                                 Modifier.fillMaxWidth().background(c.vitela100).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)
                             ) {
-                                if (n > 0) Text(enLaLista(n), Modifier.weight(1f), style = Tipos.ui, color = c.tintaSuave)
-                                Boton(if (n > 0) "Añadir otro" else "Añadir", { onAnadir(x) }, variante = Variante.DORADO, imagen = Icons.Sharp.Add)
+                                if (puesto) Text("Ya está en tu lista. Para hacer una variante, duplícalo allí.", Modifier.weight(1f), style = Tipos.ui, color = c.tintaSuave)
+                                Boton(if (puesto) "Añadido" else "Añadir", { onAnadir(x) }, activo = !puesto, variante = Variante.DORADO, imagen = if (puesto) Icons.Sharp.Check else Icons.Sharp.Add)
                             }
                         }
                     }
@@ -156,10 +156,8 @@ internal fun BuscadorManual(manual: BusquedaManual, cuantos: Map<String, Int>, o
     }
 }
 
-private fun enLaLista(n: Int) = if (n == 1) "En tu lista" else "En tu lista: $n"
-
 @Composable
-private fun FilaEstandar(m: MonstruoEstandar, elegida: Boolean, cuantos: Int, onVer: () -> Unit, onAnadir: () -> Unit) {
+private fun FilaEstandar(m: MonstruoEstandar, elegida: Boolean, puesto: Boolean, onVer: () -> Unit, onAnadir: () -> Unit) {
     val c = Marca.colores
     Column(Modifier.background(if (elegida) c.oro.copy(alpha = 0.14f) else Color.Transparent)) {
         Row(
@@ -170,9 +168,11 @@ private fun FilaEstandar(m: MonstruoEstandar, elegida: Boolean, cuantos: Int, on
             Column(Modifier.weight(1f)) {
                 Text(m.nombre, style = cinzel(17), color = c.tinta)
                 Text("CA ${m.ca} · PG ${m.pg} · DG ${m.dg}", style = Tipos.uiSm, color = c.tinta)
-                Text(m.origen + if (cuantos > 0) " · ${enLaLista(cuantos).replaceFirstChar { it.lowercase() }}" else "", style = Tipos.uiSm, color = if (cuantos > 0) c.oro else c.tintaSuave)
+                Text(m.origen + if (puesto) " · en tu lista" else "", style = Tipos.uiSm, color = if (puesto) c.oro else c.tintaSuave)
             }
-            BotonIcono(onAnadir, "Añadir a mi lista: ${m.nombre}", Modifier.size(48.dp)) { Icon(Icons.Sharp.Add, null, Modifier.size(24.dp), tint = c.oro) }
+            BotonIcono(onAnadir, if (puesto) "Ya está en mi lista: ${m.nombre}" else "Añadir a mi lista: ${m.nombre}", Modifier.size(48.dp), activo = !puesto) {
+                Icon(if (puesto) Icons.Sharp.Check else Icons.Sharp.Add, null, Modifier.size(24.dp), tint = if (puesto) c.tintaSuave else c.oro)
+            }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.regla))
     }

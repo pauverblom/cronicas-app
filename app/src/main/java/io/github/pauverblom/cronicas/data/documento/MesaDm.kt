@@ -25,7 +25,9 @@ data class Monstruo(
     /** Dónde sale: un PDF de la campaña y la página de él, desde 1. */
     val documento: String? = null, val pagina: Int? = null,
     /** La criatura de los manuales de la que salió (ver [MonstruoEstandar]). */
-    val estandar: String? = null
+    val estandar: String? = null,
+    /** Los dados de golpe y las habilidades especiales. Null en los de antes de la 1.2.3, que no los tenían aparte: ver [ficha]. */
+    val dg: String? = null, val especial: String? = null
 ) : ElementoDm
 
 /** Un monstruo en escena: una copia con sus propios PG. */
@@ -99,6 +101,12 @@ data class VistaDm(
  * cuenta, y se conserva mientras tanto.
  */
 const val CON_MAPA_DE_BATALLA = false
+
+/**
+ * Llevar en la app cada ejemplar de un monstruo, con sus PG ([EnEscena]), no se enseña por ahora: quien dirige lo apunta en su
+ * hoja y aquí solo consulta los datos. Con true vuelve; lo que hubiera en escena sigue guardado en la cuenta.
+ */
+const val CON_EJEMPLARES = false
 
 /** El mapa de batalla: una cuadrícula de [ANCHO] por [ALTO] casillas de [METROS] metros. */
 object Mapa {
