@@ -30,11 +30,10 @@ table; the app keeps the sheet and fills in everything the rules derive.
   character can join one when it is created, when it is opened or from its menu, or go on without a campaign. The game
   master sees each player's sheet live and can change it. See [Campaigns](#campaigns).
 - **The game master's control center:** a campaign opens with its PDF in the middle, in tabs that remember their page (two
-  pages at once when they fit), the party always in view at the top and panels at the sides that open next to the PDF
-  without covering it: characters, monsters, index, notes, PDFs, images, mood and campaign. Two panels at a time on a
+  pages at once when they fit), the party always in view at the top (tap a character for the rest) and panels at the sides that open next to the PDF
+  without covering it: monsters, index, notes, PDFs, images, mood and campaign. Two panels at a time on a
   computer, one on a tablet, from below when it is upright; on a phone the panel takes the place of the PDF.
-- **Monsters and battle map:** the game master writes down monsters by hand and brings copies into the scene, each with its
-  own HP. The battle map is a grid that only the game master sees: drag the tokens, tap one to see how far the rest are.
+- **Monsters:** the game master writes down monsters by hand and brings copies into the scene, each with its own HP.
 - **Index and notes of the game master:** mark a page of a PDF as a place, a character or a bookmark and jump back to it;
   private notes, typed or handwritten.
 - **Mood wheel:** the *Ambiente* panel of a campaign has a wheel where the game master picks a mood: battle (flames and
@@ -247,7 +246,7 @@ parts because the free plan has no file storage, and `imagenes/{sha256}` the pho
 to a page wins. The free plan stores 1 GiB for everybody, so an account can upload up to 250 MB of PDFs and 100 MB in each; bigger ones
 stay on the device, and the app says so. The rest of what the game master prepares (monsters, scene, battle map, index, notes
 and images not sent yet) goes there too, one `documentos/dm-{campaign}-{id}` for each thing (`data/documento/MesaDm.kt`), so
-the players can't read it; versions before 1.2 ignore those keys. The open tabs and pinned panels stay on each device. The code is in `data/documento/`. Android draws the pages with `PdfRenderer`, the web
+the players can't read it; versions before 1.2 ignore those keys. The open tabs and panels stay on each device. The battle map is hidden for now (`CON_MAPA_DE_BATALLA`), and what was placed on it is kept. The code is in `data/documento/`. Android draws the pages with `PdfRenderer`, the web
 with [pdf.js](https://mozilla.github.io/pdf.js/) (Apache 2.0).
 
 ### Campaigns

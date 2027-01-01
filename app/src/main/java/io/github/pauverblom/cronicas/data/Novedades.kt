@@ -11,6 +11,16 @@ data class Novedad(val version: String, val fecha: String, val cambios: List<Str
 object Novedades {
     val lista: List<Novedad> = listOf(
         Novedad(
+            "1.2.1", "01/01/2027", listOf(
+                "Los PDF y las notas a mano tienen inercia: suelta la página deprisa y sigue sola; tócala y se para.",
+                "Ampliar con dos dedos va más fino: desplazar la página con los dos ya no la amplía sin querer, y lo que tienes entre los dedos no se mueve de ahí.",
+                "Con la mano, dos toques seguidos ajustan la página al ancho. En el ordenador, la rueda y el panel táctil avanzan y amplían a su ritmo.",
+                "El subrayado es más suave y su opacidad se cambia al lado del grosor. Lo que ya estaba subrayado se ve igual.",
+                "Campaña del DM: los paneles que dejas abiertos siguen ahí al volver, sin fijarlos. Para ver a los personajes, toca a uno de ellos arriba.",
+                "El mapa de batalla se retira por ahora. Lo que tuvieras puesto en él no se borra."
+            )
+        ),
+        Novedad(
             "1.2.0", "31/12/2026", listOf(
                 "La campaña del DM es ahora un centro de control: el PDF en medio y lo demás en paneles a los lados, que se abren sin taparlo. Pensado para ordenador y tableta.",
                 "Arriba, siempre a la vista, el grupo: los PG y la CA de cada personaje.",

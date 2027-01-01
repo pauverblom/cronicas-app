@@ -37,6 +37,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.runtime.rememberUpdatedState
+import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -64,7 +67,17 @@ import io.github.pauverblom.cronicas.ui.theme.Tipos
 @Composable
 internal fun OpcionesTrazo(h: Herramienta) {
     if (h.util == null) Grosor(h, Modifier.widthIn(max = 520.dp).padding(horizontal = 8.dp))
-    else if (anchoVentanaDp() >= 900) Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    else if (h == Herramienta.SUBRAYADOR) {
+        if (anchoVentanaDp() >= 700) Row(Modifier.widthIn(max = 840.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Grosor(h, Modifier.weight(1f))
+            Spacer(Modifier.size(16.dp))
+            Opacidad(Modifier.weight(1f))
+        } else {
+            Grosor(h, Modifier.widthIn(max = 520.dp).padding(horizontal = 8.dp))
+            Opacidad(Modifier.widthIn(max = 520.dp).padding(horizontal = 8.dp))
+        }
+        Colores(h, Modifier.padding(horizontal = 8.dp))
+    } else if (anchoVentanaDp() >= 900) Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Grosor(h, Modifier.widthIn(max = 420.dp).weight(1f, fill = false))
         Spacer(Modifier.size(16.dp))
         Colores(h, Modifier.weight(1f, fill = false))
@@ -77,29 +90,54 @@ internal fun OpcionesTrazo(h: Herramienta) {
 /** Una cuña de fino a grueso que se arrastra; a los lados, un poco menos y un poco más. */
 @Composable
 private fun Grosor(h: Herramienta, modifier: Modifier) {
-    val c = Marca.colores
     val grosor = Estuche.grosor(h)
     fun variar(factor: Float) {
         val nuevo = grosor * factor
         // Los más finos cambian menos de una décima al multiplicar: al menos esa décima
         Estuche.ponerGrosor(h, if (factor > 1) maxOf(nuevo, grosor + 0.1f) else minOf(nuevo, grosor - 0.1f))
     }
-    DisposableEffect(h) { onDispose { Estuche.ajustando = false } }
+    Barra(
+        "Grosor", if (grosor < 10) formatoVe(grosor) else "${(grosor + 0.5f).toInt()}", posicionGrosor(grosor), { Estuche.ponerGrosor(h, grosorEn(it)) },
+        "Más fino", grosor > GROSOR_MINIMO, { variar(1 / 1.15f) }, "Más grueso", grosor < GROSOR_MAXIMO, { variar(1.15f) }, modifier, h
+    )
+}
+
+/** Cuánto se nota lo subrayado: de casi nada a casi tapar lo de debajo. */
+@Composable
+private fun Opacidad(modifier: Modifier) {
+    val o = Estuche.opacidad
+    val tramo = OPACIDAD_MAXIMA - OPACIDAD_MINIMA
+    Barra(
+        "Opacidad", "${(o * 100).roundToInt()} %", (o - OPACIDAD_MINIMA) / tramo, { Estuche.ponerOpacidad(OPACIDAD_MINIMA + it.coerceIn(0f, 1f) * tramo) },
+        "Más transparente", o > OPACIDAD_MINIMA, { Estuche.ponerOpacidad(o - 0.05f) }, "Más opaco", o < OPACIDAD_MAXIMA, { Estuche.ponerOpacidad(o + 0.05f) },
+        modifier, Unit, tinta = Color(Estuche.color(Herramienta.SUBRAYADOR))
+    )
+}
+
+/** [posicion] va de 0 a 1. Con [tinta], en vez de una cuña es una franja de ese color, cada vez menos transparente. */
+@Composable
+private fun Barra(
+    nombre: String, valor: String, posicion: Float, onPosicion: (Float) -> Unit, menos: String, hayMenos: Boolean, onMenos: () -> Unit,
+    mas: String, hayMas: Boolean, onMas: () -> Unit, modifier: Modifier, clave: Any, tinta: Color? = null
+) {
+    val c = Marca.colores
+    val poner by rememberUpdatedState(onPosicion)
+    DisposableEffect(clave) { onDispose { Estuche.ajustando = false } }
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        BotonIcono({ variar(1 / 1.15f) }, "Más fino", activo = grosor > GROSOR_MINIMO) { IconoGlifo(Glifo.MENOS) }
+        BotonIcono(onMenos, menos, activo = hayMenos) { IconoGlifo(Glifo.MENOS) }
         Canvas(
             Modifier
                 .weight(1f)
                 .height(48.dp)
                 .semantics {
-                    contentDescription = "Grosor"
-                    stateDescription = formatoVe(grosor)
-                    progressBarRangeInfo = ProgressBarRangeInfo(posicionGrosor(grosor), 0f..1f)
-                    setProgress { Estuche.ponerGrosor(h, grosorEn(it)); true }
+                    contentDescription = nombre
+                    stateDescription = valor
+                    progressBarRangeInfo = ProgressBarRangeInfo(posicion, 0f..1f)
+                    setProgress { poner(it); true }
                 }
-                .pointerInput(h) {
+                .pointerInput(clave) {
                     val margen = 12.dp.toPx()
-                    fun en(x: Float) = Estuche.ponerGrosor(h, grosorEn((x - margen) / (size.width - 2 * margen)))
+                    fun en(x: Float) = poner((x - margen) / (size.width - 2 * margen))
                     awaitEachGesture {
                         val abajo = awaitFirstDown()
                         abajo.consume()
@@ -116,23 +154,33 @@ private fun Grosor(h: Herramienta, modifier: Modifier) {
             val margen = 12.dp.toPx()
             val y = size.height / 2
             val fin = size.width - margen
-            val x = margen + (fin - margen) * posicionGrosor(grosor)
+            val x = margen + (fin - margen) * posicion
             fun cuna(hasta: Float): Path {
                 val alto = 1.dp.toPx() + 9.dp.toPx() * (hasta - margen) / (fin - margen)
                 return Path().apply {
                     moveTo(margen, y - 1.dp.toPx()); lineTo(hasta, y - alto); lineTo(hasta, y + alto); lineTo(margen, y + 1.dp.toPx()); close()
                 }
             }
-            drawPath(cuna(fin), c.tintaSuave.copy(alpha = 0.35f))
-            drawPath(cuna(x), c.oro)
+            if (tinta == null) {
+                drawPath(cuna(fin), c.tintaSuave.copy(alpha = 0.35f))
+                drawPath(cuna(x), c.oro)
+            } else {
+                val media = 10.dp.toPx()
+                val arriba = Offset(margen, y - media)
+                val franja = Size(fin - margen, 2 * media)
+                drawRoundRect(COLOR_PAPEL, arriba, franja, CornerRadius(3.dp.toPx()))
+                drawRoundRect(
+                    Brush.horizontalGradient(listOf(tinta.copy(alpha = OPACIDAD_MINIMA), tinta.copy(alpha = OPACIDAD_MAXIMA)), margen, fin), arriba, franja, CornerRadius(3.dp.toPx())
+                )
+            }
             val ancho = 8.dp.toPx()
             val alto = 32.dp.toPx()
             val esquina = CornerRadius(3.dp.toPx())
             drawRoundRect(c.vitela100, Offset(x - ancho / 2 - 2.dp.toPx(), y - alto / 2), Size(ancho + 4.dp.toPx(), alto), esquina)
             drawRoundRect(c.oro, Offset(x - ancho / 2, y - alto / 2), Size(ancho, alto), esquina)
         }
-        BotonIcono({ variar(1.15f) }, "Más grueso", activo = grosor < GROSOR_MAXIMO) { IconoGlifo(Glifo.MAS) }
-        Text(if (grosor < 10) formatoVe(grosor) else "${(grosor + 0.5f).toInt()}", Modifier.widthIn(min = 36.dp), style = Tipos.ui, color = c.tinta, textAlign = TextAlign.Center)
+        BotonIcono(onMas, mas, activo = hayMas) { IconoGlifo(Glifo.MAS) }
+        Text(valor, Modifier.widthIn(min = if (tinta == null) 36.dp else 46.dp), style = Tipos.ui, color = c.tinta, textAlign = TextAlign.Center)
     }
 }
 

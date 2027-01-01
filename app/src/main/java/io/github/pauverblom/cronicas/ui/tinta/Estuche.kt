@@ -42,6 +42,14 @@ object Estuche {
     fun color(h: Herramienta): Int = colores[h] ?: COLORES_TINTA[0]
     fun ponerColor(h: Herramienta, argb: Int) { colores[h] = argb }
 
+    /** Lo que deja ver el subrayador lo que tiene debajo (0..1); vale para lo que se subraye a partir de ahora. */
+    var opacidad by mutableStateOf(OPACIDAD_NORMAL)
+        private set
+    fun ponerOpacidad(o: Float) { opacidad = (o.coerceIn(OPACIDAD_MINIMA, OPACIDAD_MAXIMA) * 100).roundToInt() / 100f }
+
+    /** El color con el que queda guardado un trazo de [h]: en el subrayador, con su opacidad. */
+    internal fun tinta(h: Herramienta): Int = if (h == Herramienta.SUBRAYADOR) conOpacidad(color(h), opacidad) else color(h)
+
     /** Grosor en unidades de página; en la goma, su diámetro. */
     fun grosor(h: Herramienta): Float = grosores[h] ?: 5f
     fun ponerGrosor(h: Herramienta, g: Float) {
@@ -90,13 +98,13 @@ object Estuche {
     @Serializable
     private class Guardado(
         val tinta: List<Int> = COLORES_TINTA, val subrayador: List<Int> = COLORES_SUBRAYADOR,
-        val colores: Map<String, Int> = emptyMap(), val grosores: Map<String, Float> = emptyMap()
+        val colores: Map<String, Int> = emptyMap(), val grosores: Map<String, Float> = emptyMap(), val opacidad: Float = OPACIDAD_NORMAL
     )
 
     private val json = Json { ignoreUnknownKeys = true }
 
     fun escribir(): String = json.encodeToString(
-        Guardado.serializer(), Guardado(tinta, subrayador, colores.mapKeys { it.key.name }, grosores.mapKeys { it.key.name })
+        Guardado.serializer(), Guardado(tinta, subrayador, colores.mapKeys { it.key.name }, grosores.mapKeys { it.key.name }, opacidad)
     )
 
     /** Pone lo que se guardó con [escribir]; si no se entiende, todo se queda como está. */
@@ -104,6 +112,7 @@ object Estuche {
         val g = texto?.let { runCatching { json.decodeFromString(Guardado.serializer(), it) }.getOrNull() } ?: return
         if (g.tinta.isNotEmpty()) tinta = g.tinta.take(COLORES_MAXIMOS)
         if (g.subrayador.isNotEmpty()) subrayador = g.subrayador.take(COLORES_MAXIMOS)
+        if (g.opacidad.isFinite()) ponerOpacidad(g.opacidad)
         for (h in Herramienta.entries) {
             if (h.util != null) g.colores[h.name]?.let { ponerColor(h, it) }
             g.grosores[h.name]?.takeIf { it.isFinite() }?.let { ponerGrosor(h, it) }
@@ -125,6 +134,10 @@ internal const val COLORES_MAXIMOS = 24
 /** De un pelo a media página de ancho. */
 internal const val GROSOR_MINIMO = 0.5f
 internal const val GROSOR_MAXIMO = 500f
+
+internal const val OPACIDAD_NORMAL = 0.25f
+internal const val OPACIDAD_MINIMA = 0.05f
+internal const val OPACIDAD_MAXIMA = 0.8f
 
 /** Dónde cae un grosor en la barra (0..1). Cada tramo multiplica: hay tanto sitio para los finos como para los enormes. */
 internal fun posicionGrosor(g: Float): Float = (ln(g / GROSOR_MINIMO) / ln(GROSOR_MAXIMO / GROSOR_MINIMO)).coerceIn(0f, 1f)

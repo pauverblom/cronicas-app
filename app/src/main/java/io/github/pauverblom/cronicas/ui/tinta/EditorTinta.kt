@@ -178,6 +178,7 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
     private fun con(i: Int, h: HojaAbierta): List<HojaAbierta> = hojas.toMutableList().also { it[i] = h }
 
     private fun volverA(p: List<HojaAbierta>) {
+        saltos++
         if (p.flatMap { it.imagenes } != imagenes) elegida = null
         hojas = p
         revision++
@@ -226,6 +227,7 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
         if (ilegible) return
         elegida = null
         cambiar(hojas.filterIndexed { k, _ -> k != i }.ifEmpty { listOf(HojaAbierta(nuevoUidNota(), ALTO_PAGINA)) })
+        saltos++
         desplazamiento = limitar(desplazamiento)
     }
 
@@ -249,6 +251,7 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
     val actual: Int get() = actuales.let { if (hojaViva in it) hojaViva else it.first }
 
     fun irAHoja(i: Int) {
+        saltos++
         // Antes de medir el lienzo todavía no se sabe dónde cae: se va al medirlo
         if (escala == 0f) alAbrir = i
         else desplazamiento = limitar(Offset(desplazamiento.x, -arriba(i.coerceIn(hojas.indices)) * escala))
@@ -304,6 +307,7 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
         confirmadas = hojas
         pasado = emptyList()
         futuro = emptyList()
+        saltos++
         desplazamiento = limitar(desplazamiento)
     }
 
@@ -386,6 +390,7 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
         if (s.width <= 0f || s.height <= 0f) return
         val cambia = aDos != doble
         if (s == lienzo && !cambia) return
+        saltos++
         if (cambia) {
             val pagina = actual
             val abierta = escala != 0f
@@ -403,12 +408,13 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
         val ampliada = if (escala == 0f) 1f else escala / escalaAlAbrir()
         val arriba = if (escala == 0f) 0f else -desplazamiento.y / escala
         lienzo = s
-        escala = (escalaAlAbrir() * ampliada).coerceIn(escalaBase() * 0.4f, escalaBase() * 12f)
+        escala = dentro(escalaAlAbrir() * ampliada)
         desplazamiento = limitar(Offset(desplazamiento.x, -arriba * escala))
         if (alAbrir > 0) { irAHoja(alAbrir); alAbrir = 0 }
     }
 
     private fun escalaBase(): Float = lienzo.width / ancho
+    private fun dentro(e: Float) = e.coerceIn(escalaBase() * 0.4f, escalaBase() * 12f)
     /** De ancho entera; en una pantalla apaisada, algo menos, para que se vea buena parte de la página. */
     private fun escalaAlAbrir(): Float = if (doble) minOf(lienzo.width / ancho, (lienzo.height - margenAbajo) / altoFila(minOf(1, hojas.lastIndex)))
         .coerceAtLeast(escalaBase() * 0.4f) else minOf(lienzo.width, maxOf(lienzo.height * 1.15f, lienzo.width * 0.4f)) / ANCHO_PAGINA
@@ -447,10 +453,47 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
 
     /** Amplía [factor] veces dejando quieto el punto [centro] de la pantalla. */
     fun ampliar(factor: Float, centro: Offset) {
-        val nueva = (escala * factor).coerceIn(escalaBase() * 0.4f, escalaBase() * 12f)
-        desplazamiento = limitar(centro - (centro - desplazamiento) * (nueva / escala), nueva)
+        val nueva = dentro(escala * factor)
+        colocar(nueva, alAmpliar(nueva, centro))
+    }
+
+    /** Dónde queda la mesa al ampliar hasta [nueva] desde el punto [centro]. */
+    internal fun alAmpliar(nueva: Float, centro: Offset): Offset = limitar(centro - (centro - desplazamiento) * (nueva / escala), nueva)
+
+    /**
+     * Un pellizco: lo que había entre los dedos, en [centro], sigue entre ellos después de moverse [pan] y abrirse [factor]
+     * veces. Mientras dura, la página puede salirse de su sitio; al soltarla vuelve (ver [reposo]).
+     */
+    internal fun pellizcar(centro: Offset, pan: Offset, factor: Float) {
+        if (escala == 0f) return
+        // Lo que se había estirado al final pasa a ser parte del sitio: no da un tirón ni añade una página
+        val d = desplazamiento - Offset(0f, estirado * 0.5f)
+        estirado = 0f
+        val nueva = dentro(escala * factor)
+        val libre = centro + pan - (centro - d) * (nueva / escala)
+        // Que siempre quede un buen trozo a la vista
+        val x = lienzo.width * 0.25f
+        val y = lienzo.height * 0.25f
+        desplazamiento = Offset(libre.x.coerceIn(minOf(x, lienzo.width - x - ancho * nueva), maxOf(lienzo.width - x, x - ancho * nueva)),
+            libre.y.coerceIn(y - alto * nueva, lienzo.height - y))
         escala = nueva
     }
+
+    /** Dónde tiene que quedar la mesa tal como está ahora. */
+    internal fun reposo(): Offset = limitar(desplazamiento)
+    internal val escalaDeAncho: Float get() = escalaBase()
+    internal fun colocar(e: Float, d: Offset) { escala = e; desplazamiento = d }
+
+    /** La mueve el impulso: se para en los bordes, sin estirar. Falso si ya no puede seguir. */
+    internal fun deslizar(d: Offset): Boolean {
+        val antes = desplazamiento
+        desplazamiento = limitar(antes + d)
+        return d == Offset.Zero || (desplazamiento - antes).getDistance() > 0.01f || d.getDistance() < 0.05f
+    }
+
+    /** Cambia cuando algo que no es el dedo lleva la página a otro sitio: lo que la estuviera moviendo sola lo deja. */
+    internal var saltos = 0
+        private set
 
     private fun limitar(d: Offset, e: Float = escala): Offset {
         val ancho = ancho * e
@@ -763,7 +806,7 @@ class EditorTinta internal constructor(nota: Nota, private val otrasNotas: Int, 
             // Tolerancia de algo menos de un píxel en la pantalla: al soltar no se nota el cambio. El lápiz no se alisa:
             // sus curvas solo guardan por dónde ha pasado la punta, con el pulso de la mano
             val tolerancia = if (h == Herramienta.LAPIZ) (0.3f / escala).coerceIn(0.05f, 0.4f) else (0.8f / escala).coerceIn(0.15f, 1.2f)
-            val t = AjusteCurvas.trazo(h.util!!, Estuche.color(h), Estuche.grosor(h), puntosVivos, tolerancia)
+            val t = AjusteCurvas.trazo(h.util!!, Estuche.tinta(h), Estuche.grosor(h), puntosVivos, tolerancia)
             val hoja = hojas[hojaViva]
             cambiar(con(hojaViva, hoja.con(trazos = hoja.trazos + TrazoPintado(t))))
         }

@@ -76,15 +76,23 @@ internal class TrazoPintado(val trazo: Trazo) {
     fun DrawScope.pintar(escala: Float) {
         when (trazo.util) {
             Util.SUBRAYADOR ->
-                if (trazo.curvas == 0) drawCircle(color.copy(alpha = ALFA_SUBRAYADOR), trazo.grosor / 2, Offset(trazo.curva[0], trazo.curva[1]))
-                else drawPath(centro, color.copy(alpha = ALFA_SUBRAYADOR), style = Stroke(trazo.grosor, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                if (trazo.curvas == 0) drawCircle(color.copy(alpha = alfaSubrayado(trazo.color)), trazo.grosor / 2, Offset(trazo.curva[0], trazo.curva[1]))
+                else drawPath(centro, color.copy(alpha = alfaSubrayado(trazo.color)), style = Stroke(trazo.grosor, cap = StrokeCap.Round, join = StrokeJoin.Round))
             Util.PLUMA -> drawPath(borde, color)
             Util.LAPIZ -> if (conGrano(trazo.grosor, escala)) toques.pintar(drawContext.canvas) else drawPath(borde, color.copy(alpha = ALFA_LAPIZ_LISO))
         }
     }
 }
 
-internal const val ALFA_SUBRAYADOR = 0.38f
+/** La de lo subrayado hasta la 1.2.0, cuando no se podía cambiar. Esos trazos tienen un color opaco. */
+private const val ALFA_DE_ANTES = 0.38f
+
+/**
+ * La opacidad de un subrayado va en su color, en el sitio de la transparencia. Las versiones hasta la 1.2.0 no la miran
+ * (lo pintan con la suya), pero la conservan. Un color opaco es de los de entonces: se ve igual que se veía.
+ */
+internal fun alfaSubrayado(color: Int): Float = (color ushr 24).let { if (it == 0xFF) ALFA_DE_ANTES else it / 255f }
+internal fun conOpacidad(color: Int, opacidad: Float): Int = (color and 0xFFFFFF) or ((opacidad * 255).roundToInt().coerceIn(1, 254) shl 24)
 internal const val ALFA_LAPIZ_LISO = 0.65f
 
 /**

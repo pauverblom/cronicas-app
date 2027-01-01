@@ -239,7 +239,7 @@ class DocumentosTest {
     @Test
     fun loAbiertoSeRecuerdaSoloAqui() = runBlocking {
         val a = Dispositivo("a", uid = null)
-        a.docs.recordarVista("CAMP", VistaDm(listOf("d1"), "d1", fijados = listOf("MONSTRUOS")))
+        a.docs.recordarVista("CAMP", VistaDm(listOf("d1"), "d1", paneles = listOf("MONSTRUOS")))
         a.docs.ponerDm("CAMP", listOf(NotaDm("n1", "T", "x")))
         a.sesion.value = Sesion.Dentro(Usuario("ana", "", ""))
         hasta("se sube") { textos.value["ana"].orEmpty().isNotEmpty() && !a.sinc.porSubir.first() }
@@ -247,6 +247,21 @@ class DocumentosTest {
         assertEquals("d1", a.docs.vista("CAMP")?.activa)
         a.sinc.vaciar()
         assertEquals(setOf("nube"), a.textosAqui.keys)
+    }
+
+    @Test
+    fun lasPestanasYLosPanelesDeLa120() = runBlocking {
+        val a = Dispositivo("a", uid = null)
+        a.guardado.escribir("vista-CAMP", """{"abiertos":["d1","batalla"],"activa":"batalla","fijados":["MONSTRUOS"],"paginas":{"d1":7}}""")
+        val v = a.docs.vista("CAMP")!!
+        assertEquals(listOf("MONSTRUOS"), v.paneles)
+        // Se estaba mirando el mapa, que ya no se enseña: se pasa al documento, por donde iba
+        assertEquals(VistaDm(listOf("d1"), "d1", listOf("MONSTRUOS"), mapOf("d1" to 7)), v.soloCon { it != VistaDm.BATALLA })
+        assertEquals(VistaDm(), VistaDm(listOf("batalla"), "batalla").soloCon { it != VistaDm.BATALLA })
+        // Y lo que se había puesto en él se queda al guardar otras cosas
+        a.docs.ponerDm("CAMP", listOf(FichaMapa("enX", "X", 3, 4)))
+        a.docs.ponerDm("CAMP", listOf(NotaDm("n1", "T", "x")), quitar = listOf("nada"))
+        assertEquals(3, a.mesa().fichas.getValue("X").x)
     }
 
     @Test

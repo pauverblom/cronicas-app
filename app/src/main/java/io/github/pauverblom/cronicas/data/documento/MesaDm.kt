@@ -78,8 +78,8 @@ fun notasDe(codigo: String): String = "notas:$codigo"
 data class VistaDm(
     /** Las pestañas: ids de documentos, y [BATALLA]. */
     val abiertos: List<String> = emptyList(), val activa: String? = null,
-    /** Los paneles fijados. */
-    val fijados: List<String> = emptyList(),
+    /** Los paneles abiertos, de más antiguo a más reciente. En la 1.2.0 aquí iban solo los que se fijaban. */
+    @SerialName("fijados") val paneles: List<String> = emptyList(),
     /** Por dónde va cada documento abierto. Al cerrarlo pasa a la cuenta (ver [Documento.ultima]). */
     val paginas: Map<String, Int> = emptyMap()
 ) {
@@ -87,7 +87,16 @@ data class VistaDm(
         /** La pestaña del mapa de batalla. */
         const val BATALLA = "batalla"
     }
+
+    /** Sin las pestañas que no están en [hay]: si se miraba una de ellas, se pasa a la última que queda. */
+    fun soloCon(hay: (String) -> Boolean): VistaDm = abiertos.filter(hay).let { l -> copy(abiertos = l, activa = activa?.takeIf { it in l } ?: l.lastOrNull()) }
 }
+
+/**
+ * El mapa de batalla no se enseña por ahora. Con true vuelve a salir donde estaba: lo que se puso en él sigue guardado en la
+ * cuenta, y se conserva mientras tanto.
+ */
+const val CON_MAPA_DE_BATALLA = false
 
 /** El mapa de batalla: una cuadrícula de [ANCHO] por [ALTO] casillas de [METROS] metros. */
 object Mapa {

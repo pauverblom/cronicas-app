@@ -25,6 +25,7 @@ import io.github.pauverblom.cronicas.data.Nota
 import io.github.pauverblom.cronicas.data.Papel
 import io.github.pauverblom.cronicas.data.Personaje
 import io.github.pauverblom.cronicas.data.documento.ArchivoPdf
+import io.github.pauverblom.cronicas.data.documento.CON_MAPA_DE_BATALLA
 import androidx.compose.runtime.mutableStateMapOf
 import io.github.pauverblom.cronicas.data.documento.Documento
 import io.github.pauverblom.cronicas.data.documento.ElementoDm
@@ -147,7 +148,7 @@ class DmViewModel(app: Application) : AndroidViewModel(app) {
 
     private var campana: String? = null
 
-    /** Las pestañas y los paneles fijados; null mientras se leen. */
+    /** Las pestañas y los paneles abiertos; null mientras se leen. */
     var vista by mutableStateOf<VistaDm?>(null)
         private set
 
@@ -160,18 +161,15 @@ class DmViewModel(app: Application) : AndroidViewModel(app) {
     fun paginaDe(d: Documento): Int = abiertos[d.id]?.editor?.actual ?: vista?.paginas?.get(d.id) ?: d.ultima
 
     /** Deja las pestañas como estaban en este dispositivo; la primera vez, con el último PDF que se añadió. */
-    fun entrar(codigo: String, conFijados: Boolean) {
+    fun entrar(codigo: String) {
         if (campana == codigo) return
         campana = codigo
         viewModelScope.launch {
             val antes = documentos.vista(codigo)
             val hay = documentos.todos.first { it != null }.orEmpty().filter { it.campana == codigo || it.campana == notasDe(codigo) }
             val nueva = if (antes == null) hay.lastOrNull { it.campana == codigo }?.let { VistaDm(listOf(it.id), it.id) } ?: VistaDm()
-            else antes.abiertos.filter { id -> id == VistaDm.BATALLA || hay.any { it.id == id } }.let { l ->
-                antes.copy(abiertos = l, activa = antes.activa?.takeIf { it in l } ?: l.lastOrNull())
-            }
+            else antes.soloCon { id -> if (id == VistaDm.BATALLA) CON_MAPA_DE_BATALLA else hay.any { it.id == id } }
             vista = nueva
-            if (conFijados) paneles = nueva.fijados.mapNotNull { n -> PanelDm.entries.firstOrNull { it.name == n } } + paneles
             leerActiva()
         }
         // Un documento borrado, aquí o en otro dispositivo, se queda sin pestaña
@@ -212,29 +210,24 @@ class DmViewModel(app: Application) : AndroidViewModel(app) {
         leerActiva()
     }
 
-    fun fijar(panel: String, fijo: Boolean) = cambiarVista { it.copy(fijados = if (fijo) (it.fijados + panel).distinct() else it.fijados - panel) }
-
     /** Apunta en este dispositivo por dónde va, por si se cierra la app de golpe. */
     fun anotarPagina(id: String, pagina: Int) = cambiarVista { if (id in it.abiertos) it.copy(paginas = it.paginas + (id to pagina)) else it }
 
-    /** Los paneles abiertos, de más antiguo a más reciente: se ve el último de cada lado, o solo el último. */
-    var paneles by mutableStateOf(emptyList<PanelDm>())
-        private set
+    /**
+     * Los paneles abiertos, de más antiguo a más reciente: se ve el último de cada lado, o solo el último. Se recuerdan en este
+     * dispositivo: al volver a la campaña siguen ahí.
+     */
+    val paneles: List<PanelDm> get() = vista?.paneles.orEmpty().mapNotNull { n -> PanelDm.entries.firstOrNull { it.name == n } }
 
-    private val fijados get() = vista?.fijados.orEmpty()
+    private fun ponerPaneles(l: List<PanelDm>) = cambiarVista { it.copy(paneles = l.map { p -> p.name }) }
 
-    /** [aLosDos]: hay sitio para uno a cada lado. El fijado del mismo lado queda debajo, y vuelve al cerrar este. */
-    fun abrirPanel(p: PanelDm, aLosDos: Boolean) {
-        paneles = paneles.filter { it != p && (it.name in fijados || (aLosDos && it.izquierda != p.izquierda)) } + p
-    }
+    /** [aLosDos]: hay sitio para uno a cada lado. */
+    fun abrirPanel(p: PanelDm, aLosDos: Boolean) = ponerPaneles(paneles.filter { aLosDos && it.izquierda != p.izquierda } + p)
 
-    fun cerrarPanel(p: PanelDm) {
-        paneles = paneles - p
-        fijar(p.name, false)
-    }
+    /** Con uno a cada lado, el otro se queda; si solo se ve uno, no asoma ninguno de debajo. */
+    fun cerrarPanel(p: PanelDm, aLosDos: Boolean) = ponerPaneles(paneles.filter { aLosDos && it.izquierda != p.izquierda })
 
-    /** Los quita de la vista; los fijados lo siguen siendo. */
-    fun ocultarPaneles() { paneles = emptyList() }
+    fun cerrarPaneles() = ponerPaneles(emptyList())
 
     /** Los ids de las páginas de [d], en orden: el de una es donde lleva el índice. */
     fun paginasDe(d: Documento): List<String> = abiertos[d.id]?.editor?.hojas?.map { it.id } ?: d.hojas.map { it.id }

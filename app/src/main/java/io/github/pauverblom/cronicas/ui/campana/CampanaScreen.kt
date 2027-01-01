@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.pauverblom.cronicas.data.AjustesApp
 import io.github.pauverblom.cronicas.data.campana.Campana
+import io.github.pauverblom.cronicas.data.documento.CON_MAPA_DE_BATALLA
 import io.github.pauverblom.cronicas.data.documento.Documento
 import io.github.pauverblom.cronicas.data.documento.MesaDm
 import io.github.pauverblom.cronicas.data.documento.VistaDm
@@ -143,47 +144,48 @@ fun CampanaScreen(codigo: String, @Suppress("UNUSED_PARAMETER") ajustes: Ajustes
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val reparto = repartoDe(maxWidth, maxHeight)
         val alto = maxHeight
-        LaunchedEffect(codigo) { vm.entrar(codigo, conFijados = reparto != Reparto.ENCIMA) }
+        LaunchedEffect(codigo) { vm.entrar(codigo) }
         val dos = reparto == Reparto.DOS_LADOS
         val vistos = if (dos) listOfNotNull(vm.paneles.lastOrNull { it.izquierda }, vm.paneles.lastOrNull { !it.izquierda }) else listOfNotNull(vm.paneles.lastOrNull())
-        // En el móvil no se fija nada: cerrar un panel no suelta lo fijado en pantallas grandes
-        val cerrar = { p: PanelDm -> if (reparto == Reparto.ENCIMA) vm.ocultarPaneles() else vm.cerrarPanel(p) }
+        val cerrar = { p: PanelDm -> vm.cerrarPanel(p, dos) }
         val tocar = { p: PanelDm -> if (p in vistos) cerrar(p) else vm.abrirPanel(p, dos) }
         val enBatalla = vm.vista?.activa == VistaDm.BATALLA
         // El panel tapa el centro: ir a algo del centro lo cierra
         val tapado = reparto == Reparto.ENCIMA && vistos.isNotEmpty()
         val batalla = {
             if (enBatalla && !tapado) vm.cerrarPestana(VistaDm.BATALLA) else {
-                if (tapado) vm.ocultarPaneles()
+                if (tapado) vm.cerrarPaneles()
                 vm.activar(VistaDm.BATALLA)
             }
         }
-        val sueltos = vistos.filter { reparto == Reparto.ENCIMA || it.name !in vm.vista?.fijados.orEmpty() }
-        ManejarAtras(sueltos.isNotEmpty()) { sueltos.forEach(cerrar) }
+        // Al lado del PDF, los paneles son parte de la pantalla: atrás sale de la campaña, y al volver siguen abiertos
+        ManejarAtras(tapado) { vm.cerrarPaneles() }
         if (reparto == Reparto.ENCIMA) {
-            val donde = vm.vista?.activa to vm.saltos
-            var antes by remember { mutableStateOf(donde) }
-            LaunchedEffect(donde) {
-                if (donde != antes) vm.ocultarPaneles()
-                antes = donde
+            // Hasta que no se ha leído lo que había abierto no hay ningún salto
+            vm.vista?.let { v ->
+                val donde = v.activa to vm.saltos
+                var antes by remember { mutableStateOf(donde) }
+                LaunchedEffect(donde) {
+                    if (donde != antes) vm.cerrarPaneles()
+                    antes = donde
+                }
             }
         }
         val panel = @Composable { p: PanelDm, sitio: Modifier ->
-            val fijo = p.name in vm.vista?.fijados.orEmpty()
-            key(p) { Panel(p, mesa, Hueco(sitio, fijo, if (reparto == Reparto.ENCIMA) null else ({ vm.fijar(p.name, !fijo) })) { cerrar(p) }) }
+            key(p) { Panel(p, mesa, Hueco(sitio) { cerrar(p) }) }
         }
         val pestana = @Composable { p: PanelDm, sitio: Modifier ->
             PestanaCarril(p.etiqueta, p.icono, p in vistos, sitio, if (p == PanelDm.MONSTRUOS) datos.enEscena.size else 0) { tocar(p) }
         }
         Column(Modifier.fillMaxSize()) {
             CabeceraMesa(
-                campana, fichas.orEmpty(), enBorrado, reparto, onVolver, onPersonajes = { if (PanelDm.PERSONAJES !in vistos) tocar(PanelDm.PERSONAJES) },
+                campana, fichas.orEmpty(), vacio = cargados && fichas?.isEmpty() == true, enBorrado, reparto, onVolver, onCodigo = { if (PanelDm.CAMPANA !in vistos) tocar(PanelDm.CAMPANA) }, onPersonajes = { if (PanelDm.PERSONAJES !in vistos) tocar(PanelDm.PERSONAJES) },
                 onEditar = { editando = true }, onBorrar = { borrando = true }
             )
             if (reparto.carriles) Row(Modifier.weight(1f).fillMaxWidth()) {
                 Carril(rayaDerecha = true) {
-                    for (p in PanelDm.entries.filter { it.izquierda }) pestana(p, Modifier.fillMaxWidth().height(76.dp))
-                    PestanaCarril("Batalla", IconoBatalla, enBatalla, Modifier.fillMaxWidth().height(76.dp), onClick = batalla)
+                    for (p in PanelDm.entries.filter { it.izquierda && it.conPestana }) pestana(p, Modifier.fillMaxWidth().height(76.dp))
+                    if (CON_MAPA_DE_BATALLA) PestanaCarril("Batalla", IconoBatalla, enBatalla, Modifier.fillMaxWidth().height(76.dp), onClick = batalla)
                 }
                 val sitio = Modifier.width(if (dos) 364.dp else 352.dp).fillMaxHeight().navigationBarsPadding().padding(horizontal = 10.dp, vertical = 12.dp)
                 vistos.firstOrNull { it.izquierda }?.let { panel(it, sitio) }
@@ -198,12 +200,12 @@ fun CampanaScreen(codigo: String, @Suppress("UNUSED_PARAMETER") ajustes: Ajustes
                 val c = Marca.colores
                 Box(Modifier.fillMaxWidth().height(1.dp).background(c.dorado.copy(alpha = 0.6f)))
                 BoxWithConstraints(Modifier.fillMaxWidth().background(c.noche.copy(alpha = 0.8f)).navigationBarsPadding()) {
-                    // Las nueve si caben; si no, se desliza
-                    val ancho = (maxWidth - 8.dp) / (PanelDm.entries.size + 1)
+                    // Todas si caben; si no, se desliza
+                    val ancho = (maxWidth - 8.dp) / (PanelDm.entries.count { it.conPestana } + if (CON_MAPA_DE_BATALLA) 1 else 0)
                     val una = Modifier.width(ancho.coerceAtLeast(74.dp)).height(66.dp)
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(4.dp)) {
-                        for (p in PanelDm.entries.filter { it.izquierda }) pestana(p, una)
-                        PestanaCarril("Batalla", IconoBatalla, enBatalla && !tapado, una, onClick = batalla)
+                        for (p in PanelDm.entries.filter { it.izquierda && it.conPestana }) pestana(p, una)
+                        if (CON_MAPA_DE_BATALLA) PestanaCarril("Batalla", IconoBatalla, enBatalla && !tapado, una, onClick = batalla)
                         for (p in PanelDm.entries.filter { !it.izquierda }) pestana(p, una)
                     }
                 }
@@ -241,7 +243,8 @@ private fun Carril(rayaDerecha: Boolean, contenido: @Composable () -> Unit) {
 /** El nombre de la campaña y el grupo. Si no caben en una línea, el grupo va debajo. */
 @Composable
 private fun CabeceraMesa(
-    campana: Campana, fichas: List<FichaMesa>, enBorrado: Boolean, reparto: Reparto, onVolver: () -> Unit, onPersonajes: () -> Unit, onEditar: () -> Unit, onBorrar: () -> Unit
+    campana: Campana, fichas: List<FichaMesa>, vacio: Boolean, enBorrado: Boolean, reparto: Reparto, onVolver: () -> Unit, onCodigo: () -> Unit, onPersonajes: () -> Unit,
+    onEditar: () -> Unit, onBorrar: () -> Unit
 ) {
     val c = Marca.colores
     var menu by remember { mutableStateOf(false) }
@@ -267,6 +270,7 @@ private fun CabeceraMesa(
                 style = cinzel(19), color = c.tinta
             )
             if (reparto.carriles && fichas.isNotEmpty()) grupo(Modifier.weight(1f).padding(start = 8.dp))
+            if (reparto.carriles && vacio) SinGrupo(onCodigo, Modifier.widthIn(max = 560.dp))
             Box {
                 BotonIcono({ menu = true }, "Opciones de la campaña") { Icon(Icons.Sharp.MoreVert, null, Modifier.size(24.dp), tint = c.oro) }
                 MenuHud(expanded = menu, onDismissRequest = { menu = false }) {
@@ -276,7 +280,21 @@ private fun CabeceraMesa(
             }
         }
         if (!reparto.carriles && fichas.isNotEmpty()) grupo(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 10.dp))
+        if (!reparto.carriles && vacio) SinGrupo(onCodigo, Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 10.dp))
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.dorado.copy(alpha = 0.6f)))
+    }
+}
+
+/** Donde irá el grupo, mientras no se ha unido nadie: cómo se unen. */
+@Composable
+private fun SinGrupo(onCodigo: () -> Unit, modifier: Modifier) {
+    val c = Marca.colores
+    Row(
+        modifier.heightIn(min = 48.dp).clickable(onClickLabel = "Ver el código de la campaña", role = Role.Button, onClick = onCodigo).padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(PanelDm.CAMPANA.icono, null, Modifier.size(22.dp), tint = c.oro)
+        Text("Todavía no se ha unido ningún personaje. Comparte el código de la campaña.", Modifier.weight(1f, fill = false), style = Tipos.uiSm, color = c.tintaSuave)
     }
 }
 
@@ -335,7 +353,7 @@ private fun Centro(m: MesaAbierta, modifier: Modifier) {
                         onClick = { menu = false; alTocar() }, enabled = activa
                     )
                     for (d in m.documentos.orEmpty().filter { it.id !in vista.abiertos }) opcion(d.titulo.ifBlank { "Sin nombre" }, IconoDocumento) { vm.activar(d.id) }
-                    if (VistaDm.BATALLA !in vista.abiertos) opcion("Mapa de batalla", IconoBatalla) { vm.activar(VistaDm.BATALLA) }
+                    if (CON_MAPA_DE_BATALLA && VistaDm.BATALLA !in vista.abiertos) opcion("Mapa de batalla", IconoBatalla) { vm.activar(VistaDm.BATALLA) }
                     opcion("Notas a mano nuevas", Icons.Sharp.Draw) { vm.nuevasNotas(m.codigo) }
                     opcion(if (anadiendo) "Añadiendo…" else "Añadir PDF…", Icons.Sharp.UploadFile, !anadiendo, anadir)
                 }

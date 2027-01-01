@@ -1,15 +1,11 @@
 package io.github.pauverblom.cronicas.ui.tinta
 
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculateCentroidSize
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateRotation
 import androidx.compose.foundation.gestures.calculateZoom
@@ -19,17 +15,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.sharp.ArrowBack
 import androidx.compose.material.icons.automirrored.sharp.Redo
+import androidx.compose.material.icons.automirrored.sharp.StickyNote2
 import androidx.compose.material.icons.automirrored.sharp.Undo
 import androidx.compose.material.icons.sharp.AutoFixNormal
 import androidx.compose.material.icons.sharp.BorderColor
@@ -38,7 +40,6 @@ import androidx.compose.material.icons.sharp.Create
 import androidx.compose.material.icons.sharp.Delete
 import androidx.compose.material.icons.sharp.FlipToBack
 import androidx.compose.material.icons.sharp.FlipToFront
-import androidx.compose.material.icons.automirrored.sharp.StickyNote2
 import androidx.compose.material.icons.sharp.GridView
 import androidx.compose.material.icons.sharp.HistoryEdu
 import androidx.compose.material.icons.sharp.MoreVert
@@ -50,13 +51,15 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,12 +81,13 @@ import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -97,10 +101,11 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.pauverblom.cronicas.data.ANCHO_PAGINA
 import io.github.pauverblom.cronicas.data.AlmacenImagenes
 import io.github.pauverblom.cronicas.data.Papel
-import io.github.pauverblom.cronicas.data.documento.AlmacenDocumentos
 import io.github.pauverblom.cronicas.data.Trazo
 import io.github.pauverblom.cronicas.data.Util
+import io.github.pauverblom.cronicas.data.documento.AlmacenDocumentos
 import io.github.pauverblom.cronicas.ui.common.FormularioDialog
+import io.github.pauverblom.cronicas.ui.common.animacionesActivas
 import io.github.pauverblom.cronicas.ui.hud.Aviso
 import io.github.pauverblom.cronicas.ui.hud.Boton
 import io.github.pauverblom.cronicas.ui.hud.BotonIcono
@@ -109,14 +114,17 @@ import io.github.pauverblom.cronicas.ui.hud.Glifo
 import io.github.pauverblom.cronicas.ui.hud.MenuHud
 import io.github.pauverblom.cronicas.ui.hud.Variante
 import io.github.pauverblom.cronicas.ui.plataforma.Archivo
-import io.github.pauverblom.cronicas.ui.plataforma.leerPuntero
-import io.github.pauverblom.cronicas.ui.plataforma.anchoVentanaDp
+import io.github.pauverblom.cronicas.ui.plataforma.PUNTOS_POR_RUEDA
 import io.github.pauverblom.cronicas.ui.plataforma.VentanaCompleta
+import io.github.pauverblom.cronicas.ui.plataforma.anchoVentanaDp
+import io.github.pauverblom.cronicas.ui.plataforma.leerPuntero
 import io.github.pauverblom.cronicas.ui.plataforma.propiedadesDialogo
 import io.github.pauverblom.cronicas.ui.plataforma.rememberAbrirFoto
 import io.github.pauverblom.cronicas.ui.plataforma.rememberAviso
 import io.github.pauverblom.cronicas.ui.theme.Marca
 import io.github.pauverblom.cronicas.ui.theme.Tipos
+import kotlin.math.abs
+import kotlin.math.exp
 import kotlinx.coroutines.delay
 
 internal val IconoDeshacer get() = Icons.AutoMirrored.Sharp.Undo
@@ -391,10 +399,16 @@ internal fun Pagina(
     val dobleDesde = with(LocalDensity.current) { if (anchoDoble == Dp.Infinity) Float.MAX_VALUE else anchoDoble.toPx() }
     LaunchedEffect(tiron) { editor.tiron = tiron }
     var giros by remember { mutableIntStateOf(0) }
-    // Con la rueda no se suelta nada: el gesto acaba cuando deja de girar
-    LaunchedEffect(giros) { if (giros > 0) { delay(400); giros = 0; editor.soltar() } }
+    val scope = rememberCoroutineScope()
+    val densidad = LocalDensity.current.density
+    val movimiento = remember(editor, scope, densidad) { Movimiento(editor, scope, densidad) }
+    movimiento.anima = animacionesActivas()
+    // Al quitar el lienzo de la pantalla, que no se quede a medio camino
+    DisposableEffect(movimiento) { onDispose { movimiento.acabar() } }
     val alTocarNotita by rememberUpdatedState(onNotita)
     val alPonerNotita by rememberUpdatedState(onNueva)
+    // Con la rueda no se suelta nada: el gesto acaba cuando deja de girar
+    LaunchedEffect(giros) { if (giros > 0) { delay(400); giros = 0; editor.soltar(); movimiento.asentar() } }
     fun DrawScope.enPagina(pintar: DrawScope.() -> Unit) {
         if (editor.escala == 0f) return
         withTransform({
@@ -412,7 +426,7 @@ internal fun Pagina(
             .clipToBounds()
             .onSizeChanged { editor.medir(it.toSize(), it.width >= dobleDesde && it.width > it.height && editor.hojas.size > 1) }
             .semantics { contentDescription = "Página para escribir a mano" }
-            .pointerInput(editor) { awaitPointerEventScope { while (true) atender(editor, alRodar = { if (giros++ == 0) editor.empezarRueda() }, { alTocarNotita(it) }, { alPonerNotita(it) }) } }
+            .pointerInput(editor, movimiento) { val toques = Toques(); awaitPointerEventScope { while (true) atender(editor, movimiento, toques, alRodar = { if (giros++ == 0) editor.empezarRueda() }, { alTocarNotita(it) }, { alPonerNotita(it) }) } }
     ) {
         // Lo ya escrito, en su propia capa: mientras se escribe solo se vuelve a pintar el trazo en curso, que va en otra
         Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; translationY = -editor.estirado * 0.5f }) {
@@ -473,14 +487,14 @@ private fun DrawScope.pintarVivo(h: Herramienta, editor: EditorTinta) {
         return
     }
     val muestra = Trazo(h.util, Estuche.color(h), grosor, floatArrayOf(p[0], p[1]), floatArrayOf(p[2]))
-    val alfa = when (h.util) { Util.PLUMA -> 1f; Util.LAPIZ -> ALFA_LAPIZ_LISO; Util.SUBRAYADOR -> ALFA_SUBRAYADOR }
+    val alfa = when (h.util) { Util.PLUMA -> 1f; Util.LAPIZ -> ALFA_LAPIZ_LISO; Util.SUBRAYADOR -> Estuche.opacidad }
     drawPath(contorno(p, muestra::radio), Color(muestra.color).copy(alpha = alfa))
 }
 
 /** En medio de la página, el tamaño de verdad de lo que se está eligiendo en la barra. */
 private fun DrawScope.pintarMuestra(h: Herramienta, escala: Float) {
     val radio = Estuche.grosor(h) / 2 * escala
-    if (h.util != null) drawCircle(Color(Estuche.color(h)).copy(alpha = if (h == Herramienta.SUBRAYADOR) ALFA_SUBRAYADOR else 0.8f), radio)
+    if (h.util != null) drawCircle(Color(Estuche.color(h)).copy(alpha = if (h == Herramienta.SUBRAYADOR) Estuche.opacidad else 0.8f), radio)
     // Un aro claro y otro oscuro: se ve sobre cualquier cosa, y también uno diminuto se encuentra
     val aro = maxOf(radio, 6.dp.toPx()) + 2.dp.toPx()
     drawCircle(Color.White, aro, style = Stroke(3.dp.toPx()))
@@ -489,15 +503,23 @@ private fun DrawScope.pintarMuestra(h: Herramienta, escala: Float) {
 
 /** Un gesto entero: escribir, borrar, colocar una foto, o mover y ampliar la página. */
 private suspend fun AwaitPointerEventScope.atender(
-    editor: EditorTinta, alRodar: () -> Unit, onNotita: (EditorTinta.SitioNotita) -> Unit, onNueva: (Pair<Int, Offset>) -> Unit
+    editor: EditorTinta, movimiento: Movimiento, toques: Toques, alRodar: () -> Unit, onNotita: (EditorTinta.SitioNotita) -> Unit, onNueva: (Pair<Int, Offset>) -> Unit
 ) {
     var evento = awaitPointerEvent()
-    if (evento.type == PointerEventType.Scroll) { alRodar(); return rueda(editor, evento) }
+    if (evento.type == PointerEventType.Scroll) { alRodar(); return rueda(editor, movimiento, evento) }
     while (true) {
         val abajo = evento.changes.firstOrNull { it.changedToDown() } ?: return
         val lectura = leerPuntero(evento, abajo)
         if (lectura.lapiz) Estuche.usarLapiz()
+        // Tocar la página mientras va lanzada es pararla; con el lápiz, además se escribe
+        if (movimiento.lanzada && !lectura.lapiz) {
+            evento = moverPagina(editor, movimiento, abajo) {} ?: return
+            continue
+        }
         val fotos = Estuche.herramienta == Herramienta.FOTO
+        val conMano = Estuche.herramienta == Herramienta.MANO
+        // Si estaba volviendo a su sitio, que llegue ya: lo que se escriba o se toque no puede moverse debajo del dedo
+        if (!conMano || lectura.lapiz) movimiento.acabar()
         if (fotos && moverFoto(editor, abajo)) return
         val notitas = Estuche.herramienta == Herramienta.NOTITA
         editor.notitaEn(abajo.position, LADO_NOTITA.toPx() * 0.7f)?.let { n ->
@@ -519,10 +541,24 @@ private suspend fun AwaitPointerEventScope.atender(
             if (!dibujar(editor, h, evento, abajo, lectura.lapiz)) return
         }
         // Si mientras los dedos (o la palma) tocan la página baja el lápiz, manda el lápiz
-        evento = moverPagina(editor, alTocar = {
+        evento = moverPagina(editor, movimiento, abajo) {
+            if (conMano && toques.esSegundo(abajo, 400, 40.dp.toPx())) movimiento.ajustarAlAncho(abajo.position)
             if (fotos) editor.elegirFoto(null)
             if (notitas) editor.sitioNotita(abajo.position)?.let(onNueva)
-        }) ?: return
+        } ?: return
+    }
+}
+
+/** El último toque, para saber si el siguiente es el segundo de dos. */
+private class Toques {
+    private var cuando = -1L
+    private var donde = Offset.Zero
+
+    fun esSegundo(p: PointerInputChange, ms: Long, margen: Float): Boolean {
+        val si = cuando >= 0 && p.uptimeMillis - cuando < ms && (p.position - donde).getDistance() < margen
+        cuando = if (si) -1 else p.uptimeMillis
+        donde = p.position
+        return si
     }
 }
 
@@ -549,11 +585,13 @@ private suspend fun AwaitPointerEventScope.tocarNotita(editor: EditorTinta, n: E
 }
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-private fun rueda(editor: EditorTinta, e: PointerEvent) {
+private fun AwaitPointerEventScope.rueda(editor: EditorTinta, movimiento: Movimiento, e: PointerEvent) {
     val cambio = e.changes.firstOrNull() ?: return
-    val d = cambio.scrollDelta
-    if (e.keyboardModifiers.isCtrlPressed) editor.ampliar(if (d.y > 0) 1 / 1.12f else 1.12f, cambio.position)
-    else editor.mover(Offset(-d.x, -d.y) * 48f)
+    val d = cambio.scrollDelta * PUNTOS_POR_RUEDA
+    movimiento.parar()
+    // Pellizcar en un panel táctil llega como la rueda con Ctrl, en muchos pasos pequeños: cada uno amplía lo suyo
+    if (e.keyboardModifiers.isCtrlPressed) editor.pellizcar(cambio.position, Offset.Zero, factorDeRueda(d.y))
+    else editor.mover(Offset(-d.x, -d.y) * density)
     cambio.consume()
 }
 
@@ -642,33 +680,94 @@ private suspend fun AwaitPointerEventScope.moverFoto(editor: EditorTinta, abajo:
     }
 }
 
-/** Mueve y amplía con los dedos hasta que se levantan todos. Devuelve el evento si baja un lápiz. [alTocar]: no se movieron. */
-private suspend fun AwaitPointerEventScope.moverPagina(editor: EditorTinta, alTocar: () -> Unit): PointerEvent? = try {
-    moverHastaSoltar(editor, alTocar)
-} finally {
-    editor.soltar()
+/**
+ * Mueve y amplía con los dedos hasta que se levantan todos; si iba deprisa, sigue sola. Devuelve el evento si baja un
+ * lápiz. [alTocar]: no se movieron.
+ */
+private suspend fun AwaitPointerEventScope.moverPagina(editor: EditorTinta, movimiento: Movimiento, abajo: PointerInputChange, alTocar: () -> Unit): PointerEvent? {
+    movimiento.parar()
+    val g = GestoPagina(editor, viewConfiguration.touchSlop)
+    g.empezar(abajo.uptimeMillis)
+    var lapiz: PointerEvent? = null
+    var entero = false
+    try {
+        while (true) {
+            val e = awaitPointerEvent()
+            if (e.changes.any { it.changedToDown() && leerPuntero(e, it).lapiz }) { lapiz = e; break }
+            // El sistema se queda el gesto (volver deslizando desde el borde): llega como un levantar ya consumido
+            if (e.changes.any { !it.pressed && it.isConsumed }) break
+            val dedos = e.changes.count { it.pressed }
+            if (dedos == 0) { entero = true; break }
+            g.seguir(dedos, e.calculatePan(), e.calculateZoom(), e.calculateCentroid(useCurrent = false), e.calculateCentroidSize(useCurrent = false), e.changes.maxOf { it.uptimeMillis })
+            e.changes.forEach { it.consume() }
+        }
+    } finally {
+        val anade = editor.anadira
+        editor.soltar()
+        if (lapiz != null) { movimiento.asentar(); movimiento.acabar() }
+        else if (editor.desplazamiento != editor.reposo()) movimiento.asentar()
+        else if (entero && g.enMarcha && !g.ampliando && !anade) movimiento.lanzar(g.velocidad(currentEvent.changes.maxOfOrNull { it.uptimeMillis } ?: 0L))
+    }
+    if (entero && !g.enMarcha) alTocar()
+    return lapiz
 }
 
-private suspend fun AwaitPointerEventScope.moverHastaSoltar(editor: EditorTinta, alTocar: () -> Unit): PointerEvent? {
-    var movido = Offset.Zero
+/** Cuánto amplía un paso de la rueda de [puntos] píxeles independientes: una muesca del ratón, un 12 %. */
+internal fun factorDeRueda(puntos: Float): Float = exp((-puntos * 0.01f).coerceIn(-0.113f, 0.113f))
+
+/**
+ * Lo que hacen los dedos con la página, sin la parte de recibirlos. Dos dedos la mueven; para ampliarla hay que separarlos o
+ * juntarlos de verdad, porque al arrastrar con dos siempre cambia un poco la distancia entre ellos.
+ */
+internal class GestoPagina(private val editor: EditorTinta, private val umbral: Float) {
+    /** Ya no es un toque. */
     var enMarcha = false
-    while (true) {
-        val e = awaitPointerEvent()
-        if (e.changes.any { it.changedToDown() && leerPuntero(e, it).lapiz }) return e
-        val dedos = e.changes.count { it.pressed }
-        if (dedos == 0) {
-            if (!enMarcha) alTocar()
-            return null
+        private set
+    /** Se ha ampliado: la página va suelta hasta que acaba el gesto. */
+    var ampliando = false
+        private set
+    /** Estaba volviendo a su sitio cuando se la ha vuelto a tocar: sigue suelta, para que no dé un salto. */
+    private val suelta = editor.desplazamiento != editor.reposo()
+    private var movido = Offset.Zero
+    private var zoomTotal = 1f
+    private var dedosAntes = 1
+    /** Al levantar uno de los dos dedos, el otro no mueve nada hasta que arrastra de verdad: nunca se levantan a la vez. */
+    private var enEspera = false
+    private var deEspera = Offset.Zero
+    private val rastro = VelocityTracker()
+    private var sitio = Offset.Zero
+    private var ultimo = 0L
+
+    fun empezar(ms: Long) { rastro.addPosition(ms, sitio); ultimo = ms }
+
+    fun seguir(dedos: Int, pan: Offset, zoom: Float, centro: Offset, radio: Float, ms: Long) {
+        if (dedos == 1 && dedosAntes > 1) { enEspera = true; deEspera = Offset.Zero }
+        if (dedos > 1) enEspera = false
+        if (dedosAntes == 1 && dedos > 1) zoomTotal = 1f
+        dedosAntes = dedos
+        if (enEspera) {
+            deEspera += pan
+            if (deEspera.getDistance() <= umbral) return
+            enEspera = false
+            rastro.resetTracking()
         }
-        val pan = e.calculatePan()
         movido += pan
         // La palma apoyada se mueve un poco: un solo dedo tiene que arrastrar de verdad
-        if (dedos > 1 || movido.getDistance() > viewConfiguration.touchSlop) enMarcha = true
-        if (enMarcha) {
-            val zoom = e.calculateZoom()
-            if (zoom != 1f) editor.ampliar(zoom, e.calculateCentroid(useCurrent = false))
-            editor.mover(pan)
+        if (dedos > 1 || movido.getDistance() > umbral) enMarcha = true
+        if (!enMarcha) return
+        sitio += pan
+        rastro.addPosition(ms, sitio)
+        ultimo = ms
+        var factor = zoom
+        if (!ampliando) {
+            zoomTotal *= zoom
+            factor = 1f
+            // Si ya se estaba arrastrando, algo más: es más fácil que sea sin querer
+            ampliando = dedos > 1 && abs(1 - zoomTotal) * radio > umbral * if (movido.getDistance() > umbral * 3) 1.6f else 1f
         }
-        e.changes.forEach { it.consume() }
+        if ((ampliando || suelta) && centro != Offset.Unspecified) editor.pellizcar(centro, pan, factor) else editor.mover(pan)
     }
+
+    /** A la que iba al soltarla en el instante [ms]; cero si se había parado antes. */
+    fun velocidad(ms: Long): Offset = if (ms - ultimo > 60) Offset.Zero else rastro.calculateVelocity().let { Offset(it.x, it.y) }
 }

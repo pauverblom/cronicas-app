@@ -121,11 +121,11 @@ internal class MesaAbierta(
 }
 
 /** El hueco de un panel en la pantalla. */
-internal class Hueco(val modifier: Modifier, val fijo: Boolean, val onFijar: (() -> Unit)?, val onCerrar: () -> Unit)
+internal class Hueco(val modifier: Modifier, val onCerrar: () -> Unit)
 
 @Composable
 private fun Hueco.Marco(panel: PanelDm, pie: (@Composable () -> Unit)? = null, contenido: @Composable ColumnScope.() -> Unit) =
-    MarcoPanel(panel, fijo, onFijar, onCerrar, modifier, pie, contenido)
+    MarcoPanel(panel, onCerrar, modifier, pie, contenido)
 
 @Composable
 internal fun Panel(panel: PanelDm, m: MesaAbierta, hueco: Hueco) = when (panel) {

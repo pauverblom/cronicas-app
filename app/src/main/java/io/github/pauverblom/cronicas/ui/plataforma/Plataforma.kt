@@ -186,6 +186,9 @@ fun leerPuntero(evento: PointerEvent, p: PointerInputChange): LecturaPuntero {
 }
 
 /** Ventana de los diálogos: ocupa la pantalla para poder apartarse del teclado. */
+/** Lo que mide una unidad de la rueda del ratón, en píxeles independientes: en Android viene en muescas. */
+const val PUNTOS_POR_RUEDA = 64f
+
 fun propiedadesDialogo() = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
 
 /**
