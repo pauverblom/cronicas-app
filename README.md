@@ -36,7 +36,7 @@ table; the app keeps the sheet and fills in everything the rules derive.
 - **Whispers:** the game master tells one character, or several separately, something the others don't see: a message, an
   item or a picture. The player only gets a small dot on the portrait of their sheet, holds to read, takes the item into
   their equipment and can answer in secret.
-- **Monsters:** the game master picks monsters from the two rulebooks (148 creatures with their stats, text and, for most,
+- **Monsters:** the game master picks monsters from the two rulebooks and the Visirtán supplement (191 creatures with their stats, text and, for most,
   a drawing) or writes them down by hand. Each one is a
   reference card: AC, HP, attacks with their damage and special abilities at a glance.
 - **Index and notes of the game master:** mark a page of a PDF as a place, a character or a bookmark and jump back to it;
@@ -367,6 +367,13 @@ box, with `scripts/extract_monstruos.py` (needs pymupdf, Pillow and poppler's `p
 
 ```bash
 python3 scripts/extract_monstruos.py LORE/Cronicasdelamarca.pdf LORE/caja_roja.pdf app/src/main/assets/monstruos.json app/src/main/assets/ilustraciones
+```
+
+The 43 creatures of Visirtán (supplement G5, not in the repo) come from `scripts/extract_visirtan.py`, which writes them to a file of
+their own; they were then merged into `monstruos.json` in alphabetical order:
+
+```bash
+python3 scripts/extract_visirtan.py g5-visirtan.pdf monstruos_visirtan.json app/src/main/assets/ilustraciones
 ```
 
 The class, species and equipment illustrations in `app/src/main/assets/ilustraciones/` come from the rulebook and from

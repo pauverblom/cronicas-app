@@ -9,11 +9,15 @@ import io.github.pauverblom.cronicas.data.documento.MonstruoEstandar
 import io.github.pauverblom.cronicas.data.documento.bestiarioDesdeJson
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.security.MessageDigest
 
 /** El bestiario de los manuales: los datos que trae la app, buscar en él y pasar una criatura a la campaña. */
 class BestiarioTest {
@@ -23,11 +27,37 @@ class BestiarioTest {
 
     @Test
     fun seLeeEntero() {
-        assertEquals(148, todas.size)
-        assertEquals(148, todas.map { it.id }.toSet().size)
-        assertEquals(setOf(MonstruoEstandar.CRONICAS, MonstruoEstandar.CAJA_ROJA), todas.map { it.origen }.toSet())
+        assertEquals(191, todas.size)
+        assertEquals(191, todas.map { it.id }.toSet().size)
+        assertEquals(setOf(MonstruoEstandar.CRONICAS, MonstruoEstandar.CAJA_ROJA, MonstruoEstandar.VISIRTAN), todas.map { it.origen }.toSet())
         for (m in todas) assertTrue(m.nombre, m.pg > 0 && m.ca.toInt() > 0 && m.texto.isNotEmpty())
         assertTrue(de("zombi").nota!!.isNotBlank())
+    }
+
+    @Test
+    fun losDeAntesSiguenIgual() {
+        val antes = Json.parseToJsonElement(File(assets, "monstruos.json").readText()).jsonArray.filter { it.jsonObject.getValue("origen").jsonPrimitive.content != MonstruoEstandar.VISIRTAN }
+        assertEquals(148, antes.size)
+        val suma = MessageDigest.getInstance("SHA-256").digest(antes.joinToString("\n") { it.toString() }.toByteArray()).joinToString("") { "%02x".format(it) }
+        assertEquals("7360e257e2f5ffe5e1c593befef6f7aad0857eb604be9480f114cc455c14d7eb", suma)
+    }
+
+    @Test
+    fun losDeVisirtan() {
+        val l = buscarEstandar(todas, "", MonstruoEstandar.VISIRTAN)
+        assertEquals(43, l.size)
+        assertTrue(l.all { it.antiguo && it.id.startsWith("vis_") && it.pagina in 73..83 && it.lugar == "Visirtán, pág. ${it.pagina}" })
+        assertEquals("Crónicas de la Marca, pág. 164 del PDF", de("aboleth").lugar)
+        assertEquals(setOf("Guerrero", "Mago", "Ladrón"), l.map { it.salvacionEntera.substringBefore(" ") }.toSet())
+        assertEquals("Mago 5", l.first { it.salvacion == "M5" }.salvacionEntera)
+        assertEquals("Ladrón 2", l.first { it.salvacion == "L2" }.salvacionEntera)
+        // La «M» sola sigue siendo la de Crónicas
+        assertEquals("Mentales", de("aboleth").salvacionEntera)
+        assertEquals("vis_sharah", buscarEstandar(todas, "sharah", null).first().id)
+        for (b in listOf("easef", "‘easef", "'Easef")) assertEquals(b, "vis_easef", buscarEstandar(todas, b, null).first().id)
+        assertEquals("Al-mi’raj", buscarEstandar(todas, "al-mi'raj", null).single().nombre)
+        // Por orden alfabético, sin contar el apóstrofo
+        assertEquals(todas.map { it.nombre.sinTildes() }, todas.map { it.nombre.sinTildes() }.sortedBy { n -> n.filter { it.isLetterOrDigit() || it == ' ' } })
     }
 
     @Test
@@ -35,7 +65,7 @@ class BestiarioTest {
         val citados = todas.mapNotNull { it.dibujo }.toSet()
         val hay = File(assets, "ilustraciones").list()!!.filter { it.startsWith("monstruo_") }.map { it.removeSuffix(".webp") }.toSet()
         assertEquals(hay, citados)
-        assertEquals(19, todas.count { it.dibujo == null })
+        assertEquals(19 + 39, todas.count { it.dibujo == null })
     }
 
     @Test

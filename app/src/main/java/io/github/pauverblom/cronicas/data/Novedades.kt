@@ -11,6 +11,13 @@ data class Novedad(val version: String, val fecha: String, val cambios: List<Str
 object Novedades {
     val lista: List<Novedad> = listOf(
         Novedad(
+            "1.2.5", "01/01/2027", listOf(
+                "43 monstruos nuevos, los de Visirtán, en «Manuales» del panel Monstruos. Ya son 191, y puedes ver solo los de Visirtán.",
+                "Visirtán es de un reglamento anterior: cada ficha lo avisa, por si quieres ajustar sus datos.",
+                "Al buscar un monstruo ya no importan los apóstrofos: «easef» encuentra a ‘Easef."
+            )
+        ),
+        Novedad(
             "1.2.4", "01/01/2027", listOf(
                 "Susurros: el DM manda mensajes, objetos e imágenes en secreto a cada personaje. Se abre tocando su ficha en la cabecera de la campaña.",
                 "Si tienes un susurro, sale un punto morado en tu retrato. Tócalo y mantén el dedo encima del mensaje para leerlo sin que lo vea nadie más.",

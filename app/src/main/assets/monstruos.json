@@ -1,5 +1,27 @@
 [
  {
+  "id": "vis_ababil",
+  "nombre": "Ababil",
+  "origen": "Visirtán",
+  "pagina": 73,
+  "ca": "14",
+  "dg": "6",
+  "pg": 27,
+  "ataques": "picotazo (1d8), garras (1d4)",
+  "especial": "nada",
+  "movimiento": "27 metros / 54 metros en vuelo",
+  "salvacion": "G3",
+  "moral": "8",
+  "tesoro": "1.000 dinares",
+  "alineamiento": "N",
+  "px": "320",
+  "texto": [
+   "Ave de gran tamaño, que llega a los seis metros de envergadura. Son carnívoras y difíciles de amedrentar, aunque pueden llegar a ser domesticadas. La ciudad de Ôsman es conocida por sus jinetes de ababil, tan arrogantes como eficaces, vinculados de por vida a su montura, con la que encabezan la batalla manejando con presteza sus lanzas de filo curvo. El hábitat natural de los ababiles es el pico de los riscos más elevados y planean durante horas aprovechando las corrientes de aire ascendente. Por su plumaje, perfil y pico curvo, parecen emparentados con las águilas, a las que no atacan y cuyos territorios de caza respetan."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
   "id": "aboleth",
   "nombre": "Aboleth",
   "origen": "Crónicas de la Marca",
@@ -54,6 +76,100 @@
   "dibujo": null
  },
  {
+  "id": "vis_aleshertey",
+  "nombre": "Aleshertey",
+  "origen": "Visirtán",
+  "pagina": 73,
+  "ca": "12",
+  "dg": "3 + 1",
+  "pg": 14,
+  "ataques": "golpe (1d8 + 1)",
+  "especial": "nada",
+  "movimiento": "10 metros",
+  "salvacion": "G3",
+  "moral": "12",
+  "tesoro": "100 dinares",
+  "alineamiento": "N",
+  "px": "40",
+  "texto": [
+   "Se dice que el desierto oculta mayores construcciones que las que ha conocido la superficie. Se habla de que fueron creadas por los ashur o incluso por otros imperios ya desaparecidos y consagrados a poderes que hoy consideramos imposibles. Se asegura —y tiendo a creer que es cierto— que esos antiguos habitantes, hoy olvidados, crearon con su magia y su cincel a unos ayudantes hábiles y serviles. Tal vez, hoy en día algunos de esos sirvientes siguen activos, en cámaras y pasadizos enterrados y oscuros, cumpliendo con celo la labor que milenios atrás se les encomendó y que ya a nadie sirve. Pero ¿y si alguien, por osadía o por triste azar, alcanzase esos mausoleos de piedra y olvido? ¿Y si, buscando riqueza o sabiduría, se encontrase o despertase a uno de esos guardianes? ¿Acabaría el temerario aventurero allí sus días, arrebatados sus anhelos por estas criaturas sin alma pero con propósito, o destruiría a esos seres, liberándolos de una tarea inútil e interminable?"
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
+  "id": "vis_al_miraj",
+  "nombre": "Al-mi’raj",
+  "origen": "Visirtán",
+  "pagina": 73,
+  "ca": "12",
+  "dg": "1",
+  "pg": 4,
+  "ataques": "cornada (1d6 + 1)",
+  "especial": "nada",
+  "movimiento": "15 metros",
+  "salvacion": "G2",
+  "moral": "5",
+  "tesoro": "50 dinares",
+  "alineamiento": "N",
+  "px": "13",
+  "texto": [
+   "Criaturas pequeñas y huidizas con aspecto de liebres voluminosas con un gran cuerno coronando su cabeza. Son piezas de caza valoradas por su velocidad y astucia, por el delicado sabor de su carne y por la suavidad de su piel. El hueso de su asta, igualmente, es resistente y fácil de trabajar, y suele usarse para tallar cubiertos o sencillos adornos. Los al-mi’raj suelen evitar a las personas, pero pueden ser territoriales cuando están cuidando a sus crías y se defienden con fiereza cuando están arrinconados. Estos animales prosperan en llanuras arenosas cubiertas de matorrales, donde tienen facilidad para encontrar alimento y cavar sus madrigueras. A pesar de su aspecto, no están emparentados con las especies leporinas, que suelen rehuirlos."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
+  "id": "vis_alzamarad",
+  "nombre": "Alzamarad",
+  "origen": "Visirtán",
+  "pagina": 73,
+  "ca": "17",
+  "dg": "5",
+  "pg": 22,
+  "ataques": "2 golpes (1d6 + 1)",
+  "especial": "resistencia a la magia (con 1-3 en 1d6 anula el hechizo y recupera 1d6 PG), los proyectiles le hacen el daño mínimo",
+  "movimiento": "12 metros",
+  "salvacion": "G3",
+  "moral": "8",
+  "tesoro": "3000 dinares",
+  "alineamiento": "N",
+  "px": "500",
+  "texto": [
+   "Hay quien dice que por las venas de Visirtán circula la magia más acendrada y limpia y, ¿sabes? Es cierto. Los alzamarad son la prueba más clara. Estas criaturas tienen su cuna en la cordillera de Maramir, pero han sido vistas con frecuencia en otras regiones. Es sabido que ciertas formaciones cristalinas y piedras preciosas interaccionan de formas intensas y vistosas con la magia, acumulándola, canalizándola o redirigiéndola. Cuando las corrientes taumatúrgicas que recorren el Califato se topan con estas vetas faceteadas, en ocasiones les confieren propiedades similares a la de la vida, y así los alzamarad, seres de aspecto brillante y temperamento animoso, eclosionan en el interior de nuestras montañas.",
+   "Suelen gustar de las cavernas y los subterráneos y trotan por pasadizos naturales y galerías mineras, donde llegan a atacar a los mineros. Muchos alzamarad permanecen sumergidos en un plácido letargo en su lecho de roca hasta que un ávido pico los despierta; entonces, el encuentro entre ente y ser humano es terrible.",
+   "Los alzamarad son muy resistentes a la magia, pues es el prodigioso éter el que los anima, y por ello son criaturas codiciadas como mascotas y guardianes por aquellos enemistados con los sahir del reino.",
+   "El aspecto de los alzamarad es animalesco, varían en tamaño y están casi completamente constituidos de piedras preciosas o cristal consistente. Son apacibles pero asustadizos, poco astutos y manipulables. Aunque es su carne el material más valioso de la creación, muchos orfebres reconocen la naturaleza del mineral que los compone, y los más supersticiosos rechazan comprarlo o labrarlo de cualquier forma.",
+   "Todo hechizo que afecte total o parcialmente a un alzamarad en el momento de su lanzamiento no tendrá ningún efecto si se obtiene de 1 a 3 en una tirada de 1d6. Aunque el sortilegio no se completa de ninguna manera, quien lo lance lo olvida de igual forma que si se hubiera llevado a término. En el caso de que un alzamarad anule un hechizo, recuperará inmediatamente 1d6 Puntos de Golpe.",
+   "Flechas, virotes y proyectiles a distancias similares causan el daño mínimo debido a la naturaleza resistente de los alzamarad."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
+  "id": "vis_ammut",
+  "nombre": "Ammut",
+  "origen": "Visirtán",
+  "pagina": 74,
+  "ca": "13",
+  "dg": "6",
+  "pg": 27,
+  "ataques": "2 zarpazos (1d6), mordisco (2d6 + 1)",
+  "especial": "se le puede calmar con comida y respeto",
+  "movimiento": "12 metros",
+  "salvacion": "G3",
+  "moral": "10",
+  "tesoro": "1.500 dinares",
+  "alineamiento": "N",
+  "px": "450",
+  "texto": [
+   "Antes de que las gentes de Visirtán aprendiesen a mirar al cielo para rezar a Ishtar, miraban a las entrañas de la Tierra y temían al Ammut. Criatura antigua, considerada sagrada por los ashur, ahora temida y evitada, se decía del Ammut que aguardaba al alma de los muertos y juzgaba sus hechos. Si el desgraciado era considerado indigno, el Ammut devoraba su corazón y condenaba su espíritu.",
+   "El tiempo acaba con viejas creencias y hoy se sabe que los ammut son una raza solitaria, evasiva y hostil. Habitan lugares subterráneos y ocultos y devoran peces ciegos en espera de presas mayores. Los que han visto a un ammut lo describen como un ser con cabeza de cocodrilo, parte delantera de león y cuartos traseros de hipopótamo. Su agresividad puede ser calmada con ofrendas de comida y respeto. A pesar de ser un animal orgulloso y terrible, la devoción que se sienten hacia él los ramah ha de ser considerada herética."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
   "id": "ankheg",
   "nombre": "Ankheg",
   "origen": "Crónicas de la Marca",
@@ -80,6 +196,28 @@
    "Adicionalmente, algunos ankheg pueden escupir ácidos estomacales una vez por asalto cada seis horas, hasta una distancia de 3 metros. Este ataque causa 8d4 puntos de golpe, pero una tirada de salvación de DES con éxito puede reducir el daño a la mitad."
   ],
   "dibujo": "monstruo_ankheg",
+  "compartido": false
+ },
+ {
+  "id": "vis_anqa",
+  "nombre": "Anqa",
+  "origen": "Visirtán",
+  "pagina": 74,
+  "ca": "12",
+  "dg": "2 + 2",
+  "pg": 11,
+  "ataques": "2 picotazos (1d4)",
+  "especial": "nada",
+  "movimiento": "10 metros / 40 metros en vuelo",
+  "salvacion": "L2",
+  "moral": "6",
+  "tesoro": "100 dinares",
+  "alineamiento": "N",
+  "px": "25",
+  "texto": [
+   "El Anqa es un pájaro de largas patas, cuatro pares de alas, plumas azules con destellos blancos, largo cuello, pico vestigial y rostro vagamente humano. Su altura es similar a la de un hombre. Pueden mostrarse hostiles si se invade el que consideran su territorio; ante el intruso, graznan desagradablemente y aletean, soltando patadas e hiriéndolo con sus plumas afiladas. La leyenda les atribuye cualidades mágicas, como vivir un milenio, incubar huevos de plata o ser capaces de planear durante años sin necesidad de tomar tierra. La tradición también dice que tienen la capacidad del habla, pero que son despectivos y ásperos con los otros seres; en realidad, su inteligencia es muy primaria, si no instintiva. Lo que sí es probable es que su presencia señale la cercanía de oasis o lagos encantados de alguna manera. Su carne es seca y avinagrada, y no es una presa codiciada por cazadores o depredadores."
+  ],
+  "dibujo": null,
   "compartido": false
  },
  {
@@ -214,6 +352,31 @@
    "Las arpías son inteligentes criaturas capaces de atraer a los incautos con dulces melodías para después desgarrarlos con sus poderosas garras. Sus extremidades se asemejan a las de un murciélago con dos enormes alas en lugar de brazos. Su torso y cabeza suelen representar a los de una bella mujer de aspecto siniestro. Toda criatura que escuche el canto de una arpía debe superar una tirada de salvación de CAR o caerá presa de un encantamiento de efectos parecidos al conjuro hechizar persona. Si una criatura supera con éxito la tirada de salvación, no podrá volver a ser hechizado por la arpía durante el resto del encuentro."
   ],
   "dibujo": "monstruo_arpia",
+  "compartido": false
+ },
+ {
+  "id": "vis_avispa_del_desierto",
+  "nombre": "Avispa del desierto",
+  "origen": "Visirtán",
+  "pagina": 74,
+  "ca": "13",
+  "dg": "3",
+  "pg": 13,
+  "ataques": "picadura (2d6 + veneno)",
+  "especial": "veneno (1.ª picadura: +1d3 al daño y salvación contra veneno o -1 al ataque 1d4 turnos; siguientes: salvación o inconsciente; ya inconsciente: salvación o muere en un turno)",
+  "movimiento": "18 metros (en vuelo)",
+  "salvacion": "G1",
+  "moral": "10",
+  "tesoro": "600 dinares",
+  "alineamiento": "N",
+  "px": "60",
+  "texto": [
+   "En las montañas y quebrados, hay algo que los visirtaníes hemos aprendido a atender y a temer: el zumbido de las avispas gigantes o avispas del desierto. De más de un metro y medio de envergadura, las avispas del desierto solo se unen para reproducirse o para cazar grandes presas. Su tóxica picadura causa terribles dolores y elevadas fiebres, que provocan en el desdichado que los sufre horribles pesadillas que algunos consideran proféticas e incluso la muerte.",
+   "Cuando atacan, estos horribles insectos se reservan a algunas de sus víctimas para inocularles su veneno en la columna y paralizarlas. La presa —persona o animal— es alzada por los aires hasta un saliente en la roca. Allí, la avispa del desierto construye a su alrededor una cápsula con arena y saliva y planta un único huevo en su abdomen. Al nacer, la nueva criatura se alimenta desde dentro del desgraciado huésped, que muchas veces conserva la conciencia y nota las fauces de la larva abriéndose paso por sus entrañas.",
+   "Se dice que hay tribus paganas ramah que han aprendido el lenguaje que se oculta en el zumbido de sus alas y que es así como las han domesticado, utilizándolas para la caza y la protección de sus lugares de adoración.",
+   "En combate, la primera vez que se recibe una picadura de avispa del desierto se sufre + 1d3 puntos de daño. Si no se supera una tirada de Salvación contra veneno, se padecerá - 1 al ataque en los siguientes 1d4 turnos. En la segunda y sucesivas se deberá superar una tirada de Salvación contra venenos o se caerá inconsciente. Las siguientes picaduras de avispa mientras se está inconsciente requerirán nuevas tiradas de salvación; si no se superan, la víctima morirá en un turno."
+  ],
+  "dibujo": null,
   "compartido": false
  },
  {
@@ -420,6 +583,54 @@
    "Los bulettes son terribles criaturas que habitan bajo las praderas y llanuras, en las quebradas y cañones del mundo de la Marca, esperando a que sus incautas víctimas caminen sobre sus redes de túneles para sorprenderlas y acabar con ellas. Pueden captar la vibración producida por los pasos de posibles presas en un radio de 30 metros. Los bulettes gustan de sorprender a sus víctimas, emergiendo por sorpresa desde sus guaridas subterráneas para atacar con extrema violencia. Debido a su costumbre de horadar la tierra para crear sus redes de galerías de caza, los bulettes son enemigos naturales de los ankhegs, y también de enanos, halflings y gnomos."
   ],
   "dibujo": null
+ },
+ {
+  "id": "vis_buq",
+  "nombre": "Buq",
+  "origen": "Visirtán",
+  "pagina": 75,
+  "ca": "13",
+  "dg": "7",
+  "pg": 31,
+  "ataques": "2 cornadas (1d8)",
+  "especial": "nada",
+  "movimiento": "15 metros",
+  "salvacion": "G4",
+  "moral": "10",
+  "tesoro": "1.200 dinares",
+  "alineamiento": "N",
+  "px": "400",
+  "texto": [
+   "Gran toro, casi tan grande como un elefante, de movimientos lentos y cuernos retorcidos con los que excava en la tierra en busca de raíces. Recorren el desierto en familias y los bereberes llegan a cazarlos, respetando a hembras y terneros para preservar la especie."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
+  "id": "vis_buraq",
+  "nombre": "Buraq",
+  "origen": "Visirtán",
+  "pagina": 75,
+  "ca": "18",
+  "dg": "6",
+  "pg": 27,
+  "ataques": "2 golpes (1d6)",
+  "especial": "viaja por tierra, mar o aire, lleva hasta 5 jinetes, telepatía; su jinete suma 1d6 al daño con armas de filo y 1d8 con contundentes o lanza",
+  "movimiento": "100 metros en combate / velocidad de viaje casi infinita",
+  "salvacion": "G8",
+  "moral": "12",
+  "tesoro": "20.000 dinares",
+  "alineamiento": "L",
+  "px": "900",
+  "texto": [
+   "Revelan las más antiguas tradiciones que cuando los dioses crearon a Ishtar —su primera y más perfecta obra—, la Diosa Estrella, con un pensamiento, dio forma al Buraq, la montura de la divinidad, al tiempo erudito y caballo. Ishtar subió a su lomo, acarició sus crines y le susurró palabras de afecto al oído, con lo que se ganó por los siglos su fidelidad. Fue el Buraq el que alzó el vuelo y llevó a la Diosa a la cúpula celeste, donde aún hoy nos vigila y vela por nosotros. No por obediencia, sino por lealtad, el sagrado equino se quedó al lado de la Diosa, convertido en la conocida constelación del Buraq —la que hombres de otras latitudes, menos sabios y apegados a la mística, llaman del Caballo—, rodeando a la Estrella cada noche con trote feliz.",
+   "Se dice que cuando el Buraq ve motivo para materializarse entre nosotros adopta la forma de un potro gris, más grande que un asno y más pequeño que una mula, con el rostro de un hombre sabio y circunspecto. Sus labios parecen sellados y se comunica siempre en pensamientos. Utiliza las palabras justas y su acento es exótico e irreconocible. Si el Buraq alguna vez come o bebe, nunca lo hace en presencia de mortales.",
+   "En raras ocasiones sus cascos sin herrar pisan nuestro mundo de pecadores. Si el Buraq ofrece su ayuda a alguien, lo hará a hombres no solo honestos y bondadosos, sino también devotos. Su lomo se puede estirar, sutilmente, para dar cabida hasta a cinco jinetes. Intentar usar silla o bridas en el Buraq es una grave ofensa que solo se expiará tras muchas horas de sentida oración.",
+   "El Buraq es tan veloz que puede poner su pezuña a una distancia igual a la que alcanza la vista. Puede viajar por tierra, mar o aire sin que el tipo de elemento ralentice su trote.",
+   "El guerrero que combata a lomos del Buraq, además de los bonificadores habituales, tendrá un bonificador de 1d6 al daño con sus armas de filo y 1d8 adicional a sus ataques con armas contundentes o con lanza. Con todo, el Buraq no se sentirá cómodo en la batalla y la rehuirá en situaciones normales."
+  ],
+  "dibujo": null,
+  "compartido": false
  },
  {
   "id": "cr_cascabel_gigante",
@@ -693,6 +904,50 @@
    "Bajo este epígrafe se presentan las características para varios animales que los aventureros podrían adoptar como mascotas o familiares. El Narrador puede usarlos como guía para crear las características de cualquier otro animal común que necesite."
   ],
   "dibujo": null
+ },
+ {
+  "id": "vis_dandan",
+  "nombre": "Dandan",
+  "origen": "Visirtán",
+  "pagina": 75,
+  "ca": "13",
+  "dg": "4",
+  "pg": 18,
+  "ataques": "mordedura (1d8), coletazo (1d6)",
+  "especial": "más torpe en agua dulce",
+  "movimiento": "30 metros a nado",
+  "salvacion": "G5",
+  "moral": "9",
+  "tesoro": "ninguno",
+  "alineamiento": "N",
+  "px": "110",
+  "texto": [
+   "Criatura marítima de grandes fauces dentadas, piel oscura, escamas prominentes y afiladas y doble cola, que habita en las aguas cercanas a la costa, dejándose llevar por las corrientes más cálidas. Son depredadores voraces del tamaño de un delfín, que ponen en apuros a los pescadores cuando arrastran sus redes, pues ven en su contenido una presa fácil. El agua dulce no los envenena, aunque los hace más torpes, y no es raro verlos ascender por los ríos más caudalosos."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
+  "id": "vis_dev",
+  "nombre": "Dev",
+  "origen": "Visirtán",
+  "pagina": 75,
+  "ca": "14",
+  "dg": "5",
+  "pg": 22,
+  "ataques": "arma (daño del arma + 1)",
+  "especial": "no siente dolor, hambre ni sed",
+  "movimiento": "9 metros",
+  "salvacion": "G5",
+  "moral": "8",
+  "tesoro": "500 dinares",
+  "alineamiento": "C",
+  "px": "200",
+  "texto": [
+   "Cuando los alquimistas y las repugnantes Hermanas Manat conjuran las peores fuerzas alquímicas en sus laboratorios, los dev son un resultado muy habitual. Son humanoides de más de dos metros, fuertes como toros, contrahechos y deformados con bultos y protuberancias óseas. Sus rostros están abultados y retorcidos y de su boca surgen colmillos como los de un jabalí. Son necios, pero disponen de cierta inteligencia y capacidad de habla. Cuando sus amos se cansan de ellos, o cuando mueren, los dev, que tienen fama de longevos, recorren los desiertos en busca de otro señor o se convierten en peligrosos asaltantes de caminos. No conocen el dolor ni el hambre ni la sed y no se es injusto cuando se dice que el único destino que se les ha de desear es la muerte."
+  ],
+  "dibujo": null,
+  "compartido": false
  },
  {
   "id": "cr_dientes_de_sable",
@@ -1053,6 +1308,54 @@
   "compartido": false
  },
  {
+  "id": "vis_dukham",
+  "nombre": "Dukham",
+  "origen": "Visirtán",
+  "pagina": 75,
+  "ca": "17",
+  "dg": "4",
+  "pg": 18,
+  "ataques": "2 embestidas (1d6)",
+  "especial": "inmunidad a las armas no mágicas, los hechizos de viento le hacen el doble de daño, no puede salir de su habitación",
+  "movimiento": "40 metros",
+  "salvacion": "M5",
+  "moral": "9",
+  "tesoro": "100 dinares",
+  "alineamiento": "N",
+  "px": "135",
+  "texto": [
+   "¿Son los dukham seres vivientes? ¿Invocaciones de alguna forma de magia? Mentiría si os dijese que lo sé. El aspecto de los durkham es el de volutas de humo de formas caprichosas, generalmente de animales, que viven alimentándose de fumaradas de ciertos inciensos con los que los sahir dan fragancia a sus hogares. Los durkham sienten curiosidad por los que entran en sus hogares, pero su naturaleza territorial los hace agresivos y atacan a sus enemigos volando a gran velocidad. Los sortilegios a los que están sometidos los confinan también en los aposentos que vigilan, y solo la magia parece dañarlos.",
+   "Los dukham son inmunes a todo tipo de arma, salvo que sean mágicas. Los hechizos les afectan normalmente, y los basados en el viento los dañan el doble. Salvo que se indique lo contrario, los dukham no pueden salir de la habitación en la que aparecen. A tu discreción, puede que los inciensos aromáticos que les atraen tengan cierto efecto sobre ellos, y que apagarlos o desplazarlos los debilite o altere de alguna forma."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
+  "id": "vis_easef",
+  "nombre": "‘Easef",
+  "origen": "Visirtán",
+  "pagina": 73,
+  "ca": "12",
+  "dg": "2 + 2",
+  "pg": 14,
+  "ataques": "toque (1d4 + especial)",
+  "especial": "drenar fuerza (cada golpe quita 1 de FUE durante 8 asaltos; con 0, la víctima se vuelve una sombra), suele actuar primero (1-5 en 1d6), solo le dañan la magia, el fuego o el metal consagrado, inmunidad a dormir y hechizar monstruo, no es un muerto viviente",
+  "movimiento": "9 metros",
+  "salvacion": "G2",
+  "moral": "12",
+  "tesoro": "500 mo",
+  "alineamiento": "C",
+  "px": "35",
+  "texto": [
+   "Es hecho sabido que la presencia de ciertos miembros defenestrados, enfermos y malditos supone una ofensa para los ciudadanos de bien y que el solo hecho de pisar su sombra puede contaminar y envilecer. Dicha tradición, tan extraña para las gentes de otras culturas, tiene su sentido en Visirtán y para explicarla hay que acudir a la leyenda.",
+   "Existen unos seres, los ‘easef, acostumbrados al silencio y a las sombras. Son meramente instintivos y de comportamiento previsible, pero no por ello son menos peligrosos. De constitución sutil, los ‘easef se esconden a la vista, ocupando la sombra de desafortunados a los que parasitan. Los afectados ven sus fuerzas y su ánimo mismo mermados, comienzan a mostrar desapego y enferman con facilidad. Es difícil percibir a un ‘easef; al ojo atento, la sombra del afectado será más negra o, en ocasiones, una segunda sombra lo delatará. Cuando son descubiertos —la magia, el fuego o el metal consagrado les puede dañar— se defienden con fiereza, intentando alejar a sus atacantes para esconderse en un rincón oscuro y esperar que otro desdichado se cruce en su camino.",
+   "Los ‘easef son equivalentes a las Sombras presentadas en el manual básico de Aventuras en la Marca del Este y se han de tomar sus valores. Las condiciones ambientales de Visirtán hacen, no obstante, que el comportamiento de los ‘easef sea algo distinto al de sus familiares de climas templados."
+  ],
+  "dibujo": null,
+  "compartido": false,
+  "nota": "El libro de Visirtán no da sus datos: remite a los de la Sombra de la caja roja, que son estos."
+ },
+ {
   "id": "elemental_de_agua_mayor",
   "nombre": "Elemental de agua mayor",
   "grupo": "Elemental",
@@ -1410,6 +1713,29 @@
   "compartido": true
  },
  {
+  "id": "vis_escorpion_de_las_arenas",
+  "nombre": "Escorpión de las arenas",
+  "origen": "Visirtán",
+  "pagina": 76,
+  "ca": "14",
+  "dg": "4",
+  "pg": 18,
+  "ataques": "2 garras (1d6), aguijón (1d4 + veneno)",
+  "especial": "veneno (salvación contra veneno o muerte en 1d6 turnos sin antídoto), detecta vibraciones, acecha bajo la arena",
+  "movimiento": "9 metros",
+  "salvacion": "G2",
+  "moral": "8",
+  "tesoro": "700 dinares",
+  "alineamiento": "N",
+  "px": "130",
+  "texto": [
+   "Pocas criaturas son capaces de adaptarse al calor y aridez del desierto. Si los escorpiones de las arenas lo han conseguido, ha sido convirtiendo en su presa a todo viajero que se aproxime demasiado a su territorio de caza. De poderosas pinzas, quitina acorazada y casi tres metros de longitud hasta el extremo de su ponzoñoso aguijón, estas criaturas aguardan semienterradas en la arena, percibiendo la llegada de sus presas por las vibraciones de sus pasos transmitidas por la arena. Cazan siempre que tienen oportunidad y recorren el desierto cuando la noche da una tregua al ardiente desierto. Se dice que es común verlos en cavernas o en galerías olvidadas, buscando el frescor de sus rocosas paredes.",
+   "El aventurero que sufra una picadura de escorpión deberá superar una tirada de Salvación contra venenos o morirá en 1d6 turnos si no toma el antídoto adecuado."
+  ],
+  "dibujo": "monstruo_vis_escorpion_de_las_arenas",
+  "compartido": false
+ },
+ {
   "id": "cr_escorpion_gigante",
   "nombre": "Escorpión gigante",
   "origen": "Caja roja",
@@ -1561,6 +1887,28 @@
   "compartido": false
  },
  {
+  "id": "vis_falak",
+  "nombre": "Falak",
+  "origen": "Visirtán",
+  "pagina": 76,
+  "ca": "15",
+  "dg": "13",
+  "pg": 58,
+  "ataques": "3 mordiscos (1d12), coletazo (1d6)",
+  "especial": "detecta vibraciones, acecha bajo la arena",
+  "movimiento": "50 metros",
+  "salvacion": "G8",
+  "moral": "11",
+  "tesoro": "3.000 dinares",
+  "alineamiento": "N",
+  "px": "3.300",
+  "texto": [
+   "Serpiente gigantesca, del tamaño de una comitiva de camellos, que se esconde bajo las arenas secas y quebradizas de los yermos y que detecta a sus presas por las vibraciones de sus pasos. Los bereberes sospechan que los falak leen la mente de las personas y que atacan exclusivamente a los infieles y a los pecadores. Es más probable, si queréis mi opinión, que los astutos nómadas del desierto reconozcan en el terreno los indicios de que hay un falak al acecho y sepan evitar sus ataques, implacables pero previsibles. El falak dormita bajo tierra mordiendo su propia cola, por lo que es venerado por las tribus paganas como símbolo de la historia del mundo, circular y regida por el eterno retorno. Si las palabras de algunos profetas son ciertas, el mundo recorre la noche infinita a lomos de un falak dorado."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
   "id": "fantasma",
   "nombre": "Fantasma",
   "origen": "Crónicas de la Marca",
@@ -1640,6 +1988,31 @@
   "dibujo": null
  },
  {
+  "id": "vis_ghul",
+  "nombre": "Ghul",
+  "origen": "Visirtán",
+  "pagina": 77,
+  "ca": "13",
+  "dg": "2",
+  "pg": 9,
+  "ataques": "2 garras (1d4), mordedura (1d4 + veneno)",
+  "especial": "veneno (salvación contra veneno o 1d3 de daño adicional y -1 en combate 1d4 turnos), no es un muerto viviente",
+  "movimiento": "9 metros",
+  "salvacion": "G2",
+  "moral": "9",
+  "tesoro": "200 dinares",
+  "alineamiento": "C",
+  "px": "25",
+  "texto": [
+   "Se habla en Visirtán de varios orígenes para estos seres odiosos que escarban en los sepulcros y se alimentan de carroña. Algunos remiten a tribus consagradas a perversos dioses; otros aseguran que sus raíces vienen de la maldición de la Diosa hacia los desocupados y los blasfemos, cuyos cuerpos Ishtar corrompe como ellos mismos ya han corrompido sus almas. Hay quien piensa que los ghules son los descendientes de los servidores de algún antiguo mago, que los pervirtió irreversiblemente, para dejarles luego fuera de control cuando murió o cuando le resultaron inútiles.",
+   "En todo caso, los ghules no son cadáveres reanimados, putrefactas osamentas vomitadas por los nichos, ni son fantasmas gemebundos, almas condenadas, suspendidas eternamente en un último instante de agonía. Los ghules son sucios necrófagos que viven en los subterráneos de las ciudades, entre cloacas y catacumbas, adaptados a la oscuridad y a alimentarse de inmundicias. Su aspecto es famélico y pestilente, sienten predilección por cementerios y fosas comunes y se cubren con mortajas y sudarios arrebatados a los cadáveres de los que se alimentan. Si acaban con algún imprudente, dejan que su cuerpo se pudra unas noches antes de comérselo, prefiriendo siempre la carne corrompida y la piel correosa. Pueden actuar con astucia, casi con inteligencia, pero es extraordinariamente poco común que se comuniquen en la lengua de los hombres. Además, en sus cubículos y vertederos son muy territoriales y agresivos.",
+   "Los ghules, no obstante, no han perdido todo rastro humano y, como restos de lo que fueron, pueden llegar a sentir piedad y arrepentimiento. Se han dado casos de redención en ghules, una redención que pasa, necesariamente, por la muerte autoinfligida.",
+   "Debido a su boca pestilente, el mordisco del ghul provoca 1d3 de daño adicional y un - 1 en combate en los siguientes 1d4 turnos, si no se supera una tirada de Salvación contra veneno. No olvides que los ghules no son muertos vivientes, por lo que son inmunes a ataques que dañarían a sus compañeros de cripta."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
   "id": "gigante_de_fuego",
   "nombre": "Gigante de fuego",
   "grupo": "Gigantes",
@@ -1666,6 +2039,29 @@
   ],
   "dibujo": "monstruo_gigantes",
   "compartido": true
+ },
+ {
+  "id": "vis_gigante_de_la_arena",
+  "nombre": "Gigante de la arena",
+  "origen": "Visirtán",
+  "pagina": 76,
+  "ca": "15",
+  "dg": "8",
+  "pg": 36,
+  "ataques": "arma (2d6)",
+  "especial": "se confunde con piedras y montículos",
+  "movimiento": "40 metros",
+  "salvacion": "G8",
+  "moral": "8",
+  "tesoro": "6.000 dinares",
+  "alineamiento": "N",
+  "px": "650",
+  "texto": [
+   "La leyenda cuenta que una pareja de jóvenes enamorados huyó de sus hogares para consumar un amor que sus familias no aceptaban. La misma historia cuenta cómo Ishtar, furiosa por ver cómo desobedecían a sus padres y no atendían a sus razones, los convirtió a ellos y a su descendencia en seres grotescos y desmesurados. Los gigantes de la arena miden más de tres metros y sus cuerpos son contrahechos, robustos y asimétricos. Se esconden encogiéndose y confundiéndose con piedras y montículos, y de esa manera pueden permanecer semanas enteras. Atacan a los viajeros, pero se conforman con llevarse sus monturas, cuya carne encuentran apetitosa. Se dice que son necios, estúpidos y lujuriosos, pero en uno de mis viajes topé con uno que me habló de su devoción a la santa Estrella y de la admiración que sentía al observar, desde la distancia, el bello perfil de nuestros palacios y mezquitas.",
+   "Son seres sencillos y temerosos y la incomprensión que se siente hacia ellos resulta trágica."
+  ],
+  "dibujo": null,
+  "compartido": false
  },
  {
   "id": "gigante_de_la_escarcha",
@@ -2121,6 +2517,29 @@
   "compartido": false
  },
  {
+  "id": "vis_hama",
+  "nombre": "Hama",
+  "origen": "Visirtán",
+  "pagina": 77,
+  "ca": "15",
+  "dg": "3",
+  "pg": 13,
+  "ataques": "picotazo (1d4), garra (1d6 + especial)",
+  "especial": "parálisis con las garras (salvación contra parálisis o pierde su siguiente asalto), ataca al más herido",
+  "movimiento": "3 metros a pie / 20 metros en vuelo",
+  "salvacion": "G3",
+  "moral": "7",
+  "tesoro": "100 dinares",
+  "alineamiento": "C",
+  "px": "50",
+  "texto": [
+   "Los hama son unas criaturas mágicas con aspecto de pájaros desplumados o murciélagos picudos, del tamaño de grandes cuervos, que frecuentan cementerios, campos de batalla y todo lugar donde huela a muerte. Son las almas y no la carroña lo que los atrae, por lo que son seres de mal fario. Anidan en catacumbas subterráneas, en lugares abandonados y en grutas siniestras, y atacan con sus garras a todos los intrusos.",
+   "Cuando los hama hagan daño con sus garras, la víctima tendrá que superar una tirada de Salvación contra parálisis o perderá su siguiente asalto. Siempre que sea posible y no estén trabadas en combate cuerpo a cuerpo, atacarán al enemigo que esté herido y al que menos puntos de golpe le queden; si hay varios hama, dos atacarán a ese objetivo y el resto pasará a asaltar al siguiente rival más debilitado. Los hama se sienten atraídos por la muerte como los murciélagos por el vuelo de un insecto, y es posible que los aventureros más astutos sepan usar eso en su beneficio."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
   "id": "hidra_de_10_cabezas",
   "nombre": "Hidra de 10 cabezas",
   "grupo": "Hidra",
@@ -2371,6 +2790,78 @@
   "compartido": false
  },
  {
+  "id": "vis_hombre_chacal",
+  "nombre": "Hombre chacal",
+  "origen": "Visirtán",
+  "pagina": 77,
+  "ca": "15",
+  "dg": "2",
+  "pg": 9,
+  "ataques": "arma, habitualmente arco o cimitarra (1d8)",
+  "especial": "+1 a la iniciativa",
+  "movimiento": "10 metros",
+  "salvacion": "G3",
+  "moral": "9",
+  "tesoro": "100 dinares",
+  "alineamiento": "L",
+  "px": "25",
+  "texto": [
+   "Tras la humana, la de los hombres chacal es la raza más común en Visirtán. No son licántropos y nunca se transformarán en chacales, raza con la que, de hecho, de acuerdo con sus tradiciones, no están emparentados.",
+   "Los hombres chacal viven como nómadas en el desierto, con un estilo de vida similar al de los beduinos, con los que habitualmente comercian, establecen alianzas y, en ocasiones, guerrean. Con todo, la mayoría de las tribus no están convertidas a la fe de Ishtar y rinden pleitesía a oscuros espíritus que habitan entre las dunas y que ningún humano ha visto jamás.",
+   "Los clanes de hombres chacal son conocidos por su lealtad y por su férreo concepto del apoyo mutuo. Ofrecen a los extranjeros con los que se cruzan comida y telas elaboradas por sus hábiles artesanos y esperan regalos equivalentes para ganarse su amistad o, al menos, su neutralidad. Si adoptan a un miembro de otra raza y este acepta sus tradiciones, no lo distinguirán de uno de los suyos. Siguiendo estos criterios, el egoísmo y la traición son severamente castigados y se sabe de muchos hombres chacal que han sido expulsados de sus clanes por no compartir un fruto del desierto o una pieza de caza. Mucho de los repudiados, avergonzados, se dejan morir en las arenas; otros, resentidos, se convierten en bandidos o mercenarios, marcando sus rostros con tatuajes y cicatrices para diferenciarse de sus antiguos familiares. Estos hombres chacal desprecian tanto su vida como la ajena y son extremadamente peligrosos.",
+   "Los hombres chacal son veloces y diestros, con lo que tienen un + 1 a la Iniciativa."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
+  "id": "vis_hombre_escorpion",
+  "nombre": "Hombre escorpión",
+  "origen": "Visirtán",
+  "pagina": 78,
+  "ca": "18",
+  "dg": "6 + 2",
+  "pg": 29,
+  "ataques": "2 pinzas (1d10), aguijón (1d8 + veneno)",
+  "especial": "presa (1d10 automático por turno hasta liberarse), veneno (salvación contra veneno o muerte en 1d6)",
+  "movimiento": "12 metros",
+  "salvacion": "G6",
+  "moral": "12",
+  "tesoro": "600 dinares",
+  "alineamiento": "C",
+  "px": "850",
+  "texto": [
+   "Son la leyenda y los cuentos de terror al calor de la hoguera las únicas fuentes de información sobre estos seres. Grotescas quimeras, son engendros de torso humano sobre un cuerpo de escorpión. Poseen un ponzoñoso aguijón, poderosas garras y un ansia maníaca como armas principales, de las que nadie sabe si surgieron de la evolución en ambientes abisales o de la marmita alquímica de un hechicero enloquecido. Los hombres escorpión viven en profundas cavernas, son extremadamente territoriales y se sienten cómodos en la oscuridad y en ambientes enrarecidos. No es posible ganarse su lealtad sin usar medios mágicos. Su inteligencia, dicen muchos, es meramente vestigial.",
+   "Cuando un aventurero es alcanzado por las pinzas de un hombre escorpión, es inmediatamente agarrado. A menos que consiga liberarse, sufrirá 1d10 puntos de daño automáticamente cada turno. Al sufrir daño por aguijón, la víctima deberá superar una tirada de Salvación por veneno o morirá en 1d6."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
+  "id": "vis_hombre_serpiente",
+  "nombre": "Hombre serpiente",
+  "origen": "Visirtán",
+  "pagina": 78,
+  "ca": "18",
+  "dg": "7",
+  "pg": 31,
+  "ataques": "2 mordiscos (1d8 + veneno)",
+  "especial": "veneno (salvación contra veneno o muerte en 1d6 turnos), curar heridas graves 2 veces al día, sanar 1 vez al día, habla todos los idiomas",
+  "movimiento": "12 metros",
+  "salvacion": "G6",
+  "moral": "10",
+  "tesoro": "300 dinares",
+  "alineamiento": "L",
+  "px": "900",
+  "texto": [
+   "A pesar de su amenazador aspecto de enorme cobra blanca con rostro humano, los hombres serpiente, o shāhmārān, son en realidad criaturas sabias, prudentes, benignas y con habilidades para la curación. Viven en solitario en cuevas y edificios abandonados y aislados, contemplando las estrellas y catalogando las ocultas verdades de la naturaleza. Valoran la valentía, pero, ante todo, la inteligencia, y se entregan a largas conversaciones con personas sabias. Son buenos oradores y conocen todos los idiomas, incluido el de las bestias. Miden más de diez metros y sus dientes afilados segregan potentes venenos o viscosas sustancias sanadoras a voluntad. Son honestos, pero no ingenuos, y no se dejan engañar con facilidad. Si son atacados —su cadáver intacto sería muy bien pagado por magos y alquimistas sin escrúpulos— saben defenderse y pueden ser soberbios rivales.",
+   "La víctima de un mordisco de un hombre serpiente deberá superar una tirada de Salvación contra venenos o morirá en 1d6 turnos. Pocos antídotos son efectivos contra este veneno.",
+   "Sin embargo, la mordedura de uno de estos seres también puede ser curativa. Si el hombre serpiente lo desea, su picadura puede tener el efecto de un hechizo de Curar heridas graves (dos veces al día) o de Sanar (una vez al día). Estas habilidades de curación puede aplicarlas sobre sí mismo. Según la trama, y a discreción del Narrador, el hombre serpiente, con reposo y meditación, puede metabolizar sustancias más poderosas capaces de regenerar extremidades o resucitar a muertos recientes."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
   "id": "hombre_lagarto",
   "nombre": "Hombre-lagarto",
   "origen": "Crónicas de la Marca",
@@ -2418,6 +2909,29 @@
   "dibujo": "monstruo_hormiga_gigante",
   "compartido": false,
   "especial": "ataca en grupos (14d6), ácido fórmico (1d4 extra)"
+ },
+ {
+  "id": "vis_idolo_viviente",
+  "nombre": "Ídolo viviente",
+  "origen": "Visirtán",
+  "pagina": 78,
+  "ca": "13",
+  "dg": "10",
+  "pg": 45,
+  "ataques": "2 garras (2d6), mordisco (2d10)",
+  "especial": "su magia no se puede disipar",
+  "movimiento": "9 metros",
+  "salvacion": "G5",
+  "moral": "12",
+  "tesoro": "500 dinares",
+  "alineamiento": "N",
+  "px": "1.560",
+  "texto": [
+   "En catacumbas oscuras y palacios subterráneos a lo largo de todo Visirtán habitan los ídolos vivientes. Nacidos de la magia ashur, o quizá de una extraña evolución, los ídolos permanecen en reposo durante siglos hasta que algún intruso —o puede que solo ciertos intrusos— se adentra en sus hogares. Los ídolos vivientes son representaciones, a veces toscas, de criaturas no identificadas, tal vez un homenaje a deidades olvidadas. La magia que un día les confirió la vida es poderosa y ni los magos más capaces de nuestros días —triste sombra de lo que en su momento la hechicería alcanzó— pueden disiparla, aunque quizá sí destruir a sus portadores.",
+   "Nadie sabe cuál es el propósito de estos constructos. Se rumorea que son simples sirvientes o protectores, pero también que son espíritus arrogantes que reclaman el sacrificio de las almas que sus creadores no les concedieron. Hay quien llega a decir que ellos fueron los responsables de la destrucción del imperio remoto que los creó, y que su desprecio por las razas vivas sigue palpitando en sus corazones de piedra."
+  ],
+  "dibujo": null,
+  "compartido": false
  },
  {
   "id": "incorporeo",
@@ -2469,6 +2983,28 @@
    "La jalea ocre es una especie de ameba gigante que solamente se ve afectada por el fuego o el frío. Posee la capacidad de filtrarse a través de pequeñas grietas y puede destruir la madera, el cuero y las telas debido a su naturaleza ácida. Su ataque se produce por contacto con la piel desnuda y causa 2d6 puntos de daño cuando roza la piel descubierta. Si un conjurador ataca a una jalea con rayos, lo único que conseguirá será dividir al ser en 2d4 jaleas ocres más pequeñas que atacarán como si se trataran de monstruos con 2 DG y causarán la mitad del daño que una jalea ocre normal."
   ],
   "dibujo": "monstruo_jalea_ocre",
+  "compartido": false
+ },
+ {
+  "id": "vis_karkadann",
+  "nombre": "Karkadann",
+  "origen": "Visirtán",
+  "pagina": 78,
+  "ca": "16",
+  "dg": "8",
+  "pg": 36,
+  "ataques": "3 cornadas (2d6)",
+  "especial": "nada",
+  "movimiento": "30 metros",
+  "salvacion": "G7",
+  "moral": "9",
+  "tesoro": "7.000 dinares",
+  "alineamiento": "N",
+  "px": "650",
+  "texto": [
+   "Animal robusto de piel rugosa y dura, patas gruesas como columnas, cuerno enroscado en la frente y mirada inteligente. Recorre los páramos pedregosos alimentándose de raíces y plantas espinosas. Algunos han confundido al karkadann con el rinoceronte, animal con el que comparte la fuerza y el temperamento agresivo, y otros, con el pálido unicornio, con el que se hermana por su naturaleza mágica. Son solitarios y difíciles de domesticar, y su fiereza y la esencia arcana que rezuma su cuerno hacen que sean presas ansiadas por cazadores, magos y cabalistas, lo que los está llevando progresivamente a la desaparición. El día en el que muera el último karkadann, el mundo será un sitio algo más triste y oscuro."
+  ],
+  "dibujo": null,
   "compartido": false
  },
  {
@@ -2936,6 +3472,29 @@
   "compartido": false
  },
  {
+  "id": "vis_nasnas",
+  "nombre": "Nasnas",
+  "origen": "Visirtán",
+  "pagina": 79,
+  "ca": "14",
+  "dg": "2 + 2",
+  "pg": 11,
+  "ataques": "arma, generalmente cimitarra (1d8 + 1)",
+  "especial": "nada",
+  "movimiento": "9 metros",
+  "salvacion": "G2",
+  "moral": "9",
+  "tesoro": "100 dinares",
+  "alineamiento": "N",
+  "px": "25",
+  "texto": [
+   "Aberrantes simulacros de hombre, los nasnas son criaturas de una sola pierna, un solo brazo y tan solo media cara dominada por un ojo único. A pesar de su grotesco aspecto, los nasnas son fuertes, ágiles y habilidosos con la cimitarra. Su inteligencia, no obstante, es limitada, y es improbable que comprendan su condición. Se sabe que algunos nasnas viven en grupo y llegan a formar burdos poblados intentando imitar a los humanos. Viajeros fatigados y perdidos han sido acogidos por nasnas, y solo tras varios días de fiebre, delirios y desorientación han sabido que esos hombres que los salvaron y que solo se mostraban de perfil eran en realidad estos humanoides malditos. Estos seres entienden el idioma de Visirtán, pero lo hablan en tono dificultoso y patético. Suelen desconocer los conceptos de bien y mal, son manipulables, y, aunque curiosos, son asustadizos, y pueden resultar muy peligrosos si se ven amenazados.",
+   "No hay consenso sobre si los nasnas son auténticos hijos de Ishtar o simples émulos de hombres, errores, burlas, reflejos distorsionados de lo que somos. Para algunos son chanzas creadas por los djinn, con los que pretenden atormentarnos y provocar nuestro rechazo. Para otros son abortos, fallidos hijos de la sombra o el espejo, y merecen nuestra conmiseración. Según ciertos eruditos que estudian escritos de civilizaciones perdidas y supersticiosas, los nasnas son la clara prueba de que todo hombre es en realidad dos hombres."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
   "id": "necrario",
   "nombre": "Necrario",
   "origen": "Crónicas de la Marca",
@@ -3258,6 +3817,29 @@
   "compartido": false
  },
  {
+  "id": "vis_palis",
+  "nombre": "Palis",
+  "origen": "Visirtán",
+  "pagina": 79,
+  "ca": "13",
+  "dg": "2 + 1",
+  "pg": 10,
+  "ataques": "2 garras (1d4)",
+  "especial": "emboscada (detectarlos pide INT con -2; sin detectar, +4 al ataque y doble daño), duplica la posibilidad de sorprender, visión en la oscuridad",
+  "movimiento": "9 metros",
+  "salvacion": "G2",
+  "moral": "6",
+  "tesoro": "30 dinares",
+  "alineamiento": "C",
+  "px": "25",
+  "texto": [
+   "Seres inmundos, puede que nacidos de la más vil marmita alquímica. Su aspecto es el de humanos pequeños y encorvados con ojos cegados por cataratas y dientes irregulares y afilados. Se dice que los palis siguen a las caravanas de beduinos y que, si el guardia desatiende su labor, se adentrarán en el campamento y chuparán la sangre a los niños, los ancianos y los enfermos. Apenas hablan el idioma de los hombres y solo gruñen insultos y blasfemias. Además, conocen la entrada a muchos subterráneos y cavernas y protegen con celo sus guaridas.",
+   "Los palis son asustadizos y prefieren atacar desde la sombra. Si un grupo de aventureros se encuentra con uno o varios palis, se duplican las posibilidades de ser sorprendidos (de 1 a 2 pasarían de 1 a 4). En otras circunstancias, los palis también intentarán emboscar a sus presas; detectarlos requerirá superar una tirada de INT, con una penalización de - 2 (variable, según el Narrador en atención a las condiciones ambientales concretas). Si los palis atacan sin ser detectados, ganan una bonificación de + 4 al ataque y duplican el daño causado. Estas criaturas pueden ver en la oscuridad."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
   "id": "cr_pantera",
   "nombre": "Pantera",
   "grupo": "Felinos",
@@ -3279,6 +3861,29 @@
   ],
   "dibujo": null,
   "especial": "trepar a los árboles"
+ },
+ {
+  "id": "vis_peri",
+  "nombre": "Peri",
+  "origen": "Visirtán",
+  "pagina": 79,
+  "ca": "19",
+  "dg": "3",
+  "pg": 13,
+  "ataques": "golpe (1d3)",
+  "especial": "2 hechizos al día a elegir: dormir, escudo, hechizar persona, invisibilidad, protección contra el mal, proyectil mágico o ventriloquía; habla todos los idiomas",
+  "movimiento": "3 metros a pie / 20 metros en vuelo",
+  "salvacion": "M5",
+  "moral": "7",
+  "tesoro": "1.500 dinares",
+  "alineamiento": "L",
+  "px": "130",
+  "texto": [
+   "Pequeños seres andróginos, del tamaño de una golondrina, enormes ojos, gran belleza y alas translúcidas, que habitan en el desierto escondidos bajo las arenas y que tienen fama de amables pero elusivos. Hablan todos los idiomas y conocen hechizos mágicos con los que protegerse de quienes las ataquen. Se dice que son inmortales y que convivieron con los ashur, que aún tiemblan cuando escuchan ese nombre y que repelen los erosionados mausoleos que ocasionalmente devuelven las arenas. ¿Imaginas qué secretos te confiaría si trabases amistad con una de estas peris?",
+   "Las peris son seres mágicos y, como tales, conocen hechizos de forma instintiva. Cada peri puede elegir diariamente dos de estos hechizos: Dormir, Escudo, Hechizar persona, Invisibilidad, Protección contra el mal, Proyectil mágico o Ventriloquía."
+  ],
+  "dibujo": null,
+  "compartido": false
  },
  {
   "id": "cr_piton_de_las_rocas",
@@ -3305,6 +3910,51 @@
   "especial": "constricción (tras acertar, 2d4 adicionales por asalto)"
  },
  {
+  "id": "vis_polifemo",
+  "nombre": "Polifemo",
+  "origen": "Visirtán",
+  "pagina": 80,
+  "ca": "15",
+  "dg": "9",
+  "pg": 40,
+  "ataques": "puños o piedras arrojadizas (3d6 o 2d6)",
+  "especial": "nada",
+  "movimiento": "40 metros",
+  "salvacion": "G9",
+  "moral": "9",
+  "tesoro": "1.500 dinares",
+  "alineamiento": "C",
+  "px": "900",
+  "texto": [
+   "De raza estúpida y descreída, esta especie de gigantes con un único ojo, patas de cabra y un pequeño cuerno en su frente abunda en las islas del mar de Almuhit, aunque se sabe de alguno adaptado a las duras condiciones del desierto. No hay nada bondadoso en ellos, son territoriales incluso con los suyos y someten a las especies débiles de su entorno."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
+  "id": "vis_pseudodragon",
+  "nombre": "Pseudodragón",
+  "origen": "Visirtán",
+  "pagina": 80,
+  "ca": "17",
+  "dg": "2 + 2",
+  "pg": 11,
+  "ataques": "mordisco (2d3) o llamarada (1d4; alcance 5/10/15 metros)",
+  "especial": "1 hechizo al día a elegir: dormir, escudo, hechizar persona, proyectil mágico o ventriloquía",
+  "movimiento": "9 metros",
+  "salvacion": "M3",
+  "moral": "9",
+  "tesoro": "500 dinares",
+  "alineamiento": "L",
+  "px": "40",
+  "texto": [
+   "Estos pequeños seres, de no más de dos palmos de largo, son la recreación en miniatura de los voraces dragones tan temidos en otros rincones del mundo. Inteligentes, juguetones y parlanchines, estos seres alados son respetados en todo Visirtán por su sabiduría y su fama de buenos consejeros. Muchos de ellos gustan de vivir con las razas sintientes, y es habitual que simpaticen con algún visirtaní, al que acompañan y aleccionan. Como todos sus parientes dracónidos, son longevos y muchas veces establecen vínculos de amistad con una familia. Aunque apenas se han visto dragones en Visirtán, los pseudodragones se sienten a gusto en las tierras del Califa y disfrutan de lo que para otros no es sino un erial arenoso. Su aclimatación a Visirtán no acaba allí, y muchos pseudodragones son piadosos devotos de la santa Estrella. Se considera un grave delito dañar a un pseudodragón y estos, a cambio, nunca cazan gallinas u otros animales de granja y limitan sus presas a palomas o alimañas.",
+   "Los pseudodragones utilizan magia instintiva y elemental. Cada una de estas criaturas puede elegir diariamente uno de estos hechizos: Dormir, Escudo, Hechizar persona, Proyectil mágico o Ventriloquía."
+  ],
+  "dibujo": "monstruo_vis_pseudodragon",
+  "compartido": false
+ },
+ {
   "id": "cr_pudin_negro",
   "nombre": "Pudin negro",
   "origen": "Caja roja",
@@ -3326,6 +3976,29 @@
   "dibujo": "monstruo_pudin_negro",
   "compartido": false,
   "especial": "solo le daña el fuego, se divide con los demás ataques (pudin nuevo de 2 DG que causa 1d8), disuelve metal y madera en un turno, pasa por grietas y techos"
+ },
+ {
+  "id": "vis_qazam",
+  "nombre": "Qazam",
+  "origen": "Visirtán",
+  "pagina": 80,
+  "ca": "13",
+  "dg": "1 + 1",
+  "pg": 5,
+  "ataques": "arma, generalmente jineta (1d6)",
+  "especial": "inmunidad a los hechizos que afectan a la consciencia (dormir, hechizar persona), visión en la oscuridad",
+  "movimiento": "12 metros",
+  "salvacion": "G2",
+  "moral": "7",
+  "tesoro": "30 dinares",
+  "alineamiento": "C",
+  "px": "15",
+  "texto": [
+   "Entes rencorosos, esencia pura del mal, que recorren las tierras de Visirtán desde el mismo momento de la creación, en el que surgieron como desecho, como impureza, como esquirla de lo malvado. Son lo que el impreciso idioma de otros reinos llamaría demonios, pero carecen de grandeza, no pueden presumir de inteligencia y no tienen más propósito que el sadismo. Son débiles y huidizos, pero se envalentonan cuando atacan en grupo. Del tamaño de un mediano, su cuerpo es satírica y ofensiva caricatura del ser humano, compuesto de humo sólido del que nacen, gritan y se marchitan continuamente rostros de dolor y de furia. Se sienten atraídos por los sitios malditos y abandonados y por el carisma de los brujos consagrados a la destrucción. Rara vez se acercan a las comitivas bereberes o a las encoladas ciudades. La mera existencia de los qazam es un insulto para todos los que creemos en la bondad y la pureza.",
+   "Los qazam son inmunes a todos los hechizos, como Dormir o Hechizar persona, que afecten a la consciencia. Disponen de visión en la oscuridad."
+  ],
+  "dibujo": null,
+  "compartido": false
  },
  {
   "id": "quimera",
@@ -3351,6 +4024,54 @@
    "La quimera es una horrible combinación mágica de varias criaturas diferentes. Posee tres cabezas (león, cabra y dragón) y su cuerpo presenta rasgos también de esta abominable combinación. Durante su ataque, la cabeza de la cabra corneará, el león morderá y el dragón puede morder o lanzar su arma de aliento (un cono de 15 metros de largo por 3 metros de ancho en su parte final, 3d8 puntos de daño, tirada de salvación de DES para reducir el daño a la mitad). La quimera solo puede utilizar su arma de aliento 3 veces por día."
   ],
   "dibujo": "monstruo_quimera",
+  "compartido": false
+ },
+ {
+  "id": "vis_qutrub_forma_mundana",
+  "nombre": "Qutrub (forma mundana)",
+  "grupo": "Qutrub",
+  "origen": "Visirtán",
+  "pagina": 80,
+  "ca": "13",
+  "dg": "2",
+  "pg": 9,
+  "ataques": "garra (1d4) o arma",
+  "especial": "cambio de forma (tarda un turno, en el que cura todo el daño sufrido e ignora el no mágico)",
+  "movimiento": "9 metros",
+  "salvacion": "G2",
+  "moral": "9",
+  "tesoro": "120 dinares",
+  "alineamiento": "C",
+  "px": "155",
+  "texto": [
+   "Seres viles, antaño humanos malditos por la hechicería o por los demonios con los que hicieron tratos. Los qutrub no son ni enteramente hombres ni enteramente animales o no muertos. Su forma normal es una burla de un humano: son achaparrados, animalescos, están cubiertos de inmundicia y ropas raídas y suelen dejarse ver en los cementerios. Por su apariencia, es fácil confundirlos con los ghules, pero, a diferencia de esos necrófagos, los qutrub son capaces de mutar su aspecto y convertirse en engendros de más de dos metros cubiertos de pelaje áspero y con rostro de hiena. Son agresivos e impredecibles y se los puede ver merodeando ruinas y subterráneos, disputándose con las ratas los despojos de los fallecidos.",
+   "Los qutrub, salvo que se indique lo contrario, aparecerán en su forma mundana. Cuando se vean amenazados o se enfurezcan, dedicarán un turno a pasar a su forma salvaje. Todo daño no mágico que sufran en ese turno o todo el daño que tuvieran anteriormente se ignorará, pues su cuerpo está mutando y regenerándose. A partir del turno en el que se transforme, el qutrub ya tendrá los valores de su forma salvaje, aunque en el turno de la transformación no podrá realizar ninguna otra acción. Tal es su hambre que cuando mate a alguien no continuará luchando y se centrará en comerse el cadáver de su víctima hasta que lo devore por completo o sea atacado. Su mordisco es venenoso y provocará 1d6 puntos de daño adicionales si no se supera una tirada de Resistencia contra el veneno."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
+  "id": "vis_qutrub_forma_salvaje",
+  "nombre": "Qutrub (forma salvaje)",
+  "grupo": "Qutrub",
+  "origen": "Visirtán",
+  "pagina": 80,
+  "ca": "15",
+  "dg": "4 + 2",
+  "pg": 20,
+  "ataques": "2 garras (1d4), mordisco (1d6 + especial)",
+  "especial": "mordisco venenoso (salvación contra veneno o 1d6 de daño adicional), se para a devorar a quien mata",
+  "movimiento": "15 metros",
+  "salvacion": "G4",
+  "moral": "12",
+  "tesoro": "120 dinares",
+  "alineamiento": "C",
+  "px": "155",
+  "texto": [
+   "Seres viles, antaño humanos malditos por la hechicería o por los demonios con los que hicieron tratos. Los qutrub no son ni enteramente hombres ni enteramente animales o no muertos. Su forma normal es una burla de un humano: son achaparrados, animalescos, están cubiertos de inmundicia y ropas raídas y suelen dejarse ver en los cementerios. Por su apariencia, es fácil confundirlos con los ghules, pero, a diferencia de esos necrófagos, los qutrub son capaces de mutar su aspecto y convertirse en engendros de más de dos metros cubiertos de pelaje áspero y con rostro de hiena. Son agresivos e impredecibles y se los puede ver merodeando ruinas y subterráneos, disputándose con las ratas los despojos de los fallecidos.",
+   "Los qutrub, salvo que se indique lo contrario, aparecerán en su forma mundana. Cuando se vean amenazados o se enfurezcan, dedicarán un turno a pasar a su forma salvaje. Todo daño no mágico que sufran en ese turno o todo el daño que tuvieran anteriormente se ignorará, pues su cuerpo está mutando y regenerándose. A partir del turno en el que se transforme, el qutrub ya tendrá los valores de su forma salvaje, aunque en el turno de la transformación no podrá realizar ninguna otra acción. Tal es su hambre que cuando mate a alguien no continuará luchando y se centrará en comerse el cadáver de su víctima hasta que lo devore por completo o sea atacado. Su mordisco es venenoso y provocará 1d6 puntos de daño adicionales si no se supera una tirada de Resistencia contra el veneno."
+  ],
+  "dibujo": null,
   "compartido": false
  },
  {
@@ -3430,6 +4151,29 @@
   "dibujo": null
  },
  {
+  "id": "vis_roc",
+  "nombre": "Roc",
+  "origen": "Visirtán",
+  "pagina": 81,
+  "ca": "19",
+  "dg": "10",
+  "pg": 45,
+  "ataques": "2 garras (2d6 + 1), pico (2d8)",
+  "especial": "nada",
+  "movimiento": "9 metros / 30 metros en vuelo",
+  "salvacion": "G12",
+  "moral": "10",
+  "tesoro": "10.000 dinares",
+  "alineamiento": "N",
+  "px": "1.800",
+  "texto": [
+   "Cuentan los hombres dignos de fe —pero Ishtar sabe más— que en el cielo no solo habitan las rapaces y los sueños de los hombres. Existe el roc, un pájaro gigantesco que rivaliza con los dragones y con el viento, que alimenta a sus crías con elefantes y que, al extender sus alas, arrastra la noche con su vuelo. El roc se oculta en altas montañas y en quebrados inaccesibles. Pasa largos períodos de tiempo sin cazar y cuando lo hace el hombre se le antoja una presa insignificante. Puede ser muy territorial y defiende su nido con fiereza. Su inteligencia no es muy elevada, por lo que es más fácil engañar o manipular a un roc que vencerlo con la flecha y la espada.",
+   "La elegancia de su movimiento y su mortal belleza hace del roc el emblema de muchas ciudades y sultanatos orgullosos."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
   "id": "sahuagin",
   "nombre": "Sahuagin",
   "origen": "Crónicas de la Marca",
@@ -3455,6 +4199,29 @@
    "Los sahuagin pueden comunicarse con los tiburones, y emplearlos como monturas."
   ],
   "dibujo": "monstruo_sahuagin",
+  "compartido": false
+ },
+ {
+  "id": "vis_sakina",
+  "nombre": "Sakina",
+  "origen": "Visirtán",
+  "pagina": 81,
+  "ca": "17",
+  "dg": "8",
+  "pg": 36,
+  "ataques": "2 ataques de viento (1d10 + 3; cuerpo a cuerpo o 10/20/25 metros)",
+  "especial": "controla el viento, tamaño cambiante (1-4 metros)",
+  "movimiento": "40 metros / 120 en vuelo",
+  "salvacion": "G10",
+  "moral": "9",
+  "tesoro": "1.500 dinares",
+  "alineamiento": "L",
+  "px": "1.200",
+  "texto": [
+   "Las sakinas son gráciles seres vaporosos, que controlan el viento y se dejan mecer por él en sus viajes por Visirtán. Su tamaño, siempre cambiante, oscila entre uno y cuatro metros. Su forma es vagamente humana, elegante y hermosa. Son solitarias pero curiosas; muchas veces se acercan a los viajeros a escuchar sus historias y sus risas. Tímidas y sutiles, no se dejan ver en sus incursiones, y su curiosidad por nosotros no debe alarmarnos. Con todo, si se sienten en peligro, son una peligrosa amenaza; favoritas del viento, lo controlan a su voluntad y atacan con vendavales de arena. Poseen también un dominio intuitivo de la magia y pueden ponerse fuera del alcance de armas y hechizos a una velocidad sorprendente.",
+   "Aunque de alma pura, las sakinas son de una ingenuidad casi infantil, con lo que son fácilmente manipulables y pueden llegar a hacer frente a aventureros honestos y bienintencionados."
+  ],
+  "dibujo": null,
   "compartido": false
  },
  {
@@ -3510,6 +4277,29 @@
   "compartido": false
  },
  {
+  "id": "vis_serpiente_alada",
+  "nombre": "Serpiente alada",
+  "origen": "Visirtán",
+  "pagina": 81,
+  "ca": "14",
+  "dg": "4",
+  "pg": 18,
+  "ataques": "2 mordiscos (1d4 + veneno)",
+  "especial": "veneno (salvación contra veneno o muerte en 1d6 turnos)",
+  "movimiento": "9 metros / 15 en vuelo",
+  "salvacion": "G2",
+  "moral": "8",
+  "tesoro": "100 dinares",
+  "alineamiento": "N",
+  "px": "150",
+  "texto": [
+   "Estos ofidios, de hasta dos metros de longitud y alas emplumadas, habitan cerca de las fuentes de agua de Visirtán. Cuando el alimento escasea, las serpientes aladas suben a una palmera o a un muro elevado y alzan el vuelo, en busca de un nuevo territorio de caza. Normalmente no son peligrosas para los humanos y prefieren alimentarse de pequeños roedores o aves, pero su mordedura es venenosa y conviene no hacer que se sientan amenazadas. Dado que tienen tendencia a resguardarse del calor en cuevas y en subterráneos, se las encuentra habitualmente en sótanos y catacumbas. La visión de una serpiente alada atravesando la circunferencia de la luna es tomada como un buen presagio para la mayoría de los pueblos del desierto.",
+   "El aventurero que sea mordido por una serpiente alada deberá superar una tirada de Salvación contra venenos o morirá en 1d6 turnos. La mayoría de antídotos contra el veneno de los ofidios son efectivos contra su ponzoña."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
   "id": "cr_serpiente_marina",
   "nombre": "Serpiente marina",
   "grupo": "Serpiente",
@@ -3532,6 +4322,170 @@
   "dibujo": "monstruo_serpientes",
   "compartido": true,
   "especial": "nadar, veneno (salvación contra veneno o muerte en 1d10 asaltos)"
+ },
+ {
+  "id": "vis_sert_adam_forma_mundana",
+  "nombre": "Sert adam (forma mundana)",
+  "grupo": "Sert adam",
+  "origen": "Visirtán",
+  "pagina": 81,
+  "ca": "13",
+  "dg": "2",
+  "pg": 9,
+  "ataques": "arma",
+  "especial": "cambio de forma (a cambio de su movimiento; recupera 2d6 PG), reconoce a los seres camuflados",
+  "movimiento": "9 metros",
+  "salvacion": "G2",
+  "moral": "10",
+  "tesoro": "120 dinares",
+  "alineamiento": "N",
+  "px": "155",
+  "texto": [
+   "Humanos desaliñados y de gesto salvaje, los sert adams pueden mutar su forma a la de una bestia similar a un león de rasgos astutos y facciones cadavéricas que puede alzarse sobre sus cuartos traseros o correr a cuatro patas a gran velocidad por el desierto. Nacen entre los ramah, de partos normales asociados a insólitos presagios que solo sus sacerdotes entienden. Es imposible saber cuándo va a nacer un sert adam, lo que, unido a su grandeza, los convierte en miembros privilegiados de sus tribus. Indistinguibles en su apariencia humana, su condición se refleja en escarificaciones corporales grabadas en su cuerpo, que los que conocen la cultura ramah identifican al instante. Aunque socialmente muy considerados entre los suyos, su salvajismo hace que no se les tenga en cuenta como posibles líderes de sus clanes.",
+   "Rendidos a las normas de sus tribus paganas, se ha visto, no obstante, a sert adams atacando a seres de oscuridad, como a qazams y qutrubs, por lo que puede que no sean del todo malignos y que Ishtar haya puesto su mirada en ellos y tengan un papel escrito en el destino de nuestros pueblos.",
+   "El sert adam puede sacrificar su movimiento para pasar a su forma salvaje, proceso en el que recuperará 2d6 puntos de golpe. Dispone de un olfato privilegiado en su forma salvaje, y puede seguir rastros como un explorador. Incluso en su aspecto humano, es capaz de identificar la naturaleza racial de cualquier ser camuflado; un jann, por ejemplo."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
+  "id": "vis_sert_adam_forma_salvaje",
+  "nombre": "Sert adam (forma salvaje)",
+  "grupo": "Sert adam",
+  "origen": "Visirtán",
+  "pagina": 81,
+  "ca": "16",
+  "dg": "6",
+  "pg": 27,
+  "ataques": "2 garras (1d6), mordisco (1d8)",
+  "especial": "olfato, sigue rastros como un explorador, reconoce a los seres camuflados",
+  "movimiento": "15 metros",
+  "salvacion": "G6",
+  "moral": "12",
+  "tesoro": "200 dinares",
+  "alineamiento": "N",
+  "px": "155",
+  "texto": [
+   "Humanos desaliñados y de gesto salvaje, los sert adams pueden mutar su forma a la de una bestia similar a un león de rasgos astutos y facciones cadavéricas que puede alzarse sobre sus cuartos traseros o correr a cuatro patas a gran velocidad por el desierto. Nacen entre los ramah, de partos normales asociados a insólitos presagios que solo sus sacerdotes entienden. Es imposible saber cuándo va a nacer un sert adam, lo que, unido a su grandeza, los convierte en miembros privilegiados de sus tribus. Indistinguibles en su apariencia humana, su condición se refleja en escarificaciones corporales grabadas en su cuerpo, que los que conocen la cultura ramah identifican al instante. Aunque socialmente muy considerados entre los suyos, su salvajismo hace que no se les tenga en cuenta como posibles líderes de sus clanes.",
+   "Rendidos a las normas de sus tribus paganas, se ha visto, no obstante, a sert adams atacando a seres de oscuridad, como a qazams y qutrubs, por lo que puede que no sean del todo malignos y que Ishtar haya puesto su mirada en ellos y tengan un papel escrito en el destino de nuestros pueblos.",
+   "El sert adam puede sacrificar su movimiento para pasar a su forma salvaje, proceso en el que recuperará 2d6 puntos de golpe. Dispone de un olfato privilegiado en su forma salvaje, y puede seguir rastros como un explorador. Incluso en su aspecto humano, es capaz de identificar la naturaleza racial de cualquier ser camuflado; un jann, por ejemplo."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
+  "id": "vis_shadhavar",
+  "nombre": "Shadhavar",
+  "origen": "Visirtán",
+  "pagina": 82,
+  "ca": "13",
+  "dg": "5",
+  "pg": 22,
+  "ataques": "2 cornadas (1d6)",
+  "especial": "embestida (si se mueve y ataca en el mismo turno, dobla los dados de daño)",
+  "movimiento": "30 metros",
+  "salvacion": "G4",
+  "moral": "10",
+  "tesoro": "20 dinares",
+  "alineamiento": "N",
+  "px": "200",
+  "texto": [
+   "Especie de antílopes con un único cuerno, que, en ocasiones, se organizan en manadas pero que, generalmente, son vistos como líderes de sus congéneres de doble asta. Son fuertes, obstinados, dotados no de inteligencia pero sí de cierta astucia y, según algunos relatos, son los guardianes de enclaves mágicos.",
+   "Si el shadhavar embiste (ataca tras mover en su mismo turno), duplica el número de dados de daño de ataque."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
+  "id": "vis_sharah",
+  "nombre": "Sharah",
+  "origen": "Visirtán",
+  "pagina": 82,
+  "ca": "11",
+  "dg": "2",
+  "pg": 9,
+  "ataques": "garra (1d8) o arma",
+  "especial": "inmunidad a los hechizos que afectan a la consciencia (dormir, hechizar persona), siempre pierde la iniciativa, se le puede expulsar",
+  "movimiento": "9 metros",
+  "salvacion": "G1",
+  "moral": "12",
+  "tesoro": "ninguno",
+  "alineamiento": "C",
+  "px": "20",
+  "texto": [
+   "Cascarones de lo que en su momento fue un ser humano, los sharah son esclavos sin alma, cadáveres animados, torpes engendros creados con la más blasfema hechicería.",
+   "A diferencia de los también voraces ghules, los sharah sí han atravesado la frontera de la muerte. En lugar de un alma inmortal, una brizna de magia mueve sus cuerpos putrefactos. No hay nada de vida en ellos, son puro propósito, simple blasfemia, la sucia palabra de una bruja animando un cuerpo descompuesto. Son torpes y desgarbados, lentos y fáciles de esquivar, y solo en gran número pueden resultar peligrosos.",
+   "Los sharah son inmunes a los hechizos de Dormir, Hechizar persona y cualquier otro que afecte a la consciencia. Sus movimientos son lentos y torpes, y pierden automáticamente toda iniciativa. Los imanes tienen la capacidad de expulsarlos de nuestra realidad, con la ayuda de Ishtar."
+  ],
+  "dibujo": "monstruo_vis_sharah",
+  "compartido": false
+ },
+ {
+  "id": "vis_shera",
+  "nombre": "Shera",
+  "origen": "Visirtán",
+  "pagina": 82,
+  "ca": "14",
+  "dg": "5",
+  "pg": 22,
+  "ataques": "golpe (2d6)",
+  "especial": "se oculta como una duna",
+  "movimiento": "6 metros",
+  "salvacion": "G5",
+  "moral": "11",
+  "tesoro": "800 dinares",
+  "alineamiento": "C",
+  "px": "150",
+  "texto": [
+   "Si un sabio tuviese que describir Visirtán con tan solo dos palabras, elegiría «magia» y «arena», precisamente los dos componentes que forman a estos seres respetados y temidos. Los sheras son criaturas resentidas que duermen bajo el sol, convertidas en dunas o montículos de arena. Cuando un animal o un viajero se acerca demasiado a su lecho, el shera adquiere forma humanoide y ataca salvajemente, derramando arena por sus burdos brazos. Así, son hostiles, territoriales y desatienden todo intento de comunicación. Su existencia, no obstante, es triste, y debemos compadecernos de ellos y tenerlos presentes en nuestras oraciones. La leyenda cuenta sin mentir que el primer shera fue un viajero rico y arrogante que, en una caravana, volcó deliberadamente un ánfora de agua en medio de una larga travesía. Visirtán no tolera tal desprecio hacia la grandeza del desierto, y la diosa Ishtar le condenó por los siglos de los siglos a vivir en el calor y en la sed."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
+  "id": "vis_simurgh",
+  "nombre": "Simurgh",
+  "origen": "Visirtán",
+  "pagina": 83,
+  "ca": "15",
+  "dg": "4",
+  "pg": 18,
+  "ataques": "picotazo (1d3), 2 garrazos (1d6)",
+  "especial": "nada",
+  "movimiento": "30 metros en vuelo",
+  "salvacion": "G4",
+  "moral": "10",
+  "tesoro": "500 dinares",
+  "alineamiento": "N",
+  "px": "80",
+  "texto": [
+   "Criatura extraordinaria con cabeza de perro, cuerpo de pavo real y garras de león. Con sus vistosas colas emplumadas, los simurghs son largos como leones, pero son discretos, y no se sabe dónde anidan. Las tradiciones cuentan que estos pájaros perro escaparon de los primeros jardines de los genios, y que desde entonces son recelosos depredadores. He oído la historia de algunos jeques y emires que han domesticado simurghs para tenerlos como mascotas y guardianes, lo que es una señal de distinción que maravillaría al mismísimo Califa. Feroces cazadores, se ha visto a simurghs disputándose presas con depredadores mucho más grandes."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
+  "id": "vis_soldado_perdido_de_ashur",
+  "nombre": "Soldado perdido de Ashur",
+  "origen": "Visirtán",
+  "pagina": 83,
+  "ca": "12",
+  "dg": "2 + 2",
+  "pg": 11,
+  "ataques": "espada (1d6)",
+  "especial": "inmunidad a los hechizos que afectan a la consciencia (dormir, hechizar persona), se le puede expulsar",
+  "movimiento": "9 metros",
+  "salvacion": "G2",
+  "moral": "12",
+  "tesoro": "50 dinares",
+  "alineamiento": "C",
+  "px": "20",
+  "texto": [
+   "Una fuerza poderosa y de pura maldad palpita en el interior de nuestra tierra. Los pasadizos, templos y mastabas de las viejas dinastías de los ashur descansan intactas bajos las dunas. Una extraña magia latente vive en esas cavernas y subterráneos, alimentando los cuerpos momificados de los soldados que en su momento sirvieron a los reyes sacerdote. Algo más poderoso que la hechicería que activa a los sharab anida en sus cuerpos resecos, e incluso estos ecos putrefactos de un pasado maldito parecen conservar una forma elemental de conciencia. Aún visten las armaduras negras y los cascos puntiagudos con los que camparon por las tierras antiguas y, respondiendo a motivos que no comprendemos, siguen fieles a unos ideales abyectos y olvidados. Son los guardianes de la oscuridad, el silencio y el olvido.",
+   "Los soldados perdidos de Ashur son inmunes a los hechizos de Dormir, Hechizar persona y cualquier otro que afecte a la consciencia. Los imanes tienen la capacidad de expulsarlos de nuestra realidad, con la ayuda de Ishtar. A diferencia de otros muertos vivientes, los soldados perdidos de Ashur a veces muestran movimientos coordinados e inteligentes, y en ocasiones se los ha visto con armas a distancia, como hondas o arcos cortos."
+  ],
+  "dibujo": "monstruo_vis_soldado_perdido_de_ashur",
+  "compartido": false
  },
  {
   "id": "sombra",
@@ -3607,6 +4561,54 @@
    "Los thouls son unas criaturas de naturaleza mágica que, según cuentan las leyendas, fueron concebidas por una extraña combinación mágica fallida de varios monstruos. El resultado fue un ser cuya apariencia física es similar a la de un gran trasgo y que, sin embargo, tiene la capacidad de paralizar a sus víctimas con su ataque, al igual que haría un necrófago (tirada de salvación de FUE para evitarlo). Otra característica que poseen los thouls es que se regeneran automáticamente 1 punto de golpe por asalto, una extraña habilidad regenerativa parecida a la de un trol."
   ],
   "dibujo": "monstruo_thoul",
+  "compartido": false
+ },
+ {
+  "id": "vis_thueba",
+  "nombre": "Thueba",
+  "grupo": "Thueba",
+  "origen": "Visirtán",
+  "pagina": 83,
+  "ca": "14",
+  "dg": "2 + 1",
+  "pg": 10,
+  "ataques": "golpe (1d6 + 1)",
+  "especial": "nada",
+  "movimiento": "10 metros",
+  "salvacion": "G2",
+  "moral": "12",
+  "tesoro": "100 dinares",
+  "alineamiento": "C",
+  "px": "25",
+  "texto": [
+   "Sin ningún parentesco con los dóciles y amables hombres serpiente, los thuebas son humanoides de rasgos ofidios, piel escamosa, sangre fría y colmillos que supuran ponzoña. Los thuebas prosperaron cuando la cultura ashur regía en nuestra tierra, y eran santificados por la perversa religión dominante. Su cultura sádica y matriarcal envilecía nuestras arenas, pero los gobernantes, corruptos y temerosos, les construían palacios y catacumbas y pirámides escalonadas, y niños y doncellas eran sacrificados a su voracidad. Se sabe que eran astutos y manipuladores, dominaban la magia y los rituales malditos.",
+   "La luz de Ishtar iluminó la consciencia de todos los visirtaníes, y el régimen maldito que los protegía se hundió y se vieron obligados a huir. Sin embargo, no se extinguieron. De alguna forma, sobrevivieron a su propio mundo, a su propio momento, y viven en los rincones más oscuros, odiando lo que somos y representamos. Se alían con todo el que amenace nuestra forma de vida. Su lenguaje siseante solo nos reserva insultos y maldiciones."
+  ],
+  "dibujo": null,
+  "compartido": false
+ },
+ {
+  "id": "vis_thueba_de_elite",
+  "nombre": "Thueba de élite",
+  "grupo": "Thueba",
+  "origen": "Visirtán",
+  "pagina": 83,
+  "ca": "15",
+  "dg": "4",
+  "pg": 18,
+  "ataques": "2 golpes (1d6 + 1)",
+  "especial": "nada",
+  "movimiento": "10 metros",
+  "salvacion": "G4",
+  "moral": "12",
+  "tesoro": "150 dinares",
+  "alineamiento": "C",
+  "px": "60",
+  "texto": [
+   "Sin ningún parentesco con los dóciles y amables hombres serpiente, los thuebas son humanoides de rasgos ofidios, piel escamosa, sangre fría y colmillos que supuran ponzoña. Los thuebas prosperaron cuando la cultura ashur regía en nuestra tierra, y eran santificados por la perversa religión dominante. Su cultura sádica y matriarcal envilecía nuestras arenas, pero los gobernantes, corruptos y temerosos, les construían palacios y catacumbas y pirámides escalonadas, y niños y doncellas eran sacrificados a su voracidad. Se sabe que eran astutos y manipuladores, dominaban la magia y los rituales malditos.",
+   "La luz de Ishtar iluminó la consciencia de todos los visirtaníes, y el régimen maldito que los protegía se hundió y se vieron obligados a huir. Sin embargo, no se extinguieron. De alguna forma, sobrevivieron a su propio mundo, a su propio momento, y viven en los rincones más oscuros, odiando lo que somos y representamos. Se alían con todo el que amenace nuestra forma de vida. Su lenguaje siseante solo nos reserva insultos y maldiciones."
+  ],
+  "dibujo": null,
   "compartido": false
  },
  {

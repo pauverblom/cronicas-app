@@ -15,18 +15,21 @@ data class MonstruoEstandar(
     /** El archivo de su ilustración, sin extensión; null si ningún libro la dibuja. */
     val dibujo: String? = null
 ) {
-    /** De la caja roja: un reglamento anterior, con otras salvaciones. */
+    /** De la caja roja o de su suplemento de Visirtán: un reglamento anterior, con otras salvaciones. */
     val antiguo get() = origen != CRONICAS
 
-    /** «F y M» no se entiende fuera del manual; la caja roja salva como una clase y un nivel. */
+    /** «F y M» no se entiende fuera del manual; el reglamento anterior salva como una clase y un nivel. */
     val salvacionEntera: String
         get() = when (salvacion) {
             "F" -> "Físicas"
             "M" -> "Mentales"
             "F y M" -> "Físicas y mentales"
             "N" -> "Ninguna"
-            else -> Regex("(G|ELF)(\\d+)").matchEntire(salvacion)?.destructured?.let { (c, n) -> (if (c == "G") "Guerrero " else "Elfo ") + n } ?: salvacion
+            else -> Regex("(G|ELF|M|L)(\\d+)").matchEntire(salvacion)?.destructured?.let { (c, n) -> CLASES.getValue(c) + " " + n } ?: salvacion
         }
+
+    /** Dónde está en su libro: la página del PDF o, en Visirtán, la impresa. */
+    val lugar get() = if (origen == VISIRTAN) "$origen, pág. $pagina" else "$origen, pág. $pagina del PDF"
 
     /** Lo que no tiene sitio propio en un monstruo de la campaña, con su nombre. */
     val otros: List<Pair<String, String>>
@@ -45,6 +48,8 @@ data class MonstruoEstandar(
     companion object {
         const val CRONICAS = "Crónicas de la Marca"
         const val CAJA_ROJA = "Caja roja"
+        const val VISIRTAN = "Visirtán"
+        private val CLASES = mapOf("G" to "Guerrero", "ELF" to "Elfo", "M" to "Mago", "L" to "Ladrón")
         private val EN_NOTAS = setOf("BA", "Movimiento", "PX")
     }
 }

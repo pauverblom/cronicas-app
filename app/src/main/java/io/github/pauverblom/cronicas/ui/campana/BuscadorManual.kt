@@ -124,7 +124,7 @@ internal fun BuscadorManual(manual: BusquedaManual, puestos: Set<String>, onAnad
                     if (!ficha) Column(if (dos) Modifier.width(440.dp).fillMaxHeight() else Modifier.fillMaxSize()) {
                         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Buscador(busca, { busca = it; estado.requestScrollToItem(0) }, "Nombre o tipo: dragón, animal…")
-                            Selector(listOf(null, MonstruoEstandar.CRONICAS, MonstruoEstandar.CAJA_ROJA), origen, { it ?: "Todos" }) { origen = it; estado.requestScrollToItem(0) }
+                            Selector(listOf(null, MonstruoEstandar.CRONICAS, MonstruoEstandar.CAJA_ROJA, MonstruoEstandar.VISIRTAN), origen, { if (it == MonstruoEstandar.CRONICAS) "Crónicas" else it ?: "Todos" }) { origen = it; estado.requestScrollToItem(0) }
                         }
                         if (todas != null && lista.isEmpty()) Text(
                             if (todas.isEmpty()) "No se ha podido leer el bestiario." else "Ninguno se llama así.", Modifier.padding(horizontal = 16.dp), style = Tipos.ui, color = c.tintaSuave
@@ -200,12 +200,14 @@ internal fun FichaEstandar(m: MonstruoEstandar, modifier: Modifier = Modifier) {
             if (uri == null) Miniatura(m, 60.dp)
             Column(Modifier.weight(1f)) {
                 Text(m.nombre, Modifier.semantics { heading() }, style = cinzel(26), color = c.tinta)
-                Text("${m.origen}, pág. ${m.pagina} del PDF", style = Tipos.uiSm, color = c.tintaSuave)
+                Text(m.lugar, style = Tipos.uiSm, color = c.tintaSuave)
             }
             EscudoCa(m.ca, ancho = 46.dp)
         }
         m.dibujo?.let(Ilustraciones::monstruo)?.let { VentanaArte(it, m.nombre, 280.dp) }
-        if (m.antiguo) Text("Es de la caja roja, un reglamento anterior: puede que tengas que ajustar sus datos. Lo de «Especial» es un resumen nuestro de su texto.", style = Tipos.uiSm, color = c.oro)
+        if (m.antiguo) Text(
+            (if (m.origen == MonstruoEstandar.VISIRTAN) "Es de Visirtán, un suplemento del reglamento anterior" else "Es de la caja roja, un reglamento anterior") +
+                ": puede que tengas que ajustar sus datos. Lo de «Especial» es un resumen nuestro de su texto.", style = Tipos.uiSm, color = c.oro)
         m.nota?.let { Text(it, style = Tipos.uiSm, color = c.oro) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             for ((k, v) in listOf("PG" to "${m.pg}", "Ataques" to m.ataques, "Salvación" to m.salvacionEntera, "Moral" to m.moral) + m.otros) Column {

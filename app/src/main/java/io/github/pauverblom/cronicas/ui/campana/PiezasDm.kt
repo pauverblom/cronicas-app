@@ -233,8 +233,8 @@ internal fun Buscador(valor: String, onValor: (String) -> Unit, marcador: String
     })
 }
 
-/** Lo que se busca sin mirar mayúsculas ni tildes. */
-internal fun String.sinTildes(): String = lowercase().map { "aeiouun".getOrNull("áéíóúüñ".indexOf(it)) ?: it }.joinToString("")
+/** Lo que se busca sin mirar mayúsculas, tildes ni apóstrofos («‘Easef», «Al-mi’raj»). */
+internal fun String.sinTildes(): String = lowercase().filter { it !in "‘’'" }.map { "aeiouun".getOrNull("áéíóúüñ".indexOf(it)) ?: it }.joinToString("")
 internal fun coincide(busca: String, vararg textos: String): Boolean = busca.isBlank() || busca.trim().sinTildes().let { b -> textos.any { b in it.sinTildes() } }
 
 /** Unas pocas opciones, una elegida. */
