@@ -228,9 +228,9 @@ private fun PanelMonstruos(m: MesaAbierta, hueco: Hueco) {
         // En una fila, que el panel de una tablet en vertical es bajo; con los nombres enteros donde caben
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val ancho = maxWidth >= 560.dp
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(if (ancho) 12.dp else 4.dp)) {
                 Boton(
-                    if (ancho) "Buscar en los manuales" else "Manuales", { manual.abierta = true }, Modifier.weight(if (ancho) 1f else 1.2f), imagen = Icons.Sharp.Search, bloque = true,
+                    if (ancho) "Buscar en los manuales" else "Manuales", { manual.abierta = true }, Modifier.weight(if (ancho) 1f else 1.08f), imagen = Icons.Sharp.Search, bloque = true,
                     variante = Variante.DORADO, margen = 14.dp, descripcion = "Buscar en los manuales"
                 )
                 Boton(

@@ -12,7 +12,7 @@ object Novedades {
     val lista: List<Novedad> = listOf(
         Novedad(
             "1.2.3", "01/01/2027", listOf(
-                "Los monstruos del DM son ahora fichas de consulta: la CA, los puntos de golpe, los ataques con su daño y las habilidades especiales, todo a la vista. Tócala para ver lo demás.",
+                "Los monstruos del DM son ahora fichas de consulta: la CA, los puntos de golpe, los ataques con su daño y las habilidades especiales, todo a la vista. Toca una para ver lo demás.",
                 "Cada enemigo sale una sola vez: cuántos hay y la vida de cada uno los llevas tú en tu hoja. Para hacer una variante, duplícalo y cámbialo.",
                 "Las habilidades especiales y los dados de golpe tienen su propio campo, también en los que apuntas a mano.",
                 "Lo que tuvieras en escena no se borra; solo deja de verse."
