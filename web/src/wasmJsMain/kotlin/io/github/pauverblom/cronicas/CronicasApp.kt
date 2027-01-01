@@ -4,6 +4,7 @@ import android.app.Application
 import io.github.pauverblom.cronicas.data.Actualizador
 import io.github.pauverblom.cronicas.data.AlmacenImagenes
 import io.github.pauverblom.cronicas.data.AjustesRepository
+import io.github.pauverblom.cronicas.data.Copias
 import io.github.pauverblom.cronicas.data.GruposRepository
 import io.github.pauverblom.cronicas.data.Repository
 import io.github.pauverblom.cronicas.data.campana.Campanas
@@ -25,6 +26,7 @@ class CronicasApp(
     val sincronizador: Sincronizador,
     val grupos: GruposRepository,
     val imagenes: AlmacenImagenes,
+    val copias: Copias,
     val campanas: Campanas,
     val cuenta: Cuenta,
     val almacenDocumentos: AlmacenDocumentos,

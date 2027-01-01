@@ -1,5 +1,6 @@
 package io.github.pauverblom.cronicas.data.cuenta
 
+import io.github.pauverblom.cronicas.data.Copias
 import io.github.pauverblom.cronicas.data.Personaje
 import io.github.pauverblom.cronicas.data.Repository
 import io.github.pauverblom.cronicas.data.campana.Campanas
@@ -74,7 +75,8 @@ class Cuenta(
     private val fichas: FichasSincronizadas,
     private val campanas: Campanas,
     private val scope: CoroutineScope,
-    private val documentos: SincronizadorDocumentos? = null
+    private val documentos: SincronizadorDocumentos? = null,
+    private val copias: Copias? = null
 ) {
     /** Sin Firebase no hay cuentas, y todo se queda en el dispositivo. */
     val disponible: Boolean get() = nube.disponible
@@ -133,6 +135,7 @@ class Cuenta(
         } else {
             (antes.propios + antes.copias.keys).forEach { campanas.quitar(it) }
             campanas.cambiar { EstadoCampanas(cuenta = uid) }
+            copias?.vaciar()
         }
     }
 
@@ -182,6 +185,7 @@ class Cuenta(
     /** Borra el personaje de este dispositivo y, si es de la cuenta, de todos. */
     suspend fun eliminar(p: Personaje) = campanas.conFichas {
         val codigo = fichas.vinculos.value[p.id]
+        copias?.antesDeBorrar(p.id)
         if (codigo == null || codigo !in estado.propios) {
             repo.deletePersonaje(p)
         } else {

@@ -167,6 +167,28 @@ object DocumentosDb {
     suspend fun paginaPdf(hash: String, numero: Int, ancho: Int): String? = jsPdfPagina(hash, numero, ancho).await<JsString?>()?.toString()
 }
 
+// ── Las copias de seguridad de las fichas y lo que recuerda la sincronización, en IndexedDB (ayudas.js) ──
+
+@JsFun("(k) => window.cronicasFichas.leer(k)")
+private external fun jsFichaLeer(clave: String): Promise<JsString?>
+
+@JsFun("(k, t) => window.cronicasFichas.guardar(k, t)")
+private external fun jsFichaGuardar(clave: String, texto: String): Promise<JsAny?>
+
+@JsFun("() => window.cronicasFichas.claves()")
+private external fun jsFichaClaves(): Promise<JsString>
+
+@JsFun("(k) => window.cronicasFichas.borrar(k)")
+private external fun jsFichaBorrar(clave: String): Promise<JsAny?>
+
+object FichasDb {
+    suspend fun leer(clave: String): String? = jsFichaLeer(clave).await<JsString?>()?.toString()
+    suspend fun guardar(clave: String, texto: String) { jsFichaGuardar(clave, texto).await<JsAny?>() }
+    /** JSON con la lista de claves. */
+    suspend fun claves(): String = jsFichaClaves().await<JsString>().toString()
+    suspend fun borrar(clave: String) { jsFichaBorrar(clave).await<JsAny?>() }
+}
+
 // ── Firebase (nube.js) ──
 
 @JsFun("() => window.cronicasNubeLista")
@@ -205,10 +227,11 @@ private external fun jsNubeEscucharDirigidas(cb: (String) -> Unit, alFallar: (St
 @JsFun("(c) => window.cronicasNube.leer(c)")
 private external fun jsNubeLeer(codigo: String): Promise<JsString?>
 
-@JsFun("(c, f, d, h, k, n, r) => window.cronicasNube.escribir(c, f, d, h, k, n, r)")
-private external fun jsNubeEscribir(
-    codigo: String, formato: Int, datos: String, retratoHash: String, campana: String?, nueva: Boolean, retrato: String?
-)
+@JsFun("(c, e) => window.cronicasNube.crearFicha(c, e)")
+private external fun jsNubeCrearFicha(codigo: String, escritura: String)
+
+@JsFun("(c, f) => window.cronicasNube.modificarFicha(c, f)")
+private external fun jsNubeModificarFicha(codigo: String, f: (String?) -> String?): Promise<JsAny?>
 
 @JsFun("(c, cb) => window.cronicasNube.escuchar(c, cb)")
 private external fun jsNubeEscuchar(codigo: String, cb: (String) -> Unit): Int
@@ -282,9 +305,6 @@ private external fun jsNubeSubirCronica(diario: String): Promise<JsAny?>
 @JsFun("(id) => window.cronicasNube.borrarRelato(id)")
 private external fun jsNubeBorrarRelato(id: String): Promise<JsAny?>
 
-@JsFun("(c) => window.cronicasNube.leerConfirmada(c)")
-private external fun jsNubeLeerConfirmada(codigo: String): Promise<JsString?>
-
 /** La API de Firestore de nube.js. Solo existe si hay configuración de Firebase y el SDK ha cargado. */
 // Lo de la cuenta: documentos, PDF y fotos
 @JsFun("(k, t) => window.cronicasNube.escribirDocumento(k, t)")
@@ -349,12 +369,17 @@ object Nube {
     fun borrarPersonaje(codigo: String, imagenes: String) = jsNubeBorrarPersonaje(codigo, imagenes)
     suspend fun esperarEnvios() { jsNubeEsperarEnvios().await<JsAny?>() }
 
-    /** JSON {"formato", "datos", "retratoHash", "borrado", "dueno", "esMio"} del servidor, o null si no existe. */
+    /** JSON {"formato", "datos", "retratoHash", "borrado", "dueno", "esMio", "hora"} del servidor, o null si no existe. */
     suspend fun leer(codigo: String): String? = jsNubeLeer(codigo).await<JsString?>()?.toString()
 
-    /** [nueva]: la crea a nombre de la cuenta. [retrato]: JSON como el de [leerRetrato], o null si no ha cambiado. */
-    fun escribir(codigo: String, formato: Int, datos: String, retratoHash: String, campana: String?, nueva: Boolean, retrato: String?) =
-        jsNubeEscribir(codigo, formato, datos, retratoHash, campana, nueva, retrato)
+    /**
+     * La crea a nombre de la cuenta, sin esperar al servidor. [escritura]: JSON {"formato", "datos", "retratoHash", "campana",
+     * "retrato"}, con «retrato» como el de [leerRetrato], o null si no ha cambiado.
+     */
+    fun crear(codigo: String, escritura: String) = jsNubeCrearFicha(codigo, escritura)
+
+    /** En una transacción, escribe lo que dé [f] (como en [crear], o null) a partir de lo que haya (como en [leer]). */
+    suspend fun modificar(codigo: String, f: (String?) -> String?) { jsNubeModificarFicha(codigo, f).await<JsAny?>() }
 
     fun escuchar(codigo: String, cb: (String) -> Unit): Int = jsNubeEscuchar(codigo, cb)
 
@@ -362,9 +387,6 @@ object Nube {
 
     /** JSON {"hash", "imagen"}, o null si no hay retrato. */
     suspend fun leerRetrato(codigo: String): String? = jsNubeLeerRetrato(codigo).await<JsString?>()?.toString()
-
-    /** Como [leer], pero null también si hay cambios propios que el servidor aún no ha confirmado. */
-    suspend fun leerConfirmada(codigo: String): String? = jsNubeLeerConfirmada(codigo).await<JsString?>()?.toString()
 
     // Imágenes de las notas, en base64
     suspend fun subirImagen(codigo: String, hash: String, imagen: String) { jsNubeSubirImagen(codigo, hash, imagen).await<JsAny?>() }

@@ -14,6 +14,7 @@ class AjustesViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = (app as CronicasApp).ajustes
     private val actualizador = (app as CronicasApp).actualizador
     val cuenta = (app as CronicasApp).cuenta
+    val copias = (app as CronicasApp).copias
 
     val actualizacionDisponible = actualizador.disponible
     val versionInstalada = actualizador.versionInstalada

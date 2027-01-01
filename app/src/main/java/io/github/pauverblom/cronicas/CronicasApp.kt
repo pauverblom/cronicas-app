@@ -6,7 +6,10 @@ import io.github.pauverblom.cronicas.data.AjustesRepository
 import io.github.pauverblom.cronicas.data.AlmacenImagenes
 import io.github.pauverblom.cronicas.data.AppDatabase
 import io.github.pauverblom.cronicas.data.AvisoActualizaciones
+import io.github.pauverblom.cronicas.data.Copias
+import io.github.pauverblom.cronicas.data.FichasLocalesRoom
 import io.github.pauverblom.cronicas.data.GruposRepository
+import io.github.pauverblom.cronicas.data.TextosEnArchivos
 import io.github.pauverblom.cronicas.data.Repository
 import io.github.pauverblom.cronicas.data.SeedData
 import io.github.pauverblom.cronicas.data.campana.Campanas
@@ -48,6 +51,9 @@ class CronicasApp : Application() {
     lateinit var imagenes: AlmacenImagenes
         private set
 
+    lateinit var copias: Copias
+        private set
+
     lateinit var campanas: Campanas
         private set
 
@@ -84,17 +90,25 @@ class CronicasApp : Application() {
         grupos = GruposRepository(this)
         Ilustraciones.cargar(assets)
         imagenes = AlmacenImagenes(File(filesDir, "imagenes"))
-        sincronizador = Sincronizador(this, repository, Retratos.directorio(this), imagenes)
+        val locales = FichasLocalesRoom(repository, Retratos.directorio(this))
+        // Fuera de la copia de Google, que tiene un límite de tamaño para toda la app
+        val textos = TextosEnArchivos(File(noBackupFilesDir, "fichas"))
+        copias = Copias(textos, locales, appScope, System::currentTimeMillis)
+        sincronizador = Sincronizador(this, locales, textos, copias, imagenes)
         sincronizador.iniciar()
         almacenDocumentos = AlmacenDocumentos(this, File(filesDir, "documentos"))
         val documentos = Documentos(almacenDocumentos)
-        campanas = Campanas(repository, imagenes, NubeCampanasFirestore(this), sincronizador, CampanasGuardadas(this), appScope, documentos::imagenesEnUso)
+        campanas = Campanas(repository, imagenes, NubeCampanasFirestore(this), sincronizador, CampanasGuardadas(this), appScope) {
+            documentos.imagenesEnUso() + copias.imagenesEnUso()
+        }
+        copias.ajeno = campanas::esCopia
+        copias.iniciar()
         campanas.iniciar()
         val nubeCuenta = NubeCuentaFirebase(this)
         sincronizadorDocumentos = SincronizadorDocumentos(
             documentos, almacenDocumentos, NubeDocumentosFirestore(this, almacenDocumentos), imagenes, nubeCuenta.sesion, appScope
         )
-        cuenta = Cuenta(repository, nubeCuenta, sincronizador, campanas, appScope, sincronizadorDocumentos)
+        cuenta = Cuenta(repository, nubeCuenta, sincronizador, campanas, appScope, sincronizadorDocumentos, copias)
         sincronizadorDocumentos.iniciar()
         cuenta.iniciar()
         actualizador = Actualizador(this)

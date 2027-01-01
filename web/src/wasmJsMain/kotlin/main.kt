@@ -22,7 +22,10 @@ import io.github.pauverblom.cronicas.CronicasApp
 import io.github.pauverblom.cronicas.data.AjustesRepository
 import io.github.pauverblom.cronicas.data.Almacen
 import io.github.pauverblom.cronicas.data.AlmacenImagenes
+import io.github.pauverblom.cronicas.data.Copias
+import io.github.pauverblom.cronicas.data.FichasLocalesWeb
 import io.github.pauverblom.cronicas.data.GruposRepository
+import io.github.pauverblom.cronicas.data.TextosWeb
 import io.github.pauverblom.cronicas.data.Repository
 import io.github.pauverblom.cronicas.data.catalogoConjurosDesdeJson
 import io.github.pauverblom.cronicas.data.campana.Campanas
@@ -41,6 +44,7 @@ import io.github.pauverblom.cronicas.ui.hud.Noche
 import io.github.pauverblom.cronicas.ui.campana.ImagenRecibidaHost
 import io.github.pauverblom.cronicas.ui.cuenta.ConCuenta
 import io.github.pauverblom.cronicas.ui.plataforma.AvisoHost
+import io.github.pauverblom.cronicas.ui.plataforma.ahora
 import io.github.pauverblom.cronicas.ui.theme.CronicasMarcaTheme
 import io.github.pauverblom.cronicas.ui.theme.FuentesWeb
 import io.github.pauverblom.cronicas.web.Nube
@@ -63,10 +67,15 @@ fun main() {
         val repository = Repository(almacen)
         val imagenes = AlmacenImagenes()
         val nube = Nube.disponible()
-        val sincronizador = Sincronizador(almacen, nube, scope, imagenes)
+        val locales = FichasLocalesWeb(almacen)
+        val copias = Copias(TextosWeb, locales, scope, ::ahora)
+        val sincronizador = Sincronizador(locales, nube, TextosWeb, copias, scope, imagenes)
         val almacenDocumentos = AlmacenDocumentos()
         val documentos = Documentos(almacenDocumentos)
-        val campanas = Campanas(repository, imagenes, NubeCampanasWeb(nube), sincronizador, CampanasGuardadas(), scope, documentos::imagenesEnUso)
+        val campanas = Campanas(repository, imagenes, NubeCampanasWeb(nube), sincronizador, CampanasGuardadas(), scope) {
+            documentos.imagenesEnUso() + copias.imagenesEnUso()
+        }
+        copias.ajeno = campanas::esCopia
         val nubeCuenta = NubeCuentaWeb(nube)
         val sincronizadorDocumentos = SincronizadorDocumentos(documentos, almacenDocumentos, NubeDocumentosWeb(nube), imagenes, nubeCuenta.sesion, scope)
         val app = CronicasApp(
@@ -75,12 +84,14 @@ fun main() {
             sincronizador = sincronizador,
             grupos = GruposRepository(),
             imagenes = imagenes,
+            copias = copias,
             campanas = campanas,
-            cuenta = Cuenta(repository, nubeCuenta, sincronizador, campanas, scope, sincronizadorDocumentos),
+            cuenta = Cuenta(repository, nubeCuenta, sincronizador, campanas, scope, sincronizadorDocumentos, copias),
             almacenDocumentos = almacenDocumentos,
             sincronizadorDocumentos = sincronizadorDocumentos,
             nubeCronica = NubeCronicaWeb(nube)
         )
+        app.copias.iniciar()
         app.sincronizador.iniciar()
         app.campanas.iniciar()
         app.cuenta.iniciar()

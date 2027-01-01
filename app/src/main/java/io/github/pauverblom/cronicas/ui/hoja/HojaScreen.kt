@@ -60,6 +60,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import io.github.pauverblom.cronicas.ui.ajustes.CopiasDialog
 import io.github.pauverblom.cronicas.ui.campana.ConAmbiente
 import io.github.pauverblom.cronicas.ui.campana.ElegirCampanaDialog
 import io.github.pauverblom.cronicas.ui.campana.FondoAmbiente
@@ -121,6 +122,7 @@ private fun HojaContenido(ui: HojaUi?, vm: HojaViewModel, ajustes: AjustesApp, o
     var menu by remember { mutableStateOf(false) }
     var borrar by remember { mutableStateOf(false) }
     var tema by remember { mutableStateOf(false) }
+    var copias by remember { mutableStateOf(false) }
     // Lo que le ha dicho en secreto quien dirige: solo lo dice un punto en el retrato
     val susurros by vm.susurros.collectAsState()
     var leyendo by remember { mutableStateOf(false) }
@@ -140,7 +142,7 @@ private fun HojaContenido(ui: HojaUi?, vm: HojaViewModel, ajustes: AjustesApp, o
             },
             acciones = {
                 Box {
-                    BotonIcono({ menu = true }, "Más acciones: tema, exportar o eliminar") { Icon(Icons.Sharp.MoreVert, null, Modifier.size(24.dp)) }
+                    BotonIcono({ menu = true }, "Más acciones: tema, exportar, copias o eliminar") { Icon(Icons.Sharp.MoreVert, null, Modifier.size(24.dp)) }
                     MenuHud(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("Tema de la ficha…", style = Tipos.ui, color = c.tinta) }, onClick = {
                             menu = false
@@ -149,6 +151,10 @@ private fun HojaContenido(ui: HojaUi?, vm: HojaViewModel, ajustes: AjustesApp, o
                         DropdownMenuItem(text = { Text("Exportar", style = Tipos.ui, color = c.tinta) }, onClick = {
                             menu = false
                             exportar("${ui?.personaje?.nombre ?: "personaje"}.cronicas.json")
+                        })
+                        if (!vm.dm) DropdownMenuItem(text = { Text("Copias de seguridad…", style = Tipos.ui, color = c.tinta) }, onClick = {
+                            menu = false
+                            copias = true
                         })
                         if (!vm.dm) DropdownMenuItem(text = { Text("Eliminar", style = Tipos.ui, color = c.sangre) }, onClick = {
                             menu = false
@@ -282,6 +288,8 @@ private fun HojaContenido(ui: HojaUi?, vm: HojaViewModel, ajustes: AjustesApp, o
             onCerrar = { masTarde = true; vm.seguirSinCampana() }
         )
     }
+
+    if (copias) CopiasDialog(vm.copias, vm.pid) { copias = false }
 
     if (borrar && ui != null) {
         ConfirmarDialog(

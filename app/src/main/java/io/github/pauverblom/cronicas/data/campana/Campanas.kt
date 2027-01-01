@@ -147,11 +147,11 @@ interface FichasSincronizadas {
     suspend fun activar(pid: Long): String
     /** Descarga un personaje de la nube y lo deja sincronizado. Devuelve su id. */
     suspend fun vincular(codigo: String): Long
-    fun desvincular(pid: Long)
+    suspend fun desvincular(pid: Long)
     /** Borra el personaje de este dispositivo, sin que un cambio que llegue a la vez lo vuelva a crear. */
     suspend fun quitar(pid: Long)
     suspend fun ponerAlDia(pid: Long)
-    /** Sube ya los cambios de [pid], sin esperar al siguiente. */
+    /** Sube ya los cambios de [pid], y los junta con lo que haya de nuevo en la nube. Falla si no puede: se reintenta solo. */
     suspend fun subir(pid: Long)
     /** Sube todo lo que falte, imágenes incluidas. Falla si no puede. */
     suspend fun terminar()
@@ -473,7 +473,7 @@ class Campanas(
             // Un cambio del jugador que llegue entre las dos líneas lo devuelve a la campaña: se repite
             (1..5).any {
                 repo.setMesa(pid, null)
-                if (personaje != null) fichas.subir(pid)
+                if (personaje != null) intentar("Expulsión") { fichas.subir(pid) }
                 repo.getPersonaje(pid)?.mesa == null
             }
         }

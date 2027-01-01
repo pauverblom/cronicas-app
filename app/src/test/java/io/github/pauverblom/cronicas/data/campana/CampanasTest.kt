@@ -231,7 +231,7 @@ class CampanasTest {
                 }
             }
 
-            override fun desvincular(pid: Long) {
+            override suspend fun desvincular(pid: Long) {
                 ultima.remove(pid)
                 vinculos.update { it - pid }
             }

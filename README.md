@@ -44,8 +44,9 @@ table; the app keeps the sheet and fills in everything the rules derive.
 - **Mood wheel:** the *Ambiente* panel of a campaign has a wheel where the game master picks a mood: battle (flames and
   sparks), darkness (shadows closing in) or fey forest (mist and fireflies). The players' sheets change at once; when it
   is removed, each one gets its own theme back.
-- **Google account:** sign in with Google and your characters and campaigns are on every device you use, live, last
-  change wins. Works offline and catches up when back online. See [Accounts and sync](#accounts-and-sync).
+- **Google account:** sign in with Google and your characters and campaigns are on every device you use, live.
+  Works offline, and merges the changes of both devices when back online. See [Accounts and sync](#accounts-and-sync).
+- **Backups:** the app keeps copies of your characters on the device while you play, and you can go back to any of them.
 - **Note folders:** the folder button in *Notas* creates one; drag notes in and out (long press on touch screens), or use
   the note's menu. Deleting a folder keeps its notes.
 - **Made for big windows too:** from 1000 dp wide, large cards, a three-column sheet, and all species, classes and
@@ -220,10 +221,24 @@ internal: nobody has to type it. Only the owner and the game master of its campa
 [`firestore.rules`](firestore.rules) enforces it.
 
 `data/cuenta/Cuenta.kt` decides which characters are on the device: it downloads those of the account and uploads the
-ones that aren't in it yet. `data/sync/Sincronizador.kt` uploads a character whenever its tables change (debounced) and
-applies remote changes by rewriting the local sheet in place (`Backup.escribir`). To avoid echoes, both directions
-compare a normalized form of the sheet (`data/sync/Canonica.kt`) that ignores local database ids. Which characters are
-linked is stored in `SharedPreferences`, so the database schema is unchanged.
+ones that aren't in it yet. `data/sync/SincronizadorFichas.kt`, shared by Android and the web, does the syncing. For each
+character it remembers the last version that was the same here and in the cloud (the *base*), so it knows what each side has
+changed since and merges both (`data/sync/Fusion.kt`) instead of replacing one sheet with the other:
+
+- Fields and rows that only one side changed keep that change. Rows are matched by content and name, because their ids are
+  local to each device. Something deleted on one side and changed on the other stays.
+- If both sides changed the same field, the device that is merging wins, and the other version is kept as a backup copy. A
+  note written on both sides becomes two notes.
+- Uploads are Firestore transactions: what was done offline is merged with what the cloud has by then. They need a
+  connection, so a sheet that differs from its base is retried, also after restarting the app.
+
+Comparisons use a normalized form of the sheet (`data/sync/Canonica.kt`) that ignores local ids. Versions up to 1.2.5 still
+replace the whole sheet when they upload; the newer devices keep a backup copy when that happens.
+
+`data/Copias.kt` keeps backup copies of the user's own characters on the device (*Ajustes → Copias de seguridad*, or the menu
+of a sheet): at most one an hour while it changes, and before a change from outside, a recovery or a deletion. It keeps the
+last twelve and one a day for two weeks. They don't include the portrait, and signing out deletes them. Bases and copies are
+files in `noBackupFilesDir/fichas` on Android and an IndexedDB database on the web, so the Room schema is unchanged.
 
 Deleting a character deletes it from the account: its document stays as an empty mark (`borrado`), so that the other
 devices delete it too, even if they were offline. Signing out first makes sure that everything is uploaded, and then

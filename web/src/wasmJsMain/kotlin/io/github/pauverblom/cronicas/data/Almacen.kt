@@ -43,7 +43,7 @@ class Almacen(val catalogo: List<Conjuro>, scope: CoroutineScope) {
 
     init {
         // Se guarda poco después de cada cambio, no en cada pulsación
-        _fichas.drop(1).debounce(300).onEach { jsGuardarLocal(CLAVE_FICHAS, json.encodeToString(serFichas, it)) }.launchIn(scope)
+        _fichas.drop(1).debounce(300).onEach { guardarYa() }.launchIn(scope)
         _propios.drop(1).onEach { jsGuardarLocal(CLAVE_PROPIOS, json.encodeToString(serPropios, it)) }.launchIn(scope)
     }
 
@@ -53,6 +53,9 @@ class Almacen(val catalogo: List<Conjuro>, scope: CoroutineScope) {
         jsGuardarLocal(CLAVE_CONTADOR, contador.toString())
         return contador
     }
+
+    /** Guarda las fichas sin esperar más. False si no caben en el navegador. */
+    fun guardarYa(): Boolean = jsGuardarLocal(CLAVE_FICHAS, json.encodeToString(serFichas, _fichas.value))
 
     fun ficha(pid: Long): PersonajeExportado? = _fichas.value[pid]
 

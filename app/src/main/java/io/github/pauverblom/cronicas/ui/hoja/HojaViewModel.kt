@@ -71,6 +71,7 @@ class HojaViewModel(app: Application, savedState: SavedStateHandle) : AndroidVie
     val campanas = (app as CronicasApp).campanas
     private val cuenta = (app as CronicasApp).cuenta
     private val ajustesRepo = (app as CronicasApp).ajustes
+    val copias = (app as CronicasApp).copias
     val conCuenta = cuenta.disponible
     private val gruposRepo = (app as CronicasApp).grupos
     val pid: Long = savedState.toRoute<RutaHoja>().personajeId

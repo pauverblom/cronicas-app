@@ -20,11 +20,11 @@ internal suspend fun intentar(que: String, f: suspend () -> Unit): Boolean = try
 }
 
 /** Repite [f] hasta que salga bien, cada vez con más espera. */
-internal suspend fun insistir(que: String, f: suspend () -> Unit) {
+internal suspend fun insistir(que: String, maxima: Long = ESPERA_MAXIMA, f: suspend () -> Unit) {
     var espera = ESPERA_MINIMA
     while (!intentar(que, f)) {
         delay(espera)
-        espera = (espera * 2).coerceAtMost(ESPERA_MAXIMA)
+        espera = (espera * 2).coerceAtMost(maxima)
     }
 }
 

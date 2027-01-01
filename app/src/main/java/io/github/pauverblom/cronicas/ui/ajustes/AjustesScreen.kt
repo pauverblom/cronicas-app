@@ -89,6 +89,7 @@ fun AjustesScreen(onVolver: () -> Unit, vm: AjustesViewModel = viewModel()) {
         }
         val cuenta = @Composable {
             VentanaCuenta(vm.cuenta)
+            VentanaCopias(vm.copias)
             if (vm.actualizacionDisponible) {
                 VentanaActualizaciones(vm.versionInstalada, actualizacion, vm.accionesActualizacion)
             }

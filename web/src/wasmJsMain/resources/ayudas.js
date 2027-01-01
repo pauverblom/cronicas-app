@@ -237,16 +237,14 @@ window.cronicasPuntero = { tipo: "", presion: 0, goma: false };
     }, { capture: true, passive: true });
 });
 
-/**
- * Las imágenes de las notas, en IndexedDB (en localStorage solo caben unos 5 MB en total): hash → base64.
- */
-window.cronicasImagenes = (function () {
+/** Textos por clave en su propia base de datos de IndexedDB (en localStorage solo caben unos 5 MB en total). */
+function cronicasBaseDatos(nombre, almacen) {
     var abierta = null;
     function abrir() {
         if (!abierta) {
             abierta = new Promise(function (resolver, rechazar) {
-                var r = indexedDB.open("cronicas", 1);
-                r.onupgradeneeded = function () { r.result.createObjectStore("imagenes"); };
+                var r = indexedDB.open(nombre, 1);
+                r.onupgradeneeded = function () { r.result.createObjectStore(almacen); };
                 r.onsuccess = function () { resolver(r.result); };
                 r.onerror = function () { abierta = null; rechazar(r.error); };
             });
@@ -256,19 +254,25 @@ window.cronicasImagenes = (function () {
     function pedir(modo, hacer) {
         return abrir().then(function (db) {
             return new Promise(function (resolver, rechazar) {
-                var t = db.transaction("imagenes", modo), r = hacer(t.objectStore("imagenes"));
+                var t = db.transaction(almacen, modo), r = hacer(t.objectStore(almacen));
                 t.oncomplete = function () { resolver(r.result); };
                 t.onerror = t.onabort = function () { rechazar(t.error); };
             });
         });
     }
     return {
-        leer: function (hash) { return pedir("readonly", function (s) { return s.get(hash); }).then(function (v) { return v || null; }); },
-        guardar: function (hash, base64) { return pedir("readwrite", function (s) { return s.put(base64, hash); }).then(function () { return true; }); },
+        leer: function (k) { return pedir("readonly", function (s) { return s.get(k); }).then(function (v) { return v || null; }); },
+        guardar: function (k, v) { return pedir("readwrite", function (s) { return s.put(v, k); }).then(function () { return true; }); },
         claves: function () { return pedir("readonly", function (s) { return s.getAllKeys(); }).then(function (c) { return JSON.stringify(c); }); },
-        borrar: function (hash) { return pedir("readwrite", function (s) { return s.delete(hash); }).then(function () { return true; }); }
+        borrar: function (k) { return pedir("readwrite", function (s) { return s.delete(k); }).then(function () { return true; }); }
     };
-})();
+}
+
+/** Las imágenes de las notas: hash → base64. */
+window.cronicasImagenes = cronicasBaseDatos("cronicas", "imagenes");
+
+/** Las copias de seguridad de las fichas y la última versión sincronizada de cada una. */
+window.cronicasFichas = cronicasBaseDatos("cronicas-fichas", "textos");
 
 /**
  * Prepara una imagen para enviarla: tal cual si ya cabe (un PNG conserva su transparencia); si no, reducida, a PNG si

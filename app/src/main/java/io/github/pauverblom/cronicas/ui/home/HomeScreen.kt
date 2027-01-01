@@ -293,8 +293,8 @@ private fun CabeceraSeccion(s: Seccion, onPlegar: (() -> Unit)?, onOlvidar: (() 
 
 /** Lo que se avisa antes de eliminar un personaje. */
 internal fun textoEliminar(nombre: String, conCuenta: Boolean): String =
-    if (conCuenta) "¿Eliminar a $nombre? Se borrará su ficha de tu cuenta y de todos tus dispositivos. Esta acción no se puede deshacer."
-    else "¿Eliminar a $nombre? Se borrará toda su ficha. Esta acción no se puede deshacer."
+    if (conCuenta) "¿Eliminar a $nombre? Se borrará su ficha de tu cuenta y de todos tus dispositivos. En este dispositivo queda una copia de seguridad, sin el retrato, en Ajustes."
+    else "¿Eliminar a $nombre? Se borrará toda su ficha. En este dispositivo queda una copia de seguridad, sin el retrato, en Ajustes."
 
 @Composable
 private fun SinPersonajes(onNuevo: () -> Unit, onImportar: () -> Unit) {

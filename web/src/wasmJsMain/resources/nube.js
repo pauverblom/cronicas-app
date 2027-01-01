@@ -28,10 +28,20 @@ async function iniciar() {
         codigo: s.id, nombre: s.get("nombre") ?? "", icono: s.get("icono") ?? "", color: s.get("color") ?? null, imagen: s.get("imagen") ?? null,
         dirigida: s.get("master") === yo(), ambiente: s.get("ambiente") ?? null
     });
+    // Las horas van en microsegundos, como en Android
+    const micros = (h) => h ? h.seconds * 1e6 + Math.floor(h.nanoseconds / 1000) : 0;
     const ficha = (s) => JSON.stringify({
         formato: s.get("formato") ?? 0, datos: s.get("datos") ?? "", retratoHash: s.get("retratoHash") ?? "",
-        borrado: s.get("borrado") === true, dueno: s.get("dueno") ?? null, esMio: s.get("dueno") === yo()
+        borrado: s.get("borrado") === true, dueno: s.get("dueno") ?? null, esMio: s.get("dueno") === yo(),
+        hora: micros(s.get("actualizado"))
     });
+    // En un lote o en una transacción. El dueño solo se escribe al crearla: después no cambia
+    const ponerFicha = (t, codigo, escritura, nueva) => {
+        const { formato, datos, retratoHash, campana, retrato } = JSON.parse(escritura);
+        if (retrato) t.set(refRetrato(codigo), { hash: retrato.hash ?? "", imagen: retrato.imagen ?? null });
+        const cambios = { formato, datos, retratoHash, campana: campana ?? null, actualizado: fs.serverTimestamp() };
+        t.set(ref(codigo), nueva ? { ...cambios, dueno: yo() } : cambios, { merge: true });
+    };
     const escuchas = new Map();
     let siguiente = 0;
     let avisarSesion = () => {};
@@ -103,17 +113,20 @@ async function iniciar() {
             const s = await fs.getDocFromServer(ref(codigo));
             return s.exists() ? ficha(s) : null;
         },
-        // El dueño solo se escribe al crearla: después no cambia
-        escribir: (codigo, formato, datos, retratoHash, campana, nueva, retrato) => {
+        // Sin esperar: sin conexión, Firestore la guarda y la envía al volver
+        crearFicha: (codigo, escritura) => {
             const lote = fs.writeBatch(db);
-            if (retrato) {
-                const { hash, imagen } = JSON.parse(retrato);
-                lote.set(refRetrato(codigo), { hash: hash ?? "", imagen: imagen ?? null });
-            }
-            const cambios = { formato, datos, retratoHash, campana: campana ?? null, actualizado: fs.serverTimestamp() };
-            lote.set(ref(codigo), nueva ? { ...cambios, dueno: yo() } : cambios, { merge: true });
-            lote.commit()
-                .catch((e) => console.warn("No se pudo subir la ficha", codigo, e));
+            ponerFicha(lote, codigo, escritura, true);
+            lote.commit().catch((e) => console.warn("No se pudo crear la ficha", codigo, e));
+        },
+        // cambio: de la ficha del servidor (o null) a lo que se escribe (o null). Se repite si otro dispositivo la cambia en medio
+        modificarFicha: async (codigo, cambio) => {
+            await fs.runTransaction(db, async (t) => {
+                const s = await t.get(ref(codigo));
+                const escritura = cambio(s.exists() ? ficha(s) : null);
+                if (escritura) ponerFicha(t, codigo, escritura, !s.exists());
+            });
+            return true;
         },
         // Solo cambios confirmados de otros dispositivos: los propios aún pendientes ya están aplicados
         escuchar: (codigo, cb) => {
@@ -345,12 +358,6 @@ async function iniciar() {
             return true;
         },
         borrarRelato: async (id) => { await fs.updateDoc(fs.doc(relatos, id), { borrado: true, editor: yo(), actualizado: fs.serverTimestamp() }); return true; },
-
-        // Trae la última ficha del servidor; null si no existe o si hay cambios propios sin confirmar
-        leerConfirmada: async (codigo) => {
-            const s = await fs.getDocFromServer(ref(codigo));
-            return s.exists() && !s.metadata.hasPendingWrites ? ficha(s) : null;
-        }
     };
 }
 
